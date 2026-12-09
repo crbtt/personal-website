@@ -13,7 +13,7 @@ export default function ResumeView({ open, onClose }) {
   }, [open]);
 
   return (
-    <dialog ref={ref} className="resume" aria-labelledby="resume-title" onClose={onClose} onCancel={onClose}>
+    <dialog ref={ref} className="resume" data-lenis-prevent aria-labelledby="resume-title" onClose={onClose} onCancel={onClose}>
       <div className="resume__bar">
         <span className="label">Certificate of analysis · quick read</span>
         <span className="resume__actions">

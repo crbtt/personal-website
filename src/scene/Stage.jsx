@@ -10,7 +10,7 @@ import LabModel from './lab/LabModel.jsx';
 import { tagAnchors, practicals } from './lab/layout.js';
 import BenchLevel, { BenchLights, benchAt } from './levels/BenchLevel.jsx';
 import VialLevel, { VialRig } from './levels/VialLevel.jsx';
-import MassSpecLevel, { MassSpecRig } from './levels/MassSpecLevel.jsx';
+import MassSpecLevel, { MassSpecRig, MS_ZOOM } from './levels/MassSpecLevel.jsx';
 import MoleculeLevel from './levels/MoleculeLevel.jsx';
 import { look, lookId } from './looks.js';
 import LookApplier from './LookApplier.jsx';
@@ -25,15 +25,18 @@ const tripAt = (t) => smooth((t - 2.6) / 0.6) * (1 - smooth((t - 5.0) / 0.8));
 // Status tags float over the 7b opening; LIMS labels over the system beat.
 export const tagsAt = (t) => 1 - smooth(t / 0.3);
 export const limsLabelsAt = (t) => smooth((t - 5.65) / 0.3) * (1 - smooth((t - 6.35) / 0.3));
-// The QTOF interior appears only once the camera has turned to the inlet.
-const msGate = (t) => smooth((t - 2.3) / 0.25);
+// The QTOF interior appears only once the camera has turned to the inlet, and stays around the
+// molecule (which sits in its quadrupole) until the molecule turns into data.
+const msGate = (t) => smooth((t - 2.3) / 0.25) * (1 - smooth((t - 4.2) / 0.45));
+// The molecule shows only once the camera is heading down the quadrupole towards it.
+const moleculeGate = (t) => smooth((t - 3.08) / 0.3);
 
 const BG_BASE = new THREE.Color(look.bg?.base ?? '#05090a');
 const BG_TRIP = new THREE.Color(look.bg?.trip ?? '#0a0710');
 const BG_WARM = new THREE.Color(look.bg?.warm ?? '#0e0a05');
 
-function Level({ depth, gate, children }) {
-  const ref = useLevel(depth, { gate });
+function Level({ depth, gate, zoom, children }) {
+  const ref = useLevel(depth, { gate, ...zoom });
   return <group ref={ref}>{children}</group>;
 }
 
@@ -213,6 +216,77 @@ function AdaptiveDpr({ max }) {
   return null;
 }
 
+// Compiles every shader up front, behind the loading screen. Levels, the autosampler and the QTOF
+// front are hidden until the scroll reaches them, and useLevel flips materials to transparent while
+// a level fades (a second shader variant), so without this the first visit stalls for a few hundred
+// ms mid-zoom. Runs once, after LookApplier has re-skinned materials (frames 2 and 40), then the
+// shadow map once, then reports ready.
+function Warmup({ onDone }) {
+  const { gl, scene, camera } = useThree();
+  const st = useRef({ n: 0, done: false });
+  useFrame(() => {
+    const s = st.current;
+    if (s.done) return;
+    if (++s.n < 44) return;
+    s.done = true;
+    const shown = [];
+    scene.traverse((o) => {
+      if (!o.visible) {
+        o.visible = true;
+        shown.push(o);
+      }
+    });
+    const flipped = [];
+    try {
+      gl.compile(scene, camera);
+      // one real render with everything shown: builds the shadow-pass shaders as well (hidden
+      // behind the loading screen)
+      if (look.shadows) gl.shadowMap.needsUpdate = true;
+      gl.render(scene, camera);
+      // upload every texture now too (canvas labels, screens, surface maps); compile doesn't
+      const seen = new Set();
+      scene.traverse((o) => {
+        const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+        for (const m of ms) {
+          for (const k of ['map', 'roughnessMap', 'normalMap', 'emissiveMap', 'alphaMap', 'bumpMap']) {
+            const tex = m[k];
+            if (tex && tex.isTexture && !seen.has(tex)) {
+              seen.add(tex);
+              gl.initTexture(tex);
+            }
+          }
+        }
+      });
+      scene.traverse((o) => {
+        const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+        for (const m of ms) {
+          if (!m.visible || flipped.includes(m)) continue;
+          const u = m.userData;
+          const always = u.baseTransparent || u.tr0 || (u.baseOpacity ?? 1) < 1 || m.blending === THREE.AdditiveBlending || m.isShaderMaterial;
+          if (always) continue;
+          m.transparent = !m.transparent;
+          m.needsUpdate = true;
+          flipped.push(m);
+        }
+      });
+      gl.compile(scene, camera);
+      // draw the flipped variants once too: some drivers (ANGLE on Metal) finish a pipeline only
+      // on its first draw with a given blend state
+      gl.render(scene, camera);
+    } finally {
+      for (const m of flipped) {
+        m.transparent = !m.transparent;
+        m.needsUpdate = true;
+      }
+      for (const o of shown) o.visible = false;
+      if (look.shadows) gl.shadowMap.needsUpdate = true;
+    }
+    // one more frame so the restored state has rendered before the loading screen lifts
+    requestAnimationFrame(() => onDone && onDone());
+  });
+  return null;
+}
+
 function Lights() {
   const fill = useRef();
   const key = useRef();
@@ -266,7 +340,7 @@ function Lights() {
   );
 }
 
-export default function Stage({ lite = false, tagEls, labelEls }) {
+export default function Stage({ lite = false, tagEls, labelEls, onWarm }) {
   const maxDpr = lite ? 1 : Math.min(1.75, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
   return (
     <Canvas
@@ -287,6 +361,7 @@ export default function Stage({ lite = false, tagEls, labelEls }) {
       <VialRig lite={lite} />
       <MassSpecRig lite={lite} gate={msGate} />
       <ShadowThrottle />
+      <Warmup onDone={onWarm} />
       {!lite && <AdaptiveDpr max={maxDpr} />}
       <Level depth={1}>
         <LabModel glow={() => glowAt(scrollState.t)} amber={() => amberAt(scrollState.t)} lights={false} />
@@ -297,10 +372,10 @@ export default function Stage({ lite = false, tagEls, labelEls }) {
       <Level depth={-1}>
         <VialLevel lite={lite} />
       </Level>
-      <Level depth={-2} gate={msGate}>
+      <Level depth={-2} gate={msGate} zoom={MS_ZOOM}>
         <MassSpecLevel lite={lite} />
       </Level>
-      <Level depth={-3}>
+      <Level depth={-3.5} gate={moleculeGate}>
         <MoleculeLevel lite={lite} />
       </Level>
       <TagProjector tagEls={tagEls} labelEls={labelEls} />

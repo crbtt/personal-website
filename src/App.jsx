@@ -9,6 +9,8 @@ import ResumeView from './ui/ResumeView.jsx';
 import Still from './ui/Stills.jsx';
 import LookSwitcher from './ui/LookSwitcher.jsx';
 import { look, lookId } from './scene/looks.js';
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
 
 const Stage = lazy(() => import('./scene/Stage.jsx'));
 
@@ -66,6 +68,26 @@ export default function App() {
   const panelEls = useRef([]);
   const labelEls = useRef({});
   const tagEls = useRef({});
+  const lenisRef = useRef(null);
+
+  // Smooth scrolling (Lenis) for the 3D run: wheel notches become one eased glide, so the camera,
+  // which follows scroll position, moves continuously instead of in steps. Touch keeps native
+  // scrolling (already smooth); reduced motion and the static page get none.
+  useEffect(() => {
+    if (!immersive || reduced) return;
+    const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, autoRaf: true });
+    lenisRef.current = lenis;
+    return () => {
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, [immersive, reduced]);
+  useEffect(() => {
+    const l = lenisRef.current;
+    if (!l) return;
+    if (resumeOpen) l.stop();
+    else l.start();
+  }, [resumeOpen]);
 
   useEffect(() => {
     scrollState.layout = mobile ? 'mobile' : 'desktop';
@@ -133,7 +155,8 @@ export default function App() {
       if (!el) return;
       const top = window.scrollY + el.getBoundingClientRect().top;
       const y = i === 0 ? 0 : immersive ? top - window.innerHeight * SETTLE + 2 : top - 72;
-      window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
+      if (lenisRef.current) lenisRef.current.scrollTo(y, { duration: 1.8 });
+      else window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
       // move focus to the beat's heading for keyboard and screen-reader users
       const h = el.querySelector('h2, h1');
       if (h) {
@@ -241,12 +264,14 @@ export default function App() {
   );
 }
 
+// The loading screen stays up until the stage has compiled every shader (see Stage → Warmup), so the
+// one-time compile stalls happen behind it rather than mid-zoom. Fallback after 5 s.
 function StageReady({ onReady, ...props }) {
   useEffect(() => {
-    const id = setTimeout(onReady, 350);
+    const id = setTimeout(onReady, 5000);
     return () => clearTimeout(id);
   }, [onReady]);
-  return <Stage {...props} />;
+  return <Stage {...props} onWarm={onReady} />;
 }
 
 export { scaleSteps };

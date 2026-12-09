@@ -2,9 +2,9 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { levelOpacityOf } from '../levelOpacity.js';
-import { scrollState } from '../store.js';
+import { scrollState, smooth } from '../store.js';
 import { cameraAt } from '../keyframes.js';
-import { levelOpacity } from '../useLevel.js';
+import { levelOpacity, levelLog } from '../useLevel.js';
 
 // Inside the QTOF (modelled loosely on a high-resolution QTOF's front end): ions enter through an
 // ion tunnel of stacked rings that narrows them into a beam, then fly down four gold quadrupole rods.
@@ -13,13 +13,24 @@ import { levelOpacity } from '../useLevel.js';
 // Drawn as a technical cut-away: every electrode, collar and the chamber is open on the side facing
 // the camera (CUT), so the beam stays visible inside the hardware.
 
+// Into the molecule: leaving this beat the whole instrument slides along its axis so a point deep in
+// the quadrupole (local z = SLIDE_Z) arrives at the origin, where the molecule level sits; the zoom
+// then grows the molecule from an ion-sized speck in the beam. The instrument scales at half rate
+// past its own depth (MS_ZOOM, see useLevel), so the rods open out around the molecule as it nears.
+export const SLIDE_Z = -11; // between the first and middle rod collars
+export const MS_ZOOM = { rate: 0.5, reach: 1 };
+export const msSlide = (t) => smooth((t - 3.0) / 0.42);
+
 const TUNNEL = { z0: -0.4, z1: -6.5, r0: 2.4, r1: 0.95, rings: 22 };
 const QUAD = { z0: -7.4, z1: -22, r: 1.35, rod: 0.5 };
 
 const ionVertex = /* glsl */ `
   uniform float uTime;
   uniform float uSize;
+  uniform float uScale;
+  uniform float uNear;
   attribute vec3 aSeed;
+  varying float vNear;
   varying float vHue;
   varying float vFade;
   varying float vQ;
@@ -38,12 +49,15 @@ const ionVertex = /* glsl */ `
     vHue = fract(aSeed.x * 0.5 + uTime * 0.03 + z * 0.02);
     vFade = smoothstep(0.0, 1.2, s) * (1.0 - smoothstep(L - 3.0, L, s));
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    gl_PointSize = uSize * (0.5 + aSeed.x) / -mv.z;
+    // ions right at the lens would balloon into blobs: fade them out and cap the sprite size
+    vNear = smoothstep(uNear * 0.6, uNear * 1.8, -mv.z);
+    gl_PointSize = min(uSize * uScale * (0.5 + aSeed.x) / -mv.z, 36.0);
     gl_Position = projectionMatrix * mv;
   }
 `;
 const ionFragment = /* glsl */ `
   uniform float uOpacity;
+  varying float vNear;
   varying float vHue;
   varying float vFade;
   varying float vQ;
@@ -53,7 +67,7 @@ const ionFragment = /* glsl */ `
     if (d > 0.5) discard;
     float a = smoothstep(0.5, 0.0, d);
     vec3 col = mix(vec3(0.71, 1.0, 0.23), hue(vHue), 0.3);
-    gl_FragColor = vec4(col * 1.6, a * a * uOpacity * vFade * mix(0.3, 1.0, vQ));
+    gl_FragColor = vec4(col * 1.6, a * a * uOpacity * vFade * vNear * mix(0.3, 1.0, vQ));
   }
 `;
 
@@ -84,6 +98,7 @@ const solid = (a) => {
 
 export default function MassSpecLevel({ lite }) {
   const groupRef = useRef();
+  const slideRef = useRef();
   const count = lite ? 700 : 2200;
 
   const mats = useMemo(() => {
@@ -94,10 +109,11 @@ export default function MassSpecLevel({ lite }) {
     const housing = new THREE.MeshStandardMaterial({ color: '#2a3034', metalness: 0.75, roughness: 0.5, side: THREE.BackSide });
     const flange = new THREE.MeshStandardMaterial({ color: '#4a5257', metalness: 0.85, roughness: 0.38 });
     const beam = new THREE.MeshBasicMaterial({ color: '#b6ff3b', transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending });
+    beam.userData.dynamic = true;
     const ion = new THREE.ShaderMaterial({
       vertexShader: ionVertex,
       fragmentShader: ionFragment,
-      uniforms: { uTime: { value: 0 }, uOpacity: { value: 1 }, uSize: { value: 125 } },
+      uniforms: { uTime: { value: 0 }, uOpacity: { value: 1 }, uSize: { value: 125 }, uScale: { value: 1 }, uNear: { value: 1 } },
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
@@ -186,13 +202,27 @@ export default function MassSpecLevel({ lite }) {
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
+    const st = scrollState.t;
     const o = levelOpacityOf(groupRef.current);
+    const k = msSlide(st);
+    if (slideRef.current) slideRef.current.position.x = -SLIDE_Z * k;
+    // ion sprites keep their size relative to the rods as the instrument grows around the camera
+    const sc = slideRef.current?.parent?.scale.x ?? 1;
     mats.ion.uniforms.uTime.value = t;
-    mats.ion.uniforms.uOpacity.value = o;
+    const arrive = smooth((st - 3.0) / 0.4); // heading down the axis, then the molecule takes over
+    mats.ion.uniforms.uOpacity.value = o * (1 - 0.45 * arrive);
+    mats.ion.uniforms.uScale.value = Math.pow(sc, 0.6);
+    mats.ion.uniforms.uNear.value = 1.2 * sc;
+    // inside the quad the rods fill the frame: let them go darker, gold only where light catches
+    mats.gold.envMapIntensity = 2.6 - 1.6 * arrive;
+    // the beam core eases off as the molecule arrives in it, so it doesn't run through the atoms
+    // (looking straight down the additive beam stacks its glow, so it goes as the camera lines up)
+    mats.beam.opacity = 0.22 * o * (1 - smooth((st - 3.02) / 0.28));
   });
 
   // chamber: back faces only, so from outside the near wall drops away and the far wall stays
   return (
+    <group ref={slideRef}>
     <group ref={groupRef} rotation={[0, Math.PI / 2, 0]}>
       <mesh position={[0, 0, -11]} rotation={[Math.PI / 2, 0, 0]} geometry={geo.chamber} material={mats.housing} />
       {[-0.9, -11.5, -23.1].map((z) => (
@@ -227,6 +257,7 @@ export default function MassSpecLevel({ lite }) {
       </mesh>
       <points geometry={ionGeo} material={mats.ion} frustumCulled={false} />
     </group>
+    </group>
   );
 }
 
@@ -239,17 +270,19 @@ export function MassSpecRig({ lite, gate }) {
   useFrame(() => {
     const st = scrollState.t;
     const { d } = cameraAt(st);
-    const s = Math.pow(10, -2 - d);
-    const o = levelOpacity(-2, d) * gate(st);
+    const s = Math.pow(10, levelLog(-2, d, MS_ZOOM.rate));
+    const o = levelOpacity(-2, d, MS_ZOOM) * gate(st);
+    const dx = -SLIDE_Z * msSlide(st); // follow the slide into the molecule
+    const arrive = smooth((st - 2.98) / 0.35); // heading down the axis: the beam light would flood the rods
     if (beam.current) {
-      beam.current.position.set(-14 * s, 0, 0);
+      beam.current.position.set((-14 + dx) * s, 0, 0);
       beam.current.distance = 16 * s;
-      beam.current.intensity = 22 * o * s * s;
+      beam.current.intensity = 22 * o * s * s * (1 - 0.9 * arrive);
     }
     if (warm.current) {
-      warm.current.position.set(-3 * s, 4 * s, 2 * s);
+      warm.current.position.set((-3 + dx) * s, 4 * s, 2 * s);
       warm.current.distance = 14 * s;
-      warm.current.intensity = 10 * o * s * s;
+      warm.current.intensity = 10 * o * s * s * (1 - 0.6 * arrive);
     }
   });
   return (
