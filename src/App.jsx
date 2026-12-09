@@ -1,0 +1,252 @@
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { beats, person, scaleSteps } from './content.js';
+import { scrollState, smooth, clamp } from './scene/store.js';
+import { cameraAt, depthToPower } from './scene/keyframes.js';
+import { tagAnchors, stations } from './scene/lab/layout.js';
+import Panel from './ui/Panel.jsx';
+import ScaleBar from './ui/ScaleBar.jsx';
+import ResumeView from './ui/ResumeView.jsx';
+import Still from './ui/Stills.jsx';
+import LookSwitcher from './ui/LookSwitcher.jsx';
+import { look, lookId } from './scene/looks.js';
+
+const Stage = lazy(() => import('./scene/Stage.jsx'));
+
+// Status tags over the opening view: staggered leader heights so neighbours don't collide.
+const TAG_LIFT = { qtof: 34, lcms: 96, lcms2: 34, qc: 150, liquidHandler: 44, intake: 40, rack: 40 };
+const STATUS_COLOR = { running: '#b6ff3b', online: '#b6ff3b', scanning: '#b6ff3b', 'batch 3 of 4': '#ffb347', idle: '#9db0ab', review: '#9db0ab' };
+
+function hasWebGL() {
+  try {
+    const c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
+
+function useMedia(query) {
+  const [m, setM] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const on = () => setM(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, [query]);
+  return m;
+}
+
+const SUPERSCRIPT = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+const sup = (n) => String(n).split('').map((c) => SUPERSCRIPT[c] ?? c).join('');
+
+function readoutFor(t) {
+  const beat = beats[Math.round(clamp(t, 0, beats.length - 1))];
+  if (t > 5.5) return beat.step === 'system' ? 'the system' : 'outside';
+  if (t > 4.5) return 'data';
+  const p = Math.round(depthToPower(cameraAt(t).d));
+  return `10${sup(p)} m`;
+}
+
+// Beat sections: transition while a section's top travels from 95% to 20% of the viewport,
+// then hold (camera at rest, panel pinned) for the rest of the section.
+const ENTER = 0.95;
+const SETTLE = 0.2;
+
+export default function App() {
+  const reduced = useMedia('(prefers-reduced-motion: reduce)');
+  const mobile = useMedia('(max-width: 767px)');
+  const webgl = useMemo(hasWebGL, []);
+  const immersive = webgl && !reduced;
+
+  const [resumeOpen, setResumeOpen] = useState(false);
+  const [activeStep, setActiveStep] = useState('lab');
+  const [readout, setReadout] = useState('10¹ m');
+  const [ready, setReady] = useState(false);
+  const sectionEls = useRef([]);
+  const panelEls = useRef([]);
+  const labelEls = useRef({});
+  const tagEls = useRef({});
+
+  useEffect(() => {
+    scrollState.layout = mobile ? 'mobile' : 'desktop';
+  }, [mobile]);
+
+  // Open the résumé view from a #resume link.
+  useEffect(() => {
+    if (window.location.hash === '#resume') setResumeOpen(true);
+  }, []);
+
+  // Scroll → continuous beat position. Native scrolling only: we read positions, never steer.
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const vh = window.innerHeight;
+      const secs = sectionEls.current;
+      let t = 0;
+      const tops = secs.map((el) => (el ? el.getBoundingClientRect().top : 0));
+      for (let i = 1; i < secs.length; i++) {
+        t += smooth((vh * ENTER - tops[i]) / (vh * (ENTER - SETTLE)));
+      }
+      scrollState.t = t;
+      const tagWrap = document.querySelector('.status-tags');
+      if (tagWrap) tagWrap.style.setProperty('--tags-o', (1 - smooth(t / 0.3)).toFixed(3));
+      // panel visibility: fade in on entry, fade out as the next beat arrives
+      panelEls.current.forEach((p, i) => {
+        if (!p) return;
+        const fin = i === 0 ? 1 : smooth((vh * ENTER - tops[i]) / (vh * 0.45));
+        const fout = i < secs.length - 1 ? 1 - smooth((vh * ENTER - tops[i + 1]) / (vh * 0.3)) : 1;
+        p.style.setProperty('--o', (fin * fout).toFixed(3));
+      });
+      const idx = Math.round(clamp(t, 0, beats.length - 1));
+      setActiveStep(beats[idx].step);
+      setReadout(readoutFor(t));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      cancelAnimationFrame(raf);
+    };
+  }, [immersive]);
+
+  // Pointer parallax (desktop only; nothing depends on it).
+  useEffect(() => {
+    if (!immersive || mobile) return;
+    const on = (e) => {
+      scrollState.pointerX = (e.clientX / window.innerWidth) * 2 - 1;
+      scrollState.pointerY = (e.clientY / window.innerHeight) * 2 - 1;
+    };
+    window.addEventListener('pointermove', on, { passive: true });
+    return () => window.removeEventListener('pointermove', on);
+  }, [immersive, mobile]);
+
+  const jumpToBeat = useCallback(
+    (beatId) => {
+      const i = beats.findIndex((b) => b.id === beatId);
+      const el = sectionEls.current[i];
+      if (!el) return;
+      const top = window.scrollY + el.getBoundingClientRect().top;
+      const y = i === 0 ? 0 : immersive ? top - window.innerHeight * SETTLE + 2 : top - 72;
+      window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
+      // move focus to the beat's heading for keyboard and screen-reader users
+      const h = el.querySelector('h2, h1');
+      if (h) {
+        h.setAttribute('tabindex', '-1');
+        h.focus({ preventScroll: true });
+      }
+    },
+    [immersive, reduced]
+  );
+  const jumpTo = useCallback((stepId) => jumpToBeat(beats.find((b) => b.step === stepId).id), [jumpToBeat]);
+  const markReady = useCallback(() => setReady(true), []);
+
+  const openResume = useCallback(() => setResumeOpen(true), []);
+
+  return (
+    <div className={`app ${immersive ? 'is-immersive' : 'is-static'} ${mobile ? 'is-mobile' : ''}`} data-look={lookId} data-ui={look.ui || 'dark'}>
+      <LookSwitcher />
+      <a className="skip-link" href="#beat-lab">
+        Skip to content
+      </a>
+      <header className="topbar">
+        <h1 className="topbar__name">
+          <a href="#top" onClick={(e) => (e.preventDefault(), jumpTo('lab'))}>
+            {person.name}
+          </a>
+        </h1>
+        <span className="topbar__spacer" />
+        <button type="button" className="topbar__link" onClick={() => jumpToBeat('bench')}>
+          Work
+        </button>
+        <button type="button" className="topbar__link" onClick={() => jumpToBeat('molecule')}>
+          Publications
+        </button>
+        <button type="button" className="topbar__link" onClick={() => jumpToBeat('contact')}>
+          Contact
+        </button>
+        <button type="button" className="btn btn--primary topbar__resume" onClick={openResume}>
+          Skip to résumé
+        </button>
+      </header>
+
+      <ScaleBar activeStep={activeStep} readout={readout} onJump={jumpTo} />
+
+      {immersive && (
+        <div className="stage" aria-hidden="true">
+          <Suspense fallback={null}>
+            <StageReady lite={mobile} labelEls={labelEls} tagEls={tagEls} onReady={markReady} />
+          </Suspense>
+          <div className={`loading${ready ? ' is-done' : ''}`}>
+            <span className="label">Equilibrating the column</span>
+            <span className="loading__bar">
+              <span />
+            </span>
+          </div>
+          <div className="lims-labels">
+            {Object.keys(tagAnchors).map((k) => (
+              <span key={k} ref={(el) => (labelEls.current[k] = el)} className="lims-label">
+                {stations[k].label}
+              </span>
+            ))}
+          </div>
+          <div className="status-tags">
+            {Object.keys(tagAnchors).map((k) => (
+              <span key={k} ref={(el) => (tagEls.current[k] = el)} className="status-tag" style={{ '--lift': `${TAG_LIFT[k] ?? 36}px`, '--c': STATUS_COLOR[stations[k].status] || '#9db0ab' }}>
+                <span className="status-tag__box">
+                  <i />
+                  <b>{stations[k].label.replace(' · HRMS', '')}</b> · {stations[k].status}
+                </span>
+              </span>
+            ))}
+            <span className="status-tags__note label">Illustrative statuses</span>
+          </div>
+        </div>
+      )}
+
+      <main id="top" className="beats">
+        {beats.map((b, i) => (
+          <section
+            key={b.id}
+            id={`beat-${b.id}`}
+            ref={(el) => (sectionEls.current[i] = el)}
+            className={`beat beat--${b.id}${b.transition ? ' beat--transition' : ''}${b.warm ? ' beat--warm' : ''}`}
+            aria-labelledby={`beat-${b.id}-h`}
+          >
+            {!immersive && (
+              <div className="beat__still">
+                <Still step={b.step} />
+              </div>
+            )}
+            <div className="beat__panel" ref={(el) => (panelEls.current[i] = el)}>
+              <Panel beat={b} onOpenResume={openResume} />
+            </div>
+          </section>
+        ))}
+      </main>
+
+      <footer className="footer">
+        <p className="label">
+          © 2026 {person.name} · built with React and three.js · <a href="#resume" onClick={(e) => (e.preventDefault(), openResume())}>Résumé view</a>
+        </p>
+      </footer>
+
+      <ResumeView open={resumeOpen} onClose={() => setResumeOpen(false)} />
+    </div>
+  );
+}
+
+function StageReady({ onReady, ...props }) {
+  useEffect(() => {
+    const id = setTimeout(onReady, 350);
+    return () => clearTimeout(id);
+  }, [onReady]);
+  return <Stage {...props} />;
+}
+
+export { scaleSteps };

@@ -1,0 +1,84 @@
+// The camera path: one keyframe per beat, in the same order as `beats` in content.js.
+//
+// `d` is the zoom depth in display decades. Each zoom level is modelled at a comfortable size and
+// drawn scaled by 10^(levelDepth - d), so a 10x step in scale is one unit of `d`.
+//
+// yaw / pitch are degrees around `target`; dist is the camera distance; fov is vertical degrees.
+// A keyframe may carry:
+//   via:      [{ at, yaw, pitch, dist, fov, target }]  waypoints inside the segment arriving at it
+//   zoomFrom: fraction of the segment at which `d` starts to change (default 0)
+
+export const keyframes = [
+  // 7b: the whole lab, near-isometric (long lens, high angle)
+  { beat: 'lab', d: 1, yaw: 45, pitch: 33, dist: 56, fov: 13, target: [1.1, -0.7, -0.3] },
+  // drop to eye level inside the lab (still 2), then zoom into the liquid handler
+  {
+    beat: 'bench', d: 0, yaw: 30, pitch: 16, dist: 12, fov: 40, target: [0.4, 1.6, -0.3], zoomFrom: 0.5,
+    via: [{ at: 0.5, yaw: 24, pitch: 7, dist: 7.2, fov: 50, target: [-0.3, 0.15, -1.2] }],
+  },
+  { beat: 'vial', d: -1, yaw: -16, pitch: 10, dist: 11.5, fov: 38, target: [2.1, 0.4, 0] },
+  // turn to the QTOF inlet (the vial level slides it to the origin), then fly inside
+  {
+    beat: 'ms', d: -2, yaw: 128, pitch: 16, dist: 14, fov: 42, target: [-6.5, 0, 0], zoomFrom: 0.5,
+    via: [{ at: 0.5, yaw: 90, pitch: 4, dist: 9, fov: 38, target: [0, 0, 0] }],
+  },
+  { beat: 'molecule', d: -3, yaw: 112, pitch: 12, dist: 13.5, fov: 40, target: [0.6, 0, -0.4] },
+  { beat: 'data', d: -3.4, yaw: 100, pitch: 18, dist: 12, fov: 40, target: [0, 1.6, 0] },
+  // the system: straight down onto the lab, traces lit like a circuit board
+  { beat: 'system', d: 1, yaw: 45, pitch: 70, dist: 52, fov: 16, target: [0.8, -0.9, 0.0] },
+  { beat: 'door', d: 1, yaw: -10, pitch: 10, dist: 6, fov: 40, target: [3.3, 0.1, -3.0] },
+  { beat: 'contact', d: 1, yaw: -6, pitch: 6, dist: 4.2, fov: 40, target: [3.5, 0.2, -3.2] },
+];
+
+const DEPTH_TO_POWER = [
+  [1, 1],
+  [0, 0],
+  [-1, -1],
+  [-2, -2],
+  [-3, -9],
+  [-3.4, -9],
+];
+export function depthToPower(d) {
+  if (d >= DEPTH_TO_POWER[0][0]) return DEPTH_TO_POWER[0][1];
+  for (let i = 0; i < DEPTH_TO_POWER.length - 1; i++) {
+    const [d0, p0] = DEPTH_TO_POWER[i];
+    const [d1, p1] = DEPTH_TO_POWER[i + 1];
+    if (d <= d0 && d >= d1) return p0 + ((d - d0) / (d1 - d0)) * (p1 - p0);
+  }
+  return DEPTH_TO_POWER[DEPTH_TO_POWER.length - 1][1];
+}
+
+const lerp = (a, b, k) => a + (b - a) * k;
+const ease = (x) => {
+  const c = Math.min(1, Math.max(0, x));
+  return c * c * (3 - 2 * c);
+};
+const pose = (k) => ({ yaw: k.yaw, pitch: k.pitch, dist: k.dist, fov: k.fov ?? 40, target: k.target });
+const mix = (a, b, k) => ({
+  yaw: lerp(a.yaw, b.yaw, k),
+  pitch: lerp(a.pitch, b.pitch, k),
+  dist: lerp(a.dist, b.dist, k),
+  fov: lerp(a.fov, b.fov, k),
+  target: [lerp(a.target[0], b.target[0], k), lerp(a.target[1], b.target[1], k), lerp(a.target[2], b.target[2], k)],
+});
+
+// Camera at continuous beat position t (segments already eased by the scroll shell).
+export function cameraAt(t) {
+  const n = keyframes.length - 1;
+  const tc = Math.min(n, Math.max(0, t));
+  const i = Math.min(n - 1, Math.floor(tc));
+  const k = tc - i;
+  const a = keyframes[i];
+  const b = keyframes[i + 1];
+  // pose: piecewise through any waypoints
+  const stops = [{ at: 0, ...pose(a) }, ...(b.via || []).map((v) => ({ at: v.at, ...pose({ ...v, fov: v.fov ?? b.fov }) })), { at: 1, ...pose(b) }];
+  let j = 0;
+  while (j < stops.length - 2 && k > stops[j + 1].at) j++;
+  const s0 = stops[j], s1 = stops[j + 1];
+  const local = (k - s0.at) / Math.max(1e-6, s1.at - s0.at);
+  const p = mix(s0, s1, stops.length > 2 ? ease(local) : local);
+  // zoom depth: changes only after zoomFrom
+  const zf = b.zoomFrom ?? 0;
+  const kd = zf > 0 ? ease((k - zf) / (1 - zf)) : k;
+  return { ...p, d: lerp(a.d, b.d, kd) };
+}

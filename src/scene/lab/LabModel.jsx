@@ -1,0 +1,383 @@
+import { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+import { C } from '../palette.js';
+import { FLOOR_Y, ROOM, benches, stations, linked } from './layout.js';
+import { smooth } from '../store.js';
+import { levelOpacityOf } from '../levelOpacity.js';
+import { screenTex } from '../textures.js';
+import { boxGeo } from '../geo.js';
+import { look } from '../looks.js';
+import LabDetails from './LabDetails.jsx';
+
+// The lab in the "7b" look: dark floor and walls, light-grey instruments with crisp edges,
+// lit screens, and LIMS links drawn as glowing traces on the floor (a circuit board in the lab).
+// Reused by the Phase 2 free-roam scene; every position comes from layout.js.
+//
+// Props: glow() → 0..1 trace brightness, amber() → 0..1 door warmth,
+// lights → render the practical lights here (Phase 2); the Stage renders its own (layout.js → practicals).
+
+const H = -FLOOR_Y; // bench height
+
+function useMats() {
+  return useMemo(() => {
+    const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05, ...o });
+    return {
+      floor: std('#0b1416', { roughness: 0.9 }),
+      grid: new THREE.LineBasicMaterial({ color: '#16262b', transparent: true, opacity: 0.9 }),
+      wall: std('#0d1719', { roughness: 0.95 }),
+      wallEdge: new THREE.MeshBasicMaterial({ color: '#4b7a70' }),
+      benchTop: std('#22313a', { roughness: 0.6 }),
+      cabinet: std('#111a1c', { roughness: 0.8 }),
+      shell: std('#dfe6e7', { roughness: 0.42 }),
+      shellMid: std('#b9c5c7', { roughness: 0.5 }),
+      dark: std('#1b282b', { roughness: 0.6 }),
+      vent: std('#7f8d8f', { roughness: 0.7 }),
+      edge: new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.28 }),
+      green: new THREE.MeshBasicMaterial({ color: C.signal }),
+      amberLed: new THREE.MeshBasicMaterial({ color: C.amber }),
+      offLed: new THREE.MeshBasicMaterial({ color: '#2e4a44' }),
+      bottleA: std('#cfe9f2', { transparent: true, opacity: 0.75, roughness: 0.15 }),
+      bottleB: std('#e9f2cf', { transparent: true, opacity: 0.75, roughness: 0.15 }),
+      bottleC: std('#f2dccf', { transparent: true, opacity: 0.75, roughness: 0.15 }),
+      cap: std('#4b6a62'),
+      paper: std('#d4dcda'),
+      scrTrace: new THREE.MeshBasicMaterial({ map: screenTex('trace') }),
+      scrSpec: new THREE.MeshBasicMaterial({ map: screenTex('spectrum') }),
+      scrIdle: new THREE.MeshBasicMaterial({ map: screenTex('idle') }),
+      scrCode: new THREE.MeshBasicMaterial({ map: screenTex('code') }),
+    };
+  }, []);
+}
+
+// A box with crisp light edges (the 7b rim line).
+function EBox({ size, pos, mat, mats, edges = true, rot }) {
+  const geo = useMemo(() => boxGeo(size[0], size[1], size[2], 1), [size[0], size[1], size[2]]); // eslint-disable-line react-hooks/exhaustive-deps
+  const eg = useMemo(() => (edges ? new THREE.EdgesGeometry(new THREE.BoxGeometry(...size)) : null), [size[0], size[1], size[2], edges]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <group position={pos} rotation={rot}>
+      <mesh geometry={geo} material={mat} />
+      {eg && <lineSegments geometry={eg} material={mats.edge} />}
+    </group>
+  );
+}
+
+function Panel({ w, h, pos, mat, rot }) {
+  return (
+    <mesh position={pos} rotation={rot} material={mat}>
+      <planeGeometry args={[w, h]} />
+    </mesh>
+  );
+}
+
+function Floor({ mats }) {
+  const grid = useMemo(() => {
+    const pts = [];
+    for (let x = ROOM.minX; x <= ROOM.maxX + 1e-3; x += 1) pts.push(x, 0, ROOM.minZ, x, 0, ROOM.maxZ);
+    for (let z = ROOM.minZ; z <= ROOM.maxZ + 1e-3; z += 1) pts.push(ROOM.minX, 0, z, ROOM.maxX, 0, z);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    return g;
+  }, []);
+  return (
+    <group position={[0, FLOOR_Y, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.002, 0]} material={mats.floor}>
+        <planeGeometry args={[ROOM.maxX - ROOM.minX, ROOM.maxZ - ROOM.minZ]} />
+      </mesh>
+      <lineSegments geometry={grid} material={mats.grid} />
+    </group>
+  );
+}
+
+function Walls({ mats }) {
+  const { minX, maxX, minZ, maxZ, height } = ROOM;
+  const dx = stations.door.pos[0], dw = 1.1, dh = 2.2;
+  const lw = dx - dw / 2 - minX, rw = maxX - (dx + dw / 2);
+  const y = FLOOR_Y;
+  return (
+    <group>
+      <mesh position={[minX + lw / 2, y + height / 2, minZ - 0.08]} material={mats.wall}><boxGeometry args={[lw, height, 0.16]} /></mesh>
+      <mesh position={[maxX - rw / 2, y + height / 2, minZ - 0.08]} material={mats.wall}><boxGeometry args={[rw, height, 0.16]} /></mesh>
+      <mesh position={[dx, y + dh + (height - dh) / 2, minZ - 0.08]} material={mats.wall}><boxGeometry args={[dw, height - dh, 0.16]} /></mesh>
+      <mesh position={[minX - 0.08, y + height / 2, 0]} material={mats.wall}><boxGeometry args={[0.16, height, maxZ - minZ]} /></mesh>
+      {/* lit top edges */}
+      <mesh position={[0, y + height + 0.01, minZ - 0.08]} material={mats.wallEdge}><boxGeometry args={[maxX - minX, 0.02, 0.17]} /></mesh>
+      <mesh position={[minX - 0.08, y + height + 0.01, 0]} material={mats.wallEdge}><boxGeometry args={[0.17, 0.02, maxZ - minZ]} /></mesh>
+      {/* a wall display, like the interior still */}
+      <Panel w={1.5} h={0.8} pos={[-1.2, 1.25, minZ + 0.005]} mat={mats.scrCode} />
+    </group>
+  );
+}
+
+function Bench({ b, mats }) {
+  return (
+    <group position={[b.x, 0, b.z]}>
+      <EBox size={[b.w, 0.06, b.d]} pos={[0, -0.03, 0]} mat={mats.benchTop} mats={mats} />
+      <mesh position={[0, -H / 2 - 0.03, 0]} material={mats.cabinet} geometry={boxGeo(b.w - 0.08, H - 0.06, b.d - 0.1)} />
+    </group>
+  );
+}
+
+// High-resolution QTOF: long body, front screen and vents, ion source on the left.
+function Qtof({ mats }) {
+  const [x, , z] = stations.qtof.pos;
+  return (
+    <group position={[x, 0, z]}>
+      <EBox size={[1.35, 0.78, 0.72]} pos={[0, 0.39, 0]} mat={mats.shell} mats={mats} />
+      <Panel w={0.46} h={0.28} pos={[-0.36, 0.52, 0.361]} mat={mats.scrSpec} />
+      {Array.from({ length: 8 }).map((_, i) => (
+        <mesh key={i} position={[0.12 + i * 0.065, 0.34, 0.362]} material={mats.vent}><boxGeometry args={[0.025, 0.26, 0.004]} /></mesh>
+      ))}
+      <mesh position={[0.3, 0.66, 0.362]} material={mats.green}><boxGeometry args={[0.5, 0.025, 0.004]} /></mesh>
+      {/* ion source housing */}
+      <EBox size={[0.26, 0.42, 0.42]} pos={[-0.8, 0.37, 0.08]} mat={mats.shellMid} mats={mats} />
+      <mesh position={[-0.8, 0.66, 0.08]} material={mats.vent}><cylinderGeometry args={[0.07, 0.07, 0.16, 20]} /></mesh>
+      <EBox size={[0.34, 0.3, 0.5]} pos={[0.95, 0.15, 0]} mat={mats.dark} mats={mats} />
+    </group>
+  );
+}
+
+function LcmsStack({ mats, idle, pos, bottles = true }) {
+  const [x, , z] = pos;
+  return (
+    <group position={[x, 0, z]}>
+      <EBox size={[0.7, 0.86, 0.72]} pos={[0, 0.43, 0]} mat={mats.shell} mats={mats} />
+      <Panel w={0.42} h={0.22} pos={[0, 0.66, 0.361]} mat={idle ? mats.scrIdle : mats.scrTrace} />
+      <mesh position={[0, 0.2, 0.362]} material={mats.vent}><boxGeometry args={[0.5, 0.03, 0.004]} /></mesh>
+      {/* LC modules */}
+      {[0, 1, 2, 3].map((i) => (
+        <group key={i} position={[0.62, 0.105 + i * 0.205, 0]}>
+          <EBox size={[0.48, 0.19, 0.62]} pos={[0, 0, 0]} mat={mats.shell} mats={mats} />
+          <Panel w={0.14} h={0.09} pos={[-0.12, 0, 0.311]} mat={mats.dark} />
+          <mesh position={[0.17, 0, 0.312]} material={idle ? mats.offLed : i === 2 ? mats.amberLed : mats.green}><sphereGeometry args={[0.018, 10, 8]} /></mesh>
+        </group>
+      ))}
+      {bottles &&
+        [mats.bottleA, mats.bottleB, mats.bottleC].map((m, j) => (
+          <group key={j} position={[0.48 + j * 0.13, 0.92, -0.05]}>
+            <mesh material={m}><cylinderGeometry args={[0.045, 0.045, 0.2, 16]} /></mesh>
+            <mesh position={[0, 0.12, 0]} material={mats.cap}><cylinderGeometry args={[0.022, 0.022, 0.05, 10]} /></mesh>
+          </group>
+        ))}
+    </group>
+  );
+}
+
+function QcStation({ mats }) {
+  const [x, , z] = stations.qc.pos;
+  return (
+    <group position={[x, 0, z]}>
+      <EBox size={[0.7, 0.42, 0.04]} pos={[0, 0.34, -0.1]} mat={mats.dark} mats={mats} />
+      <Panel w={0.64} h={0.36} pos={[0, 0.34, -0.079]} mat={mats.scrCode} />
+      <mesh position={[0, 0.1, -0.1]} material={mats.dark}><boxGeometry args={[0.06, 0.2, 0.06]} /></mesh>
+      <EBox size={[0.5, 0.02, 0.16]} pos={[0, 0.01, 0.16]} mat={mats.dark} mats={mats} />
+    </group>
+  );
+}
+
+function Intake({ mats }) {
+  const [x, , z] = stations.intake.pos;
+  return (
+    <group position={[x, 0, z]}>
+      {/* scanner gate */}
+      <EBox size={[0.06, 0.46, 0.3]} pos={[-0.28, 0.23, 0]} mat={mats.shell} mats={mats} />
+      <EBox size={[0.06, 0.46, 0.3]} pos={[0.28, 0.23, 0]} mat={mats.shell} mats={mats} />
+      <EBox size={[0.62, 0.08, 0.3]} pos={[0, 0.5, 0]} mat={mats.shell} mats={mats} />
+      <mesh position={[0, 0.455, 0]} material={mats.green}><boxGeometry args={[0.5, 0.01, 0.22]} /></mesh>
+      <EBox size={[0.36, 0.02, 0.46]} pos={[-0.62, 0.01, 0.1]} mat={mats.paper} mats={mats} />
+      <EBox size={[0.46, 0.3, 0.03]} pos={[0.55, 0.24, -0.25]} mat={mats.dark} mats={mats} />
+      <Panel w={0.42} h={0.26} pos={[0.55, 0.24, -0.234]} mat={mats.scrCode} />
+    </group>
+  );
+}
+
+function Rack({ mats }) {
+  const [x, y, z] = stations.rack.pos;
+  const leds = useRef();
+  useFrame(({ clock }) => {
+    leds.current?.children.forEach((c, i) => {
+      c.visible = Math.sin(clock.elapsedTime * 1.4 + i * 2.3) > -0.7;
+    });
+  });
+  return (
+    <group position={[x, y, z]}>
+      <EBox size={[0.72, 2.05, 0.9]} pos={[0, 1.025, 0]} mat={mats.dark} mats={mats} />
+      {Array.from({ length: 10 }).map((_, i) => (
+        <mesh key={i} position={[0, 0.25 + i * 0.18, 0.452]} material={mats.cabinet}><boxGeometry args={[0.62, 0.13, 0.004]} /></mesh>
+      ))}
+      <group ref={leds}>
+        {Array.from({ length: 30 }).map((_, i) => (
+          <mesh key={i} position={[-0.24 + (i % 3) * 0.06, 0.25 + Math.floor(i / 3) * 0.18, 0.456]} material={mats.green}>
+            <planeGeometry args={[0.025, 0.025]} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+function Door({ mats, amber, lights }) {
+  const [x, , z] = stations.door.pos;
+  const ref = useRef();
+  const light = useRef();
+  const glowMat = useMemo(() => {
+    const m = new THREE.MeshBasicMaterial({ color: C.amber, transparent: true, opacity: 0.2 });
+    m.userData.dynamic = true;
+    return m;
+  }, []);
+  useFrame(() => {
+    const a = amber();
+    const lvl = levelOpacityOf(ref.current);
+    glowMat.opacity = (0.12 + 0.88 * a) * lvl;
+    if (light.current) light.current.intensity = (0.3 + 8 * a) * lvl * (look.ui === 'light' ? 0.3 : 1);
+  });
+  return (
+    <group ref={ref} position={[x, FLOOR_Y, z]}>
+      <mesh position={[0, 1.1, -0.4]} material={glowMat}><planeGeometry args={[1.6, 2.6]} /></mesh>
+      <EBox size={[0.06, 2.24, 0.18]} pos={[-0.58, 1.12, 0]} mat={mats.shellMid} mats={mats} />
+      <EBox size={[0.06, 2.24, 0.18]} pos={[0.58, 1.12, 0]} mat={mats.shellMid} mats={mats} />
+      <EBox size={[1.22, 0.06, 0.18]} pos={[0, 2.23, 0]} mat={mats.shellMid} mats={mats} />
+      <group position={[-0.55, 0, 0.02]} rotation={[0, 1.15, 0]}>
+        <EBox size={[1.06, 2.16, 0.05]} pos={[0.53, 1.08, 0]} mat={mats.dark} mats={mats} />
+      </group>
+      {lights && <pointLight ref={light} position={[0, 1.4, 0.9]} color={C.amber} distance={7} decay={1.6} intensity={0.3} />}
+    </group>
+  );
+}
+
+// LIMS links as floor traces: orthogonal runs from every station to the server, with pads and vias.
+// Brightness follows glow(); pulses of data travel toward the server.
+function Traces({ glow }) {
+  const ref = useRef();
+  const { paths, segs } = useMemo(() => {
+    const y = FLOOR_Y + 0.006;
+    const [rx, , rz] = stations.rack.pos;
+    const busZ = 1.05;
+    const ps = linked.map((k) => {
+      const [sx, , sz] = stations[k].pos;
+      const fz = k === 'liquidHandler' ? 0.55 : k === 'intake' ? sz - 0.5 : sz + 0.5; // leave the bench toward the bus
+      return [
+        [sx, y, fz],
+        [sx, y, busZ],
+        [rx - 0.1, y, busZ],
+        [rx - 0.1, y, rz - 0.5],
+      ].map((p) => new THREE.Vector3(...p));
+    });
+    const sg = [];
+    ps.forEach((p) => {
+      for (let i = 0; i < p.length - 1; i++) sg.push([p[i], p[i + 1]]);
+    });
+    return { paths: ps, segs: sg };
+  }, []);
+  const lineMat = useMemo(() => {
+    const m = new THREE.MeshBasicMaterial({ color: C.signal, transparent: true, opacity: 0.4 });
+    m.userData.dynamic = true;
+    return m;
+  }, []);
+  const padMat = useMemo(() => {
+    const m = new THREE.MeshBasicMaterial({ color: C.signal, transparent: true, opacity: 0.6 });
+    m.userData.dynamic = true;
+    return m;
+  }, []);
+  const pulseMat = useMemo(() => {
+    const m = new THREE.MeshBasicMaterial({ color: '#efffd0', transparent: true, opacity: 0 });
+    m.userData.dynamic = true;
+    return m;
+  }, []);
+  const chipMat = useMemo(() => {
+    const m = new THREE.MeshBasicMaterial({ color: C.signal, transparent: true, opacity: 0, side: THREE.DoubleSide });
+    m.userData.dynamic = true;
+    return m;
+  }, []);
+  const pulses = useRef([]);
+  const lengths = useMemo(() => paths.map((p) => p.reduce((s, v, i) => (i ? s + v.distanceTo(p[i - 1]) : 0), 0)), [paths]);
+  const tmp = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ clock }) => {
+    const g = glow();
+    const lvl = levelOpacityOf(ref.current);
+    lineMat.opacity = (0.18 + 0.8 * g) * lvl;
+    padMat.opacity = (0.3 + 0.7 * g) * lvl;
+    pulseMat.opacity = smooth((g - 0.35) / 0.4) * lvl;
+    chipMat.opacity = smooth((g - 0.55) / 0.35) * lvl;
+    const time = clock.elapsedTime;
+    pulses.current.forEach((m, i) => {
+      if (!m) return;
+      const pi = i % paths.length;
+      const p = paths[pi];
+      let dist = ((time * 0.9 + i * 1.7) % lengths[pi]);
+      for (let s = 1; s < p.length; s++) {
+        const L = p[s].distanceTo(p[s - 1]);
+        if (dist <= L) {
+          tmp.copy(p[s - 1]).lerp(p[s], dist / L);
+          break;
+        }
+        dist -= L;
+      }
+      m.position.copy(tmp);
+    });
+  });
+  const [rx, , rz] = stations.rack.pos;
+  return (
+    <group ref={ref}>
+      {segs.map(([a, b], i) => {
+        const len = a.distanceTo(b);
+        const mid = a.clone().add(b).multiplyScalar(0.5);
+        const alongX = Math.abs(a.x - b.x) > Math.abs(a.z - b.z);
+        return (
+          <mesh key={i} position={mid} material={lineMat}>
+            <boxGeometry args={[alongX ? len + 0.04 : 0.04, 0.004, alongX ? 0.04 : len + 0.04]} />
+          </mesh>
+        );
+      })}
+      {paths.map((p, i) => (
+        <group key={i}>
+          <mesh position={p[0]} material={padMat}><boxGeometry args={[0.16, 0.005, 0.16]} /></mesh>
+          {p.slice(1, -1).map((v, j) => (
+            <mesh key={j} position={v} material={padMat}><cylinderGeometry args={[0.05, 0.05, 0.006, 12]} /></mesh>
+          ))}
+        </group>
+      ))}
+      {Array.from({ length: paths.length * 2 }).map((_, i) => (
+        <mesh key={i} ref={(el) => (pulses.current[i] = el)} material={pulseMat}><boxGeometry args={[0.12, 0.02, 0.12]} /></mesh>
+      ))}
+      {/* the server as the "chip": outline and pins, brightest in the system beat */}
+      <group position={[rx, FLOOR_Y + 0.008, rz]} rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh material={chipMat}><ringGeometry args={[0.72, 0.76, 4, 1, Math.PI / 4]} /></mesh>
+        {Array.from({ length: 16 }).map((_, i) => {
+          const side = Math.floor(i / 4), k = (i % 4) - 1.5;
+          const off = 0.86;
+          const pos = [[k * 0.25, off], [k * 0.25, -off], [off, k * 0.25], [-off, k * 0.25]][side];
+          return (
+            <mesh key={i} position={[pos[0], pos[1], 0]} material={chipMat}>
+              <planeGeometry args={side < 2 ? [0.05, 0.16] : [0.16, 0.05]} />
+            </mesh>
+          );
+        })}
+      </group>
+    </group>
+  );
+}
+
+export default function LabModel({ glow = () => 0.5, amber = () => 0, lights = true }) {
+  const mats = useMats();
+  return (
+    <group>
+      <Floor mats={mats} />
+      <Walls mats={mats} />
+      <Door mats={mats} amber={amber} lights={lights} />
+      {benches.map((b) => (
+        <Bench key={b.id} b={b} mats={mats} />
+      ))}
+      <Qtof mats={mats} />
+      <LcmsStack mats={mats} pos={stations.lcms.pos} />
+      <LcmsStack mats={mats} pos={stations.lcms2.pos} idle bottles={false} />
+      <QcStation mats={mats} />
+      <Intake mats={mats} />
+      <Rack mats={mats} />
+      <Traces glow={glow} />
+      {look.detail && <LabDetails lights={lights} />}
+    </group>
+  );
+}
+
+export { stations };
