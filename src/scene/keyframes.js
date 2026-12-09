@@ -21,7 +21,7 @@ export const keyframes = [
   // turn to the QTOF inlet (the vial level slides it to the origin), then fly inside
   {
     beat: 'ms', d: -2, yaw: 134, pitch: 14, dist: 15, fov: 42, target: [-9.5, 0.2, 0], zoomFrom: 0.5,
-    via: [{ at: 0.5, yaw: 90, pitch: 4, dist: 9, fov: 38, target: [0, 0, 0] }],
+    via: [{ at: 0.5, yaw: 70, pitch: 9, dist: 8.5, fov: 38, target: [0.2, 0.5, 0] }],
   },
   { beat: 'molecule', d: -3, yaw: 112, pitch: 12, dist: 13.5, fov: 40, target: [0.6, 0, -0.4] },
   { beat: 'data', d: -3.4, yaw: 100, pitch: 18, dist: 12, fov: 40, target: [0, 1.6, 0] },

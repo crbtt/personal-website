@@ -28,7 +28,72 @@ const TIP_DOWN = -1.45; // draw position, ~5 mm above the vial floor
 const PITCH = 1.5; // tray pitch
 // The autosampler around the vial (tray, arm, reader, cards) appears as the zoom arrives, and leaves
 // as the camera turns to the QTOF. Seen from the liquid handler, only the vial itself is drawn.
-export const vialContextAt = (t) => smooth((t - 1.55) / 0.35) * (1 - smooth((t - 2.05) / 0.3));
+export const vialContextAt = (t) => smooth((t - 1.55) / 0.35) * (1 - smooth((t - 2.12) / 0.3));
+
+// The hand-off to the mass spec (t 2 → 3): the needle drops in, a glowing pulse of sample is drawn
+// up the needle and runs along a transfer line to the spray probe, which sprays it into the QTOF.
+// The camera follows the pulse to the inlet. Path in this level's units; the last point is the
+// probe tip. Not plumbing-accurate: it reads as "the sample goes into the instrument".
+const PROBE_TIP = new THREE.Vector3(1.3, 1.6, 0); // relative to INLET
+const PROBE_TILT = -0.68;
+const TRANSFER = [
+  [0, -1.35, 0], [0, 1.6, 0], [0, 4.05, 0], [0.05, 4.85, 0.55], [-0.7, 5.5, 2.0], [-1.9, 5.75, 3.9], [-2.45, 5.25, 5.5],
+  [-2.5, 4.85, 6.0], [-3.55, 3.55, 6.0], [INLET.x + PROBE_TIP.x, INLET.y + PROBE_TIP.y, INLET.z + PROBE_TIP.z],
+].map((v) => new THREE.Vector3(...v));
+const transferAt = (t) => smooth((t - 1.97) / 0.06) * (1 - smooth((t - 2.75) / 0.2));
+const headAt = (t) => smooth((t - 2.0) / 0.42);
+
+const glowVertex = /* glsl */ `
+  varying float vU;
+  void main() {
+    vU = uv.x;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+const glowFragment = /* glsl */ `
+  uniform float uHead;
+  uniform float uOpacity;
+  uniform float uTime;
+  varying float vU;
+  void main() {
+    float d = uHead - vU;
+    float head = d > 0.0 ? exp(-d * 14.0) : exp(d * 140.0);
+    float trail = step(vU, uHead) * (0.16 + 0.06 * sin(vU * 160.0 - uTime * 14.0));
+    float a = (head * 1.0 + trail) * uOpacity;
+    gl_FragColor = vec4(vec3(0.71, 1.0, 0.23) * (1.0 + head * 1.6), a);
+  }
+`;
+// Spray: droplets leave the probe tip and widen into a plume aimed at the orifice (QTOF-local).
+const sprayVertex = /* glsl */ `
+  uniform float uTime;
+  uniform float uSize;
+  uniform vec3 uTip;
+  attribute vec3 aSeed;
+  varying float vA;
+  void main() {
+    float s = fract(aSeed.y + uTime * (0.55 + aSeed.x * 0.5));
+    vec3 dir = -uTip;
+    vec3 side = normalize(cross(dir, vec3(0.0, 0.0, 1.0)));
+    vec3 up = vec3(0.0, 0.0, 1.0);
+    float ang = aSeed.z * 6.2831;
+    float spread = s * (0.25 + 0.55 * aSeed.x);
+    vec3 p = uTip + dir * s * 1.02 + (side * cos(ang) + up * sin(ang)) * spread;
+    vA = smoothstep(0.0, 0.08, s) * (1.0 - smoothstep(0.75, 1.0, s));
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    float sc = length(modelViewMatrix[0].xyz);
+    gl_PointSize = uSize * sc * (1.2 - s * 0.6) * (0.5 + aSeed.x) / -mv.z;
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+const sprayFragment = /* glsl */ `
+  uniform float uOpacity;
+  varying float vA;
+  void main() {
+    float d = length(gl_PointCoord - 0.5);
+    if (d > 0.5) discard;
+    gl_FragColor = vec4(vec3(0.71, 1.0, 0.23) * 1.7, smoothstep(0.5, 0.0, d) * vA * uOpacity);
+  }
+`;
 
 const ease = (x) => {
   const c = clamp(x);
@@ -116,6 +181,8 @@ const CAP_COLORS = ['#2457b5', '#2457b5', '#2457b5', '#2457b5', '#b8352e', '#245
 export default function VialLevel({ lite }) {
   const slide = useRef();
   const qtof = useRef();
+  const transfer = useRef();
+  const ring = useRef();
   const ctx = useRef();
   const spin = useRef();
   const holder = useRef();
@@ -136,7 +203,19 @@ export default function VialLevel({ lite }) {
       new THREE.CatmullRomCurve3([[0, 1.15, 0], [0, 1.7, 0], [-0.3, 2.35, -0.35], [-1.2, 2.8, -1.1], [-2.4, 3.1, -2.2], [-3.6, 3.6, -3.4]].map((v) => new THREE.Vector3(...v))),
       64, 0.055, 8
     );
+    const path = new THREE.CatmullRomCurve3(TRANSFER, false, 'centripetal');
+    const line = new THREE.CatmullRomCurve3(TRANSFER.slice(2), false, 'centripetal');
+    const sprayGeo = new THREE.BufferGeometry();
+    const n = lite ? 160 : 420;
+    const seeds = new Float32Array(n * 3);
+    for (let i = 0; i < seeds.length; i++) seeds[i] = Math.random();
+    sprayGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    sprayGeo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 3));
+    sprayGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0.6, 0.8, 0), 3);
     return {
+      glow: new THREE.TubeGeometry(path, 320, 0.075, 8),
+      line: new THREE.TubeGeometry(line, 200, 0.055, 8),
+      spray: sprayGeo,
       vial: new THREE.LatheGeometry(vialProfile(), seg),
       liquid: new THREE.LatheGeometry(liquidProfile(-0.15), seg),
       cap: new THREE.LatheGeometry(capProfile(), seg),
@@ -188,9 +267,20 @@ export default function VialLevel({ lite }) {
       shell: std('#dfe6e7', { roughness: 0.4 }),
       dark: std('#141f22'),
       metal: std('#cfd6d8', { roughness: 0.22, metalness: 0.9 }),
-      spray: new THREE.MeshBasicMaterial({ color: C.signal, transparent: true, opacity: 0.15, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
     };
-    mats.spray.userData.dynamic = true;
+    // the hand-off: transfer line, travelling pulse, spray droplets, the QTOF face
+    mats.lineT = std('#c9a36b', { roughness: 0.4, transparent: true });
+    mats.glow = new THREE.ShaderMaterial({ vertexShader: glowVertex, fragmentShader: glowFragment, uniforms: { uHead: { value: 0 }, uOpacity: { value: 0 }, uTime: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    mats.drops = new THREE.ShaderMaterial({ vertexShader: sprayVertex, fragmentShader: sprayFragment, uniforms: { uTime: { value: 0 }, uSize: { value: 90 }, uOpacity: { value: 0 }, uTip: { value: PROBE_TIP.clone() } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    mats.face = std('#161b1e', { roughness: 0.42, metalness: 0.55 });
+    mats.faceDark = std('#0b0e10', { roughness: 0.6 });
+    mats.ring = new THREE.MeshBasicMaterial({ color: C.signal });
+    mats.probe = std('#2b3237', { roughness: 0.35, metalness: 0.6 });
+    mats.qtofList = [mats.face, mats.faceDark, mats.ring, mats.probe, mats.metal];
+    for (const f of [mats.lineT, mats.glow, mats.drops, ...mats.qtofList]) {
+      f.userData.dynamic = true;
+      f.userData.baseOpacity = 1;
+    }
     // context materials drive their own opacity (level × context gate); see useFrame
     const fadeList = [
       'tray', 'trayFront', 'hole', 'floor', 'wall', 'nGlass', 'nLiquid', 'nCap', 'nLabel', 'steel', 'anod', 'plastic', 'rail', 'peek',
@@ -260,9 +350,26 @@ export default function VialLevel({ lite }) {
     const k = smooth((st - 2) / 0.5);
     if (slide.current) slide.current.position.set(-INLET.x * k, -INLET.y * k, -INLET.z * k);
     // QTOF front: hidden until the turn starts
-    const qa = smooth((st - 2.02) / 0.18);
+    const qa = smooth((st - 2.0) / 0.2) * lvl;
     if (qtof.current) qtof.current.visible = qa > 0.01;
-    m.spray.opacity = 0.18 * qa * lvl;
+    for (const f of m.qtofList) {
+      f.opacity = qa;
+      const tr = qa < 0.995;
+      if (f.transparent !== tr) {
+        f.transparent = tr;
+        f.needsUpdate = true;
+      }
+    }
+    // the travelling pulse and the spray
+    const tp = transferAt(st) * lvl;
+    if (transfer.current) transfer.current.visible = tp > 0.01;
+    m.glow.uniforms.uHead.value = headAt(st) * 1.04;
+    m.glow.uniforms.uOpacity.value = tp;
+    m.glow.uniforms.uTime.value = t;
+    m.lineT.opacity = tp;
+    m.drops.uniforms.uTime.value = t;
+    m.drops.uniforms.uOpacity.value = qa * smooth((headAt(st) - 0.88) / 0.12);
+    if (ring.current) ring.current.scale.setScalar(1 + 0.04 * Math.sin(t * 3));
 
     // the autosampler context
     const co = lvl * vialContextAt(st);
@@ -275,6 +382,11 @@ export default function VialLevel({ lite }) {
         f.transparent = tr;
         f.needsUpdate = true;
       }
+    }
+    m.peek.opacity *= 1 - smooth((st - 1.97) / 0.06);
+    if (m.peek.opacity < 0.995 && !m.peek.transparent) {
+      m.peek.transparent = true;
+      m.peek.needsUpdate = true;
     }
     if (co <= 0.01) return;
 
@@ -289,7 +401,9 @@ export default function VialLevel({ lite }) {
     if (scan.current) scan.current.position.y = -0.62 + Math.sin(t * 9) * 0.06;
 
     // needle, puncture foot, spring, guide rods
-    const tip = tipAt(c);
+    // leaving the beat: the needle goes into the vial for the hand-off, whatever the cycle is doing
+    const force = smooth((st - 1.96) / 0.07);
+    const tip = lerp(tipAt(c), TIP_DOWN, force);
     const hb = tip + NEEDLE; // holder bottom
     const fy = Math.max(tip - 0.05, CAP_TOP); // foot bottom: rides with the needle until it lands on the cap
     if (holder.current) holder.current.position.y = hb;
@@ -393,19 +507,26 @@ export default function VialLevel({ lite }) {
         ))}
       </group>
 
-      {/* the QTOF's front, where the sample is ionised: face, curtain plate, orifice, spray probe */}
-      <group ref={qtof} position={INLET.toArray()}>
-        <mesh position={[-1.4, 0, 0]} material={m.shell}><boxGeometry args={[0.4, 26, 34]} /></mesh>
-        <mesh position={[-1.15, 0, 0]} material={m.dark}><boxGeometry args={[0.2, 7, 7]} /></mesh>
-        <mesh position={[-0.6, 0, 0]} rotation={[0, 0, Math.PI / 2]} material={m.metal}><cylinderGeometry args={[1.7, 1.7, 0.12, 48]} /></mesh>
-        <mesh position={[-0.25, 0, 0]} rotation={[0, 0, -Math.PI / 2]} material={m.metal}><coneGeometry args={[0.55, 0.7, 40]} /></mesh>
-        <mesh position={[0.11, 0, 0]} rotation={[0, Math.PI / 2, 0]} material={m.dark}><circleGeometry args={[0.06, 16]} /></mesh>
-        {/* ESI probe from above, angled at the inlet, with a faint spray plume */}
-        <group position={[1.4, 2.6, 0]} rotation={[0, 0, -0.62]}>
-          <mesh position={[0, 1.6, 0]} material={m.metal}><cylinderGeometry args={[0.06, 0.06, 3.2, 12]} /></mesh>
-          <mesh position={[0, 3.4, 0]} material={m.shell}><cylinderGeometry args={[0.35, 0.35, 0.8, 20]} /></mesh>
-          <mesh position={[0, -0.9, 0]} material={m.spray}><coneGeometry args={[0.6, 1.8, 24, 1, true]} /></mesh>
+      {/* sample transfer: the line from the needle to the spray probe, and the pulse that runs along it */}
+      <group ref={transfer} visible={false}>
+        <mesh geometry={geo.line} material={m.lineT} />
+        <mesh geometry={geo.glow} material={m.glow} renderOrder={4} />
+      </group>
+
+      {/* the QTOF's front, where the sample is ionised: graphite face, curtain plate with a lit ring,
+          orifice cone, and the spray probe angled at it */}
+      <group ref={qtof} position={INLET.toArray()} visible={false}>
+        <mesh position={[-1.4, 0, 0]} material={m.face}><boxGeometry args={[0.4, 26, 34]} /></mesh>
+        <mesh position={[-1.15, 0, 0]} material={m.faceDark}><boxGeometry args={[0.2, 7, 7]} /></mesh>
+        <mesh position={[-0.6, 0, 0]} rotation={[0, 0, Math.PI / 2]} material={m.metal}><cylinderGeometry args={[1.7, 1.7, 0.12, 64]} /></mesh>
+        <mesh ref={ring} position={[-0.52, 0, 0]} rotation={[0, Math.PI / 2, 0]} material={m.ring}><torusGeometry args={[1.25, 0.025, 8, 96]} /></mesh>
+        <mesh position={[-0.25, 0, 0]} rotation={[0, 0, -Math.PI / 2]} material={m.metal}><coneGeometry args={[0.55, 0.7, 48]} /></mesh>
+        <mesh position={[0.11, 0, 0]} rotation={[0, Math.PI / 2, 0]} material={m.faceDark}><circleGeometry args={[0.06, 16]} /></mesh>
+        <group position={PROBE_TIP.toArray()} rotation={[0, 0, PROBE_TILT]}>
+          <mesh position={[0, 1.4, 0]} material={m.metal}><cylinderGeometry args={[0.05, 0.05, 2.8, 12]} /></mesh>
+          <mesh position={[0, 3.1, 0]} material={m.probe}><cylinderGeometry args={[0.32, 0.32, 0.9, 24]} /></mesh>
         </group>
+        <points geometry={geo.spray} material={m.drops} frustumCulled={false} />
       </group>
     </group>
   );
