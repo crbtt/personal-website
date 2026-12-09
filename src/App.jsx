@@ -7,6 +7,8 @@ import Panel from './ui/Panel.jsx';
 import ScaleBar from './ui/ScaleBar.jsx';
 import ResumeView from './ui/ResumeView.jsx';
 import Still from './ui/Stills.jsx';
+import LookSwitcher from './ui/LookSwitcher.jsx';
+import { look, lookId } from './scene/looks.js';
 
 const Stage = lazy(() => import('./scene/Stage.jsx'));
 
@@ -147,7 +149,8 @@ export default function App() {
   const openResume = useCallback(() => setResumeOpen(true), []);
 
   return (
-    <div className={`app ${immersive ? 'is-immersive' : 'is-static'} ${mobile ? 'is-mobile' : ''}`}>
+    <div className={`app ${immersive ? 'is-immersive' : 'is-static'} ${mobile ? 'is-mobile' : ''}`} data-look={lookId} data-ui={look.ui || 'dark'}>
+      <LookSwitcher />
       <a className="skip-link" href="#beat-lab">
         Skip to content
       </a>

@@ -12,6 +12,9 @@ import BenchLevel from './levels/BenchLevel.jsx';
 import VialLevel from './levels/VialLevel.jsx';
 import MassSpecLevel from './levels/MassSpecLevel.jsx';
 import MoleculeLevel from './levels/MoleculeLevel.jsx';
+import { look, lookId } from './looks.js';
+import LookApplier from './LookApplier.jsx';
+import Post from './Post.jsx';
 
 // Beat indices (keyframes.js): 0 lab · 1 bench · 2 vial · 3 ms · 4 molecule · 5 data · 6 system · 7 door · 8 contact
 // LIMS traces: visible in the 7b opening, quiet in between, a lit circuit board in the system beat.
@@ -24,9 +27,9 @@ export const limsLabelsAt = (t) => smooth((t - 5.65) / 0.3) * (1 - smooth((t - 6
 // The QTOF interior appears only once the camera has turned to the inlet.
 const msGate = (t) => smooth((t - 2.3) / 0.25);
 
-const BG_BASE = new THREE.Color('#05090a');
-const BG_TRIP = new THREE.Color('#0a0710');
-const BG_WARM = new THREE.Color('#0e0a05');
+const BG_BASE = new THREE.Color(look.bg?.base ?? '#05090a');
+const BG_TRIP = new THREE.Color(look.bg?.trip ?? '#0a0710');
+const BG_WARM = new THREE.Color(look.bg?.warm ?? '#0e0a05');
 
 function Level({ depth, gate, children }) {
   const ref = useLevel(depth, { gate });
@@ -38,7 +41,7 @@ function Environment() {
   useMemo(() => {
     const pmrem = new THREE.PMREMGenerator(gl);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.45;
+    scene.environmentIntensity = look.env ?? 0.45;
     pmrem.dispose();
   }, [gl, scene]);
   return null;
@@ -50,7 +53,7 @@ function CameraRig() {
   const bg = useMemo(() => new THREE.Color(), []);
   useMemo(() => {
     scene.background = bg;
-    scene.fog = new THREE.Fog('#05090a', 60, 160);
+    scene.fog = new THREE.Fog('#05090a', look.fog?.near ?? 60, look.fog?.far ?? 160);
   }, [scene, bg]);
 
   useFrame(({ clock }) => {
@@ -121,6 +124,33 @@ function Lights() {
   useFrame(() => {
     if (fill.current) fill.current.intensity = 1.0 + tripAt(scrollState.t) * 1.5;
   });
+  const L = look.lights;
+  if (L) {
+    return (
+      <>
+        <ambientLight intensity={L.ambient} />
+        <hemisphereLight args={L.hemi} />
+        <directionalLight
+          position={L.key.pos}
+          intensity={L.key.intensity}
+          color={L.key.color}
+          castShadow={!!look.shadows}
+          shadow-mapSize={[2048, 2048]}
+          shadow-bias={-0.0004}
+          shadow-normalBias={0.02}
+          shadow-radius={6}
+          shadow-camera-left={-9}
+          shadow-camera-right={9}
+          shadow-camera-top={9}
+          shadow-camera-bottom={-9}
+          shadow-camera-near={0.5}
+          shadow-camera-far={40}
+        />
+        <directionalLight position={L.rim.pos} intensity={L.rim.intensity} color={L.rim.color} />
+        <pointLight ref={fill} position={[0, 2.2, 1.5]} color={C.signal} intensity={1} distance={14} decay={1.5} />
+      </>
+    );
+  }
   return (
     <>
       <ambientLight intensity={0.25} />
@@ -139,8 +169,10 @@ export default function Stage({ lite = false, tagEls, labelEls }) {
       dpr={lite ? 1 : [1, 1.75]}
       gl={{ antialias: !lite, powerPreference: 'high-performance', alpha: false }}
       camera={{ fov: 13, near: 0.01, far: 260, position: [30, 25, 30] }}
+      shadows={look.shadows ? 'soft' : false}
       aria-hidden="true"
       tabIndex={-1}
+      data-look={lookId}
     >
       <Environment />
       <CameraRig />
@@ -161,6 +193,8 @@ export default function Stage({ lite = false, tagEls, labelEls }) {
         <MoleculeLevel lite={lite} />
       </Level>
       <TagProjector tagEls={tagEls} labelEls={labelEls} />
+      {lookId !== 'current' && <LookApplier />}
+      {lookId !== 'current' && !/nopost/.test(window.location.search) && <Post lite={lite} />}
     </Canvas>
   );
 }

@@ -6,6 +6,9 @@ import { FLOOR_Y, ROOM, benches, stations, linked } from './layout.js';
 import { smooth } from '../store.js';
 import { levelOpacityOf } from '../levelOpacity.js';
 import { screenTex } from '../textures.js';
+import { boxGeo } from '../geo.js';
+import { look } from '../looks.js';
+import LabDetails from './LabDetails.jsx';
 
 // The lab in the "7b" look: dark floor and walls, light-grey instruments with crisp edges,
 // lit screens, and LIMS links drawn as glowing traces on the floor (a circuit board in the lab).
@@ -48,8 +51,8 @@ function useMats() {
 
 // A box with crisp light edges (the 7b rim line).
 function EBox({ size, pos, mat, mats, edges = true, rot }) {
-  const geo = useMemo(() => new THREE.BoxGeometry(...size), [size[0], size[1], size[2]]); // eslint-disable-line react-hooks/exhaustive-deps
-  const eg = useMemo(() => (edges ? new THREE.EdgesGeometry(geo) : null), [geo, edges]);
+  const geo = useMemo(() => boxGeo(size[0], size[1], size[2], 1), [size[0], size[1], size[2]]); // eslint-disable-line react-hooks/exhaustive-deps
+  const eg = useMemo(() => (edges ? new THREE.EdgesGeometry(new THREE.BoxGeometry(...size)) : null), [size[0], size[1], size[2], edges]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <group position={pos} rotation={rot}>
       <mesh geometry={geo} material={mat} />
@@ -109,7 +112,7 @@ function Bench({ b, mats }) {
   return (
     <group position={[b.x, 0, b.z]}>
       <EBox size={[b.w, 0.06, b.d]} pos={[0, -0.03, 0]} mat={mats.benchTop} mats={mats} />
-      <mesh position={[0, -H / 2 - 0.03, 0]} material={mats.cabinet}><boxGeometry args={[b.w - 0.08, H - 0.06, b.d - 0.1]} /></mesh>
+      <mesh position={[0, -H / 2 - 0.03, 0]} material={mats.cabinet} geometry={boxGeo(b.w - 0.08, H - 0.06, b.d - 0.1)} />
     </group>
   );
 }
@@ -225,7 +228,7 @@ function Door({ mats, amber }) {
     const a = amber();
     const lvl = levelOpacityOf(ref.current);
     glowMat.opacity = (0.12 + 0.88 * a) * lvl;
-    if (light.current) light.current.intensity = (0.3 + 8 * a) * lvl;
+    if (light.current) light.current.intensity = (0.3 + 8 * a) * lvl * (look.ui === 'light' || look.ui === 'paper' ? 0.3 : 1);
   });
   return (
     <group ref={ref} position={[x, FLOOR_Y, z]}>
@@ -371,6 +374,7 @@ export default function LabModel({ glow = () => 0.5, amber = () => 0 }) {
       <Intake mats={mats} />
       <Rack mats={mats} />
       <Traces glow={glow} />
+      {look.detail && <LabDetails />}
     </group>
   );
 }

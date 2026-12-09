@@ -2,6 +2,9 @@ import { useMemo, useRef, useLayoutEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { C } from '../palette.js';
+import { boxGeo } from '../geo.js';
+import { look } from '../looks.js';
+import { labelTex } from '../textures.js';
 
 // ~1 m: the liquid handler, in the 7b look. Modelled on a Hamilton deck with the lab's own
 // 3D-printed vial fixture at the centre. 1 unit = 10 cm.
@@ -39,8 +42,8 @@ function useMats() {
 }
 
 function EBox({ size, pos, mat, edge }) {
-  const geo = useMemo(() => new THREE.BoxGeometry(...size), [size[0], size[1], size[2]]); // eslint-disable-line react-hooks/exhaustive-deps
-  const eg = useMemo(() => (edge ? new THREE.EdgesGeometry(geo) : null), [geo, edge]);
+  const geo = useMemo(() => boxGeo(size[0], size[1], size[2], 0.1), [size[0], size[1], size[2]]); // eslint-disable-line react-hooks/exhaustive-deps
+  const eg = useMemo(() => (edge ? new THREE.EdgesGeometry(new THREE.BoxGeometry(...size)) : null), [size[0], size[1], size[2], edge]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <group position={pos}>
       <mesh geometry={geo} material={mat} />
@@ -97,6 +100,47 @@ function Tips({ racks, mats }) {
     <instancedMesh ref={ref} args={[null, null, count]} material={mats.tip}>
       <cylinderGeometry args={[0.03, 0.012, 0.32, 8]} />
     </instancedMesh>
+  );
+}
+
+
+// Deck track numbers along the front edge (a printed strip, as on a real deck).
+let trackTex;
+function trackStrip() {
+  if (trackTex) return trackTex;
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 48;
+  const g = c.getContext('2d');
+  g.fillStyle = '#e9ecea'; g.fillRect(0, 0, 1024, 48);
+  g.fillStyle = '#20282b'; g.font = '600 20px IBM Plex Mono, monospace';
+  for (let i = 1; i <= 30; i++) {
+    const x = (i - 0.5) * (1024 / 30);
+    g.fillRect(x - 1, 0, 2, 12);
+    if (i % 5 === 0 || i === 1) g.fillText(String(i), x - (i < 10 ? 6 : 12), 38);
+  }
+  trackTex = new THREE.CanvasTexture(c);
+  trackTex.colorSpace = THREE.SRGBColorSpace;
+  return trackTex;
+}
+
+function BenchDetails({ plates, mats, W, D }) {
+  const strip = useMemo(() => new THREE.MeshStandardMaterial({ map: trackStrip(), roughness: 0.6 }), []);
+  const barcode = useMemo(() => new THREE.MeshStandardMaterial({ map: labelTex('P-2207'), roughness: 0.7 }), []);
+  return (
+    <group>
+      <mesh position={[0, DECK - 0.04, (D - 0.6) / 2 + 0.002]} material={strip}><planeGeometry args={[W - 1.2, 0.07]} /></mesh>
+      {plates.map(([x, z], i) => (
+        <mesh key={i} position={[x + 0.645, DECK + 0.24, z]} rotation={[0, Math.PI / 2, 0]} material={barcode}><planeGeometry args={[0.5, 0.13]} /></mesh>
+      ))}
+      {/* cable drag chain riding on the top beam */}
+      {Array.from({ length: 28 }).map((_, i) => (
+        <mesh key={i} position={[-4.05 + i * 0.3, DECK + 6.15, D / 2 - 0.5]} material={mats.dark} geometry={boxGeo(0.26, 0.2, 0.32, 0.1)} />
+      ))}
+      {/* mounting screws on the side towers */}
+      {[-W / 2 + 0.3, W / 2 - 0.3].flatMap((x) => [1, 3, 5].map((y) => (
+        <mesh key={`${x}-${y}`} position={[x, DECK + y, D / 2 + 0.002]} material={mats.metal}><circleGeometry args={[0.05, 12]} /></mesh>
+      )))}
+    </group>
   );
 }
 
@@ -193,6 +237,7 @@ export default function BenchLevel({ lite }) {
       <lineSegments position={[0, DECK + 3.6, D / 2 + 0.02]} material={mats.glassEdge}>
         <edgesGeometry args={[new THREE.PlaneGeometry(W - 1.2, 5.0)]} />
       </lineSegments>
+      {look.detail && <BenchDetails plates={plates} mats={mats} W={W} D={D} />}
     </group>
   );
 }
