@@ -85,10 +85,28 @@ export function ContactBlock({ onOpenResume }) {
   );
 }
 
+// The contact card leads with a photo: the last frame of the run is a person, not a room.
+function Portrait() {
+  const base = import.meta.env.BASE_URL || '/';
+  const p = person.portrait;
+  return (
+    <figure className="portrait">
+      <picture>
+        <source srcSet={base + p.webp} type="image/webp" />
+        <img src={base + p.jpg} alt={p.alt} width="720" height="900" loading="lazy" decoding="async" />
+      </picture>
+      <figcaption className="label">
+        {person.name} · {person.location}
+      </figcaption>
+    </figure>
+  );
+}
+
 export default function Panel({ beat, onOpenResume, headingLevel = 2 }) {
   const H = `h${headingLevel}`;
-  return (
-    <article className={`panel${beat.warm ? ' panel--warm' : ''}${beat.transition ? ' panel--transition' : ''}${beat.bare ? ' panel--bare' : ''}`} aria-labelledby={`beat-${beat.id}-h`}>
+  const cls = `panel${beat.warm ? ' panel--warm' : ''}${beat.transition ? ' panel--transition' : ''}${beat.bare ? ' panel--bare' : ''}${beat.contact ? ' panel--contact' : ''}`;
+  const body = (
+    <>
       <p className="kicker">
         <span className="led" aria-hidden="true" />
         {beat.kicker}
@@ -137,6 +155,18 @@ export default function Panel({ beat, onOpenResume, headingLevel = 2 }) {
         </details>
       )}
       {beat.contact && <ContactBlock onOpenResume={onOpenResume} />}
+    </>
+  );
+  return (
+    <article className={cls} aria-labelledby={`beat-${beat.id}-h`}>
+      {beat.contact ? (
+        <>
+          <Portrait />
+          <div className="panel__body">{body}</div>
+        </>
+      ) : (
+        body
+      )}
     </article>
   );
 }

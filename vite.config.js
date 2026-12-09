@@ -22,7 +22,10 @@ function prerenderContent() {
     .join('');
   const skills = resume.skills.map((g) => `<li><strong>${esc(g.domain)}:</strong> ${esc(g.items.join(', '))}</li>`).join('');
   const pubs = resume.publications.map((p) => `<p>${esc(p.citation)} <a href="${p.href}">${p.href}</a></p>`).join('');
-  return `<div class="prerender"><h1>${esc(person.name)}</h1><p>${esc(person.headline)}</p><p>${esc(person.shortBio)}</p>
+  const portrait = person.portrait
+    ? `<img src="./${person.portrait.jpg}" alt="${esc(person.portrait.alt)}" width="240" height="300">`
+    : '';
+  return `<div class="prerender"><h1>${esc(person.name)}</h1>${portrait}<p>${esc(person.headline)}</p><p>${esc(person.shortBio)}</p>
 <p><a href="mailto:${contact.email.value}">${esc(contact.email.value)}</a> · <a href="${contact.linkedin}">LinkedIn</a></p>
 ${beatHtml}<h2>Experience</h2>${exp}<h2>Publications</h2>${pubs}<h2>Skills</h2><ul>${skills}</ul><h2>Education</h2><ul>${resume.education.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></div>`;
 }

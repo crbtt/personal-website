@@ -11,6 +11,8 @@ export const person = {
   // TODO confirm: whether SafeBridge may be named on the site (open question 2)
   shortBio:
     'Analytical chemist and self-taught software engineer. Runs LC-MS/MS and QTOF analyses for pharmaceutical clients and built, on his own, the LIMS his lab runs on.',
+  // Portrait on the contact card. Files live in public/ (4:5 crop of "Friendly Outdoor Portrait.png").
+  portrait: { webp: 'john-corbett.webp', jpg: 'john-corbett.jpg', alt: 'John Corbett' },
 };
 
 export const contact = {
