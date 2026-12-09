@@ -1,0 +1,86 @@
+import { useEffect, useRef, useState } from 'react';
+import { beats, scrollCue } from '../content.js';
+import { scrollState } from '../scene/store.js';
+
+// The scroll cue, in the pattern award-winning scroll sites use: a small mono label at the foot of the
+// screen with a moving track, shown once the scene has loaded ("Scroll to zoom in"), gone the moment the
+// visitor scrolls. After that it comes back only when someone rests on a beat, and then it names the next
+// stop, because a pinned panel and a still camera can look like the end of the page.
+// Clicking it moves on one beat. 3D run only: the static page scrolls like any document.
+
+const INTRO_DELAY = 700; // ms after the loading screen clears
+const IDLE_MS = 3200; // rest on a beat this long before the cue returns
+const AT_REST = 0.04; // |t − beat| below this counts as resting on that beat
+
+export default function ScrollCue({ ready, blocked, mobile, onNext }) {
+  const [cue, setCue] = useState(null); // { kind: 'intro' | 'next', i } — kept through the fade-out
+  const [shown, setShown] = useState(false);
+  const el = useRef(null);
+  const touch = useRef(typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+
+  useEffect(() => {
+    if (!ready || blocked) {
+      setShown(false);
+      return;
+    }
+    const start = performance.now();
+    let raf = 0;
+    let lastT = scrollState.t;
+    let still = start;
+    let key = '';
+    const tick = (now) => {
+      raf = requestAnimationFrame(tick);
+      const t = scrollState.t;
+      if (Math.abs(t - lastT) > 0.001) {
+        lastT = t;
+        still = now;
+      }
+      const i = Math.round(t);
+      const resting = Math.abs(t - i) < AT_REST && i < beats.length - 1;
+      let next = null;
+      if (t < AT_REST) next = now - start > INTRO_DELAY ? { kind: 'intro', i: 0 } : null;
+      else if (resting && now - still > IDLE_MS) next = { kind: 'next', i };
+      const k = next ? `${next.kind}${next.i}` : '';
+      if (k !== key) {
+        key = k;
+        if (next) setCue(next);
+        setShown(!!next);
+      }
+      // Phones: the panel docks at the foot of the screen, so the cue sits just above it.
+      if (mobile && next && el.current) {
+        const panel = document.querySelectorAll('.beat__panel')[i];
+        const top = panel ? panel.getBoundingClientRect().top : window.innerHeight;
+        el.current.style.bottom = `${Math.max(12, window.innerHeight - top + 14)}px`;
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [ready, blocked, mobile]);
+
+  useEffect(() => {
+    if (!mobile && el.current) el.current.style.bottom = '';
+  }, [mobile]);
+
+  const target = cue ? beats[cue.i + 1] : null;
+  const intro = cue?.kind === 'intro';
+  const title = intro ? (touch.current ? scrollCue.startTouch : scrollCue.start) : scrollCue.resume;
+  const sub = intro ? scrollCue.range : target ? `${scrollCue.next} · ${target.kicker}` : '';
+
+  return (
+    <button
+      ref={el}
+      type="button"
+      className={`scroll-cue${shown ? ' is-shown' : ''}${target?.warm ? ' is-warm' : ''}`}
+      inert={!shown}
+      aria-hidden={!shown}
+      aria-label={target ? `${title}. ${scrollCue.next}: ${target.kicker}` : title}
+      onClick={() => target && onNext(target.id)}
+    >
+      <span className="scroll-cue__title">{title}</span>
+      {sub && <span className="scroll-cue__sub">{sub}</span>}
+      <span className="scroll-cue__track" aria-hidden="true">
+        <span />
+      </span>
+    </button>
+  );
+}

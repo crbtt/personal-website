@@ -29,7 +29,8 @@ export const keyframes = [
     beat: 'molecule', d: -3.5, yaw: 104, pitch: 9, dist: 11.5, fov: 40, target: [0.3, 0, -0.3], zoomFrom: 0.42,
     via: [{ at: 0.42, yaw: 95, pitch: 6, dist: 3.6, fov: 48, target: [0, 0.05, 0] }],
   },
-  { beat: 'data', d: -3.9, yaw: 100, pitch: 18, dist: 12, fov: 40, target: [0, 1.6, 0] },
+  // the data: a vortex of binary streaming into one core, seen just above the plane of the disc
+  { beat: 'data', d: -3.7, yaw: 98, pitch: 15, dist: 17, fov: 40, target: [0, 0.2, 0] },
   // the system: straight down onto the lab, traces lit like a circuit board
   { beat: 'system', d: 1, yaw: 45, pitch: 70, dist: 52, fov: 16, target: [0.8, -0.9, 0.0] },
   { beat: 'door', d: 1, yaw: -10, pitch: 10, dist: 6, fov: 40, target: [3.3, 0.1, -3.0] },
@@ -43,7 +44,7 @@ const DEPTH_TO_POWER = [
   [-1, -1],
   [-2, -2],
   [-3.5, -9],
-  [-3.9, -9],
+  [-3.7, -9],
 ];
 export function depthToPower(d) {
   if (d >= DEPTH_TO_POWER[0][0]) return DEPTH_TO_POWER[0][1];

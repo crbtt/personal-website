@@ -41,6 +41,18 @@ export const scaleSteps = [
 ];
 
 /*
+ * The scroll cue (bottom of the screen in the 3D run). It opens the run, then returns whenever a
+ * visitor rests on a beat, naming the next stop by that beat's kicker.
+ */
+export const scrollCue = {
+  start: 'Scroll to zoom in',
+  startTouch: 'Swipe up to zoom in',
+  range: '10 m → 1 nm',
+  resume: 'Keep scrolling',
+  next: 'Next',
+};
+
+/*
  * Beats, in scroll order. Every beat's text is rendered in the DOM.
  * Keep each to: kicker, headline, 1–3 short lines, one key readout. Detail lives in `more`.
  */

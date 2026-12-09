@@ -93,10 +93,30 @@ const stills = {
     </Frame>
   ),
   data: (
-    <Frame label="Data rising out of the molecule">
-      {Array.from({ length: 90 }).map((_, i) => (
-        <circle key={i} cx={140 + ((i * 47) % 200)} cy={260 - ((i * 29) % 240)} r="2" fill={S.sig} opacity={0.3 + ((i * 13) % 7) / 10} />
-      ))}
+    <Frame label="Streams of ones and zeros spiralling into one point">
+      <defs>
+        <radialGradient id="still-core">
+          <stop offset="0" stopColor={S.sig} stopOpacity="0.55" />
+          <stop offset="1" stopColor={S.sig} stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx="300" cy="150" r="70" fill="url(#still-core)" />
+      <g fontFamily="'IBM Plex Mono', monospace" fill={S.sig} textAnchor="middle" dominantBaseline="middle">
+        {Array.from({ length: 9 }).flatMap((_, s) =>
+          Array.from({ length: 9 }).map((_, k) => {
+            // byte-strings on a flattened spiral, heads (k = 0) nearest the core
+            const u = 0.18 + k * 0.09;
+            const a = s * 0.7 + u * 2.6;
+            const r = 22 + u * 190;
+            return (
+              <text key={s + '-' + k} x={300 + Math.cos(a) * r} y={150 + Math.sin(a) * r * 0.42} fontSize={9 + u * 7} opacity={1 - k * 0.09}>
+                {(s * 7 + k * 3) % 5 < 2 ? '0' : '1'}
+              </text>
+            );
+          })
+        )}
+      </g>
+      <circle cx="300" cy="150" r="5" fill="#efffd6" />
     </Frame>
   ),
   system: (

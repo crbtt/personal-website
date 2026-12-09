@@ -107,7 +107,9 @@ a:hover { color: #d6ff8a; }
 /* beats */
 .beats { position: relative; z-index: 10; }
 .beat { position: relative; height: 140vh; padding-left: clamp(20px, 6vw, 96px); }
-.beat--lab { padding-top: 20vh; height: 150vh; }
+/* 95vh = ENTER: the next section's top starts at the line where the zoom begins, so the very first
+   scroll moves the camera (at 150vh the first ~55vh of scrolling did nothing). */
+.beat--lab { padding-top: 20vh; height: 95vh; }
 .beat--transition { height: 95vh; }
 .beat--contact { height: 120vh; }
 .beat__panel { position: sticky; top: 20vh; width: min(460px, 38vw); opacity: var(--o, 1); }
@@ -351,3 +353,31 @@ a:hover { color: #d6ff8a; }
 .app[data-ui='light'] .panel--warm .btn--primary { background: #ffb347; }
 .app[data-ui='light'] .btn--ghost { color: var(--ink); }
 .app[data-ui='light'] .look-switcher { background: var(--panel); }
+
+/* ---- scroll cue (3D run): opens the run, returns when a visitor rests on a beat ---- */
+.scroll-cue {
+  --cue: var(--signal);
+  position: fixed; left: 50%; bottom: 28px; z-index: 20; translate: -50% 10px; isolation: isolate;
+  display: grid; justify-items: center; gap: 6px; padding: 8px 14px 4px; min-width: 44px;
+  background: none; border: 0; color: var(--ink); cursor: pointer; text-align: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 500ms var(--ease), translate 500ms var(--ease);
+}
+/* a soft pool of dark behind the words, so they read over the bright bench and the lit doorway */
+.scroll-cue::before { content: ''; position: absolute; inset: -18px -40px -6px; z-index: -1; background: radial-gradient(closest-side, rgba(3, 5, 6, 0.72), rgba(3, 5, 6, 0)); pointer-events: none; }
+.scroll-cue.is-shown { opacity: 1; translate: -50% 0; pointer-events: auto; transition-duration: 900ms; }
+.scroll-cue.is-warm { --cue: var(--amber); }
+.scroll-cue__title, .scroll-cue__sub { white-space: nowrap; }
+.scroll-cue__title { font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8); }
+.scroll-cue__sub { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; color: #b4c4bf; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8); }
+/* a hairline with a lit segment running down it: the direction to go, in the run's signal colour */
+.scroll-cue__track { position: relative; display: block; width: 1px; height: 40px; margin-top: 4px; background: rgba(159, 231, 216, 0.22); overflow: hidden; }
+.scroll-cue__track span { position: absolute; left: 0; top: 0; width: 1px; height: 14px; background: var(--cue); box-shadow: 0 0 8px var(--cue); animation: cue-run 1.9s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
+@keyframes cue-run { from { transform: translateY(-14px); } to { transform: translateY(40px); } }
+.scroll-cue:hover .scroll-cue__title, .scroll-cue:focus-visible .scroll-cue__title { color: var(--cue); }
+@media (max-width: 767px) {
+  .scroll-cue { bottom: 12px; padding: 6px 12px 2px; gap: 4px; }
+  .scroll-cue__track { height: 26px; }
+  @keyframes cue-run { from { transform: translateY(-14px); } to { transform: translateY(26px); } }
+}
+@media (prefers-reduced-motion: reduce) { .scroll-cue__track span { animation: none; } }

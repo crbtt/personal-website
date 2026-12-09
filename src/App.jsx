@@ -8,6 +8,7 @@ import ScaleBar from './ui/ScaleBar.jsx';
 import ResumeView from './ui/ResumeView.jsx';
 import Still from './ui/Stills.jsx';
 import LookSwitcher from './ui/LookSwitcher.jsx';
+import ScrollCue from './ui/ScrollCue.jsx';
 import { look, lookId } from './scene/looks.js';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
@@ -275,6 +276,8 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {immersive && <ScrollCue ready={ready} blocked={resumeOpen || diving} mobile={mobile} onNext={jumpToBeat} />}
 
       <main id="top" className="beats" inert={resumeOpen}>
         {beats.map((b, i) => (
