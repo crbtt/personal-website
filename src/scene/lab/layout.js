@@ -1,0 +1,40 @@
+// The lab's floor plan, in metres. Phase 2 (free-roam lab) reads the same layout,
+// so stations stay in one place across both phases.
+// Origin = top of the island bench, where the liquid handler sits. Floor is at y = FLOOR_Y.
+
+export const FLOOR_Y = -0.9;
+export const ROOM = { minX: -5, maxX: 5, minZ: -3.5, maxZ: 3.5, height: 3.0 };
+export const BENCH_TOP = 0; // all bench tops
+
+export const benches = [
+  { id: 'back', x: -0.6, z: -2.75, w: 7.6, d: 0.85 }, // along the back wall
+  { id: 'island', x: 0, z: 0, w: 2.8, d: 0.95 }, // liquid handler
+  { id: 'intake', x: -3.6, z: 1.6, w: 1.6, d: 0.8 }, // sample receiving
+];
+
+export const stations = {
+  qtof: { label: 'QTOF · HRMS', pos: [-3.1, 0, -2.75], status: 'running', beat: 'ms' },
+  lcms: { label: 'LC-MS/MS', pos: [-1.35, 0, -2.75], status: 'running', beat: 'ms' },
+  lcms2: { label: 'LC-MS/MS', pos: [0.75, 0, -2.75], status: 'idle', beat: 'ms' },
+  qc: { label: 'Methods & QC', pos: [2.35, 0, -2.75], status: 'review', beat: 'molecule' },
+  liquidHandler: { label: 'Liquid handler', pos: [0, 0, 0], status: 'batch 3 of 4', beat: 'bench' },
+  intake: { label: 'Sample intake', pos: [-3.6, 0, 1.6], status: 'scanning', beat: 'vial' },
+  rack: { label: 'LIMS server', pos: [4.1, FLOOR_Y, 2.2], status: 'online', beat: 'system' },
+  door: { label: 'Outside', pos: [3.9, FLOOR_Y, -3.5], beat: 'door' },
+};
+
+// Where status tags and LIMS labels attach (top of each station).
+export const tagAnchors = {
+  qtof: [-3.1, 0.85, -2.75],
+  lcms: [-1.35, 1.0, -2.75],
+  lcms2: [0.75, 0.9, -2.75],
+  qc: [2.35, 0.55, -2.75],
+  liquidHandler: [0, 0.85, 0],
+  intake: [-3.6, 0.6, 1.6],
+  rack: [4.1, 1.25, 2.2],
+};
+// Stations wired to the LIMS (floor traces run from each to the rack).
+export const linked = ['qtof', 'lcms', 'lcms2', 'qc', 'liquidHandler', 'intake'];
+
+// Backwards-compatible name used by the stage.
+export const linkAnchors = tagAnchors;

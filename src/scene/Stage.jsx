@@ -1,0 +1,166 @@
+import { useMemo, useRef } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { cameraAt } from './keyframes.js';
+import { scrollState, smooth } from './store.js';
+import { useLevel } from './useLevel.js';
+import { C } from './palette.js';
+import LabModel from './lab/LabModel.jsx';
+import { tagAnchors } from './lab/layout.js';
+import BenchLevel from './levels/BenchLevel.jsx';
+import VialLevel from './levels/VialLevel.jsx';
+import MassSpecLevel from './levels/MassSpecLevel.jsx';
+import MoleculeLevel from './levels/MoleculeLevel.jsx';
+
+// Beat indices (keyframes.js): 0 lab · 1 bench · 2 vial · 3 ms · 4 molecule · 5 data · 6 system · 7 door · 8 contact
+// LIMS traces: visible in the 7b opening, quiet in between, a lit circuit board in the system beat.
+const glowAt = (t) => Math.max(0, 0.5 - 0.3 * smooth(t / 0.6) + 0.8 * smooth((t - 5.35) / 0.6) - 0.75 * smooth((t - 6.2) / 0.6));
+const amberAt = (t) => smooth((t - 6.3) / 0.7);
+const tripAt = (t) => smooth((t - 2.6) / 0.6) * (1 - smooth((t - 5.0) / 0.8));
+// Status tags float over the 7b opening; LIMS labels over the system beat.
+export const tagsAt = (t) => 1 - smooth(t / 0.3);
+export const limsLabelsAt = (t) => smooth((t - 5.65) / 0.3) * (1 - smooth((t - 6.35) / 0.3));
+// The QTOF interior appears only once the camera has turned to the inlet.
+const msGate = (t) => smooth((t - 2.3) / 0.25);
+
+const BG_BASE = new THREE.Color('#05090a');
+const BG_TRIP = new THREE.Color('#0a0710');
+const BG_WARM = new THREE.Color('#0e0a05');
+
+function Level({ depth, gate, children }) {
+  const ref = useLevel(depth, { gate });
+  return <group ref={ref}>{children}</group>;
+}
+
+function Environment() {
+  const { gl, scene } = useThree();
+  useMemo(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.45;
+    pmrem.dispose();
+  }, [gl, scene]);
+  return null;
+}
+
+function CameraRig() {
+  const { camera, size, scene } = useThree();
+  const target = useMemo(() => new THREE.Vector3(), []);
+  const bg = useMemo(() => new THREE.Color(), []);
+  useMemo(() => {
+    scene.background = bg;
+    scene.fog = new THREE.Fog('#05090a', 60, 160);
+  }, [scene, bg]);
+
+  useFrame(({ clock }) => {
+    const t = scrollState.t;
+    const k = cameraAt(t);
+    const time = clock.elapsedTime;
+    const px = scrollState.pointerX, py = scrollState.pointerY;
+    const trip = tripAt(t);
+    const yaw = THREE.MathUtils.degToRad(k.yaw + px * 2 + Math.sin(time * 0.13) * (0.5 + trip * 2.5));
+    const pitch = THREE.MathUtils.degToRad(k.pitch - py * 1.5 + Math.sin(time * 0.11) * 0.4);
+    target.set(k.target[0], k.target[1], k.target[2]);
+    // narrow screens: pull the long-lens overview shots back so the whole lab fits the width
+    const aspect = size.width / size.height;
+    const narrow = aspect < 1.2 ? Math.min(2.4, 1.3 / aspect) : 1;
+    const longLens = 1 - Math.min(1, Math.max(0, (k.fov - 16) / 14));
+    const dist = k.dist * (1 + (narrow - 1) * longLens) * (aspect < 1.2 ? 1.08 : 1);
+    camera.position.set(
+      target.x + Math.sin(yaw) * Math.cos(pitch) * dist,
+      target.y + Math.sin(pitch) * dist,
+      target.z + Math.cos(yaw) * Math.cos(pitch) * dist
+    );
+    camera.lookAt(target);
+    if (Math.abs(camera.fov - k.fov) > 0.01) camera.fov = k.fov;
+    const w = size.width, h = size.height;
+    if (scrollState.layout === 'desktop') camera.setViewOffset(w, h, -w * 0.17, 0, w, h);
+    else camera.setViewOffset(w, h, 0, h * 0.17, w, h);
+    camera.updateProjectionMatrix();
+    bg.copy(BG_BASE).lerp(BG_TRIP, trip).lerp(BG_WARM, amberAt(t) * 0.8);
+    scene.fog.color.copy(bg);
+  });
+  return null;
+}
+
+// Projects lab anchors to the screen and moves the DOM tags (status tags and LIMS labels).
+function TagProjector({ tagEls, labelEls }) {
+  const { camera, size } = useThree();
+  const v = useMemo(() => new THREE.Vector3(), []);
+  useFrame(() => {
+    const t = scrollState.t;
+    const { d } = cameraAt(t);
+    const s = Math.pow(10, 1 - d);
+    const sets = [
+      [tagEls, tagsAt(t)],
+      [labelEls, limsLabelsAt(t)],
+    ];
+    for (const [els, show] of sets) {
+      for (const key of Object.keys(tagAnchors)) {
+        const el = els.current?.[key];
+        if (!el) continue;
+        if (show < 0.01) {
+          el.style.opacity = '0';
+          continue;
+        }
+        v.set(...tagAnchors[key]).multiplyScalar(s);
+        v.project(camera);
+        const x = (v.x * 0.5 + 0.5) * size.width;
+        const y = (-v.y * 0.5 + 0.5) * size.height;
+        el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        el.style.opacity = v.z < 1 ? show.toFixed(3) : '0';
+      }
+    }
+  });
+  return null;
+}
+
+function Lights() {
+  const fill = useRef();
+  useFrame(() => {
+    if (fill.current) fill.current.intensity = 1.0 + tripAt(scrollState.t) * 1.5;
+  });
+  return (
+    <>
+      <ambientLight intensity={0.25} />
+      <hemisphereLight args={['#cfe7e0', '#0a1412', 0.45]} />
+      <directionalLight position={[6, 10, 6]} intensity={1.4} />
+      <directionalLight position={[-6, 4, -2]} intensity={0.35} color="#9fe7d8" />
+      <pointLight ref={fill} position={[0, 2.2, 1.5]} color={C.signal} intensity={1} distance={14} decay={1.5} />
+    </>
+  );
+}
+
+export default function Stage({ lite = false, tagEls, labelEls }) {
+  return (
+    <Canvas
+      className="stage-canvas"
+      dpr={lite ? 1 : [1, 1.75]}
+      gl={{ antialias: !lite, powerPreference: 'high-performance', alpha: false }}
+      camera={{ fov: 13, near: 0.01, far: 260, position: [30, 25, 30] }}
+      aria-hidden="true"
+      tabIndex={-1}
+    >
+      <Environment />
+      <CameraRig />
+      <Lights />
+      <Level depth={1}>
+        <LabModel glow={() => glowAt(scrollState.t)} amber={() => amberAt(scrollState.t)} />
+      </Level>
+      <Level depth={0}>
+        <BenchLevel lite={lite} />
+      </Level>
+      <Level depth={-1}>
+        <VialLevel lite={lite} />
+      </Level>
+      <Level depth={-2} gate={msGate}>
+        <MassSpecLevel lite={lite} />
+      </Level>
+      <Level depth={-3}>
+        <MoleculeLevel lite={lite} />
+      </Level>
+      <TagProjector tagEls={tagEls} labelEls={labelEls} />
+    </Canvas>
+  );
+}

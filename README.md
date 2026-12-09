@@ -1,11 +1,51 @@
-# Personal Website
+# John Corbett — portfolio, Phase 1: the "Powers of Ten" run
 
-My personal website.
+A guided, scroll-driven camera move through scale: lab (10 m) → bench (1 m) → sample (10 cm) →
+mass spec (1 cm → µm) → molecule (1 nm) → data → the LIMS (system) → the door → contact.
+Phase 2 (the free-roam 3D lab) will live at `/lab`; a placeholder is there now.
 
-## Local development
-
-Open `index.html` in a browser, or serve the folder:
+## Run it
 
 ```bash
-python3 -m http.server 8000
+npm install
+npm run dev       # http://localhost:5173
+npm run build     # static site in dist/ (includes dist/lab/ and dist/404.html)
+npm run preview
 ```
+
+Deploy `dist/` to any static host (GitHub Pages, Netlify, Vercel). `base` is `./`, so it works
+from a sub-path too.
+
+## Where things live
+
+| Path | What |
+| --- | --- |
+| `src/content.js` | **All text, numbers and links.** `// TODO confirm` marks placeholders. |
+| `src/scene/keyframes.js` | The camera path: one keyframe per beat (zoom depth, angle, distance, target). |
+| `src/scene/lab/layout.js` | The lab floor plan, shared with Phase 2. |
+| `src/scene/lab/LabModel.jsx` | The lab model (room, benches, instruments, door, LIMS links). Reusable in Phase 2. |
+| `src/scene/levels/*` | The zoom levels: bench, vial, mass spec, molecule/data. |
+| `src/scene/Stage.jsx` | Canvas, camera rig, lights, LIMS labels. Lazy-loaded. |
+| `src/App.jsx` | Scroll shell: beats, scale bar, résumé view, fallbacks. |
+| `src/styles/app.css` | Wired Bench tokens and all styles. |
+
+## How the scroll works
+
+Native scrolling only. Each beat is a `<section>` (~1.4 screen-heights). While a section's top moves
+from 95% to 20% of the viewport the camera travels to that beat; for the rest of the section the camera
+rests and the text panel is pinned. Scrolling up scrubs backward. Total length is about 12 viewport-heights.
+
+The zoom: each level is modelled at a comfortable size and drawn at scale `10^(levelDepth − d)`, where `d`
+is the camera's zoom depth, so the move reads as one continuous zoom without float-precision trouble.
+
+## Fallbacks
+
+- `prefers-reduced-motion` or no WebGL: a calm static page, one SVG still per scale level.
+- Mobile (< 768 px): lighter scene, panels docked at the bottom, horizontal scale bar.
+- No JavaScript: the full content and résumé are injected into `index.html` at build time.
+
+## Before going public
+
+- Resolve every `// TODO confirm` in `src/content.js` (email, job title, GitHub, résumé PDF, naming SafeBridge),
+  then set `SHOW_CONFIRM_MARKERS = false` in `src/ui/Panel.jsx`.
+- Add the résumé PDF at `public/john-corbett-resume.pdf`.
