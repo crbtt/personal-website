@@ -9,7 +9,7 @@ import { tipBoxTex } from '../lookTextures.js';
 import { cameraAt } from '../keyframes.js';
 import { scrollState } from '../store.js';
 import { levelOpacity } from '../useLevel.js';
-import { plateTopTex, deckTex, shieldTex, layerTex, meniscusTex, ventTex } from './benchTextures.js';
+import { plateTopTex, deckTex, shieldTex, layerTex, meniscusTex, ventTex, contactTex, tapeTex, rackLabelTex } from './benchTextures.js';
 
 // ~1 m: the liquid handler. Modelled on a Hamilton deck with the lab's own 3D-printed vial fixture at
 // the centre. 1 unit = 10 cm. The deck top sits at y = -0.2 so the vial at the origin (drawn by the
@@ -83,7 +83,7 @@ const tipLiquidGeo = (() => {
   g.translate(0, 0.12, 0);
   return g;
 })();
-const discGeo = new THREE.CircleGeometry(0.026, 18).rotateX(-Math.PI / 2);
+const discGeo = new THREE.CircleGeometry(0.03, 18).rotateX(-Math.PI / 2);
 
 function useMats() {
   return useMemo(() => {
@@ -98,9 +98,9 @@ function useMats() {
       deckPlate: std('#6a7378', { roughness: 0.5, metalness: 0.55, map: deckTex() }),
       plate: std('#eef3f2', { roughness: 0.35 }),
       plateTop: decal({ color: '#fbfbf9', roughness: 0.42, map: plateTopTex(PW, PD, PITCH) }),
-      wellLiquid: decal({ color: '#cfe79c', emissive: '#97c443', emissiveIntensity: 0.16, roughness: 0.06, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
+      wellLiquid: decal({ color: '#bfe07a', emissive: '#97c443', emissiveIntensity: 0.28, roughness: 0.06, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
       // destination plate: the LIMS-tracked wells carry the site's signal green and pulse as each column lands
-      targetLiquid: decal({ color: '#d8f0a4', emissive: C.signal, emissiveIntensity: 0.25, roughness: 0.06, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
+      targetLiquid: decal({ color: '#c8ea84', emissive: C.signal, emissiveIntensity: 0.5, roughness: 0.06, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
       tip: std('#dde5e3', { roughness: 0.38, side: THREE.DoubleSide }),
       tipOnHead: std('#e6eeec', { roughness: 0.25, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }),
       tipLiquid: std('#d3ec9c', { emissive: '#97c443', emissiveIntensity: 0.2, roughness: 0.1 }),
@@ -125,6 +125,10 @@ function useMats() {
       edge: new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.3 }),
       green: new THREE.MeshBasicMaterial({ color: C.signal }),
       led: new THREE.MeshBasicMaterial({ color: '#e4eeff' }),
+      contact: new THREE.MeshBasicMaterial({ color: '#000000', map: contactTex(), transparent: true, opacity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+      tapes: [0, 1, 2].map((i) => decal({ map: tapeTex(i), transparent: true, roughness: 0.8 })),
+      rackLabel: decal({ map: rackLabelTex(), roughness: 0.7 }),
+      chain: std('#1d2326', { roughness: 0.55 }),
     };
   }, []);
 }
@@ -224,7 +228,7 @@ function TipWaste({ mats }) {
 }
 
 // An open reagent reservoir: walls, floor and a liquid surface with a meniscus.
-function Reservoir({ pos, liquid, mats }) {
+function Reservoir({ pos, liquid, tape, mats }) {
   const [w, h, d, t] = [1.2, 0.28, 0.9, 0.025];
   return (
     <group position={pos}>
@@ -236,8 +240,63 @@ function Reservoir({ pos, liquid, mats }) {
         <mesh key={`x${s}`} position={[s * (w / 2 - t / 2), 0, 0]} material={mats.trough}><boxGeometry args={[t, h, d - 2 * t]} /></mesh>
       ))}
       <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} material={liquid}><planeGeometry args={[w - 2 * t, d - 2 * t]} /></mesh>
+      <mesh position={[0.1, 0.02, d / 2 + 0.001]} rotation={[0, 0, -0.03]} material={tape}><planeGeometry args={[0.62, 0.15]} /></mesh>
     </group>
   );
+}
+
+// Soft contact shadows under everything that sits on the deck or a carrier, one draw call.
+// (Screen-space AO handles this on desktop; these keep the contact on phones, where AO is off.)
+const flatPlane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+function ContactShadows({ plates, racks, mats }) {
+  const ref = useRef();
+  const items = useMemo(() => {
+    const list = [];
+    [-3.3, -1.6, 1.6, 3.3].forEach((x) => list.push([x, DECK + 0.004, 0, 1.75, D - 0.9]));
+    plates.forEach(([x, z]) => list.push([x, CARRIER_TOP + 0.002, z, 1.5, 1.08]));
+    racks.forEach(([x, z]) => list.push([x, CARRIER_TOP + 0.002, z, 1.55, 1.12]));
+    [-1.2, 0, 1.2].forEach((z) => list.push([SOURCE[0], CARRIER_TOP + 0.002, z + 0.2, 1.42, 1.12]));
+    list.push([0, DECK + 0.004, 0, 1.5, 0.92]); // vial fixture
+    list.push([4.37, DECK + 0.004, 0.5, 0.8, 2.5]); // tip waste
+    return list;
+  }, [plates, racks]);
+  useLayoutEffect(() => {
+    const m = new THREE.Matrix4();
+    items.forEach(([x, y, z, w, d], i) => {
+      m.makeScale(w, 1, d).setPosition(x, y, z);
+      ref.current.setMatrixAt(i, m);
+    });
+    ref.current.instanceMatrix.needsUpdate = true;
+  }, [items]);
+  return <instancedMesh ref={ref} args={[flatPlane, mats.contact, items.length]} frustumCulled={false} renderOrder={1} />;
+}
+
+// Cable drag chain on top of the arm: fixed end on the arm, moving end on the head. The loop rolls
+// along as the head moves, at half its speed, as a real chain does.
+const CHAIN = { n: 34, fix: -2.2, y: DECK + 5.04, r: 0.16, len: 7.6 };
+const chainLinkGeo = boxGeo(0.21, 0.11, 0.24, 0.1);
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
+function layChain(mesh, hx) {
+  const { n, fix, y, r, len } = CHAIN;
+  const arc = Math.PI * r;
+  const a = (len - arc + (hx - fix)) / 2;
+  const loopX = fix + a;
+  for (let i = 0; i < n; i++) {
+    const s = ((i + 0.5) / n) * len;
+    let rot = 0;
+    if (s < a) _p.set(fix + s, y, 0);
+    else if (s < a + arc) {
+      const th = (s - a) / r;
+      _p.set(loopX + r * Math.sin(th), y + r - r * Math.cos(th), 0);
+      rot = th;
+    } else {
+      _p.set(loopX - (s - a - arc), y + 2 * r, 0);
+      rot = Math.PI;
+    }
+    _q.setFromEuler(_e.set(0, 0, rot));
+    mesh.setMatrixAt(i, _m.compose(_p, _q, _s));
+  }
+  mesh.instanceMatrix.needsUpdate = true;
 }
 
 // Deck track numbers along the front edge (a printed strip, as on a real deck).
@@ -296,6 +355,7 @@ export default function BenchLevel({ lite }) {
   const liquids = useRef([]);
   const wells = useRef();
   const target = useRef();
+  const chain = useRef();
 
   const plates = useMemo(
     () => [
@@ -317,7 +377,7 @@ export default function BenchLevel({ lite }) {
     const f = Math.max(0.0001, p.fill);
     liquids.current.forEach((l) => l && l.scale.setScalar(f));
     mats.green.color.set(p.dispensing ? '#e6ffb8' : C.signal);
-    mats.targetLiquid.emissiveIntensity = 0.22 + 0.6 * Math.exp(-p.since * 1.8);
+    mats.targetLiquid.emissiveIntensity = 0.5 + 0.9 * Math.exp(-p.since * 1.6);
     const w = target.current;
     if (w && w.userData.filled !== p.filled) {
       w.userData.filled = p.filled;
@@ -326,6 +386,7 @@ export default function BenchLevel({ lite }) {
         for (let c = 0; c < 12; c++) setWell(w, r * 12 + c, colX(c), TARGET[1] + (r - 3.5) * PITCH, c < p.filled, m);
       w.instanceMatrix.needsUpdate = true;
     }
+    if (chain.current) layChain(chain.current, p.x);
     // depth-of-field focus: the tip end of a middle channel
     liquids.current[4]?.getWorldPosition(benchFocus);
   });
@@ -355,17 +416,19 @@ export default function BenchLevel({ lite }) {
       ))}
       <Wells plates={plates} mats={mats} wellsRef={wells} />
       <TargetWells mats={mats} targetRef={target} />
+      <ContactShadows plates={plates} racks={racks} mats={mats} />
       {/* tip racks */}
       {racks.map(([x, z], i) => (
         <group key={i} position={[x, 0, z]}>
           <mesh position={[0, CARRIER_TOP + 0.25, 0]} material={mats.tipRack} geometry={boxGeo(1.28, 0.5, 0.86, 0.1)} />
           <mesh position={[0, CARRIER_TOP + 0.5015, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mats.rackTop}><planeGeometry args={[12 * PITCH, 8 * PITCH]} /></mesh>
+          <mesh position={[0.2, CARRIER_TOP + 0.3, 0.431]} material={mats.rackLabel}><planeGeometry args={[0.6, 0.15]} /></mesh>
         </group>
       ))}
       <Tips racks={racks} mats={mats} />
       {/* reagent reservoirs */}
       {[-1.2, 0, 1.2].map((z, i) => (
-        <Reservoir key={z} pos={[SOURCE[0], CARRIER_TOP + 0.14, z + 0.2]} liquid={i === 1 ? mats.liquidReagent : mats.liquidClear} mats={mats} />
+        <Reservoir key={z} pos={[SOURCE[0], CARRIER_TOP + 0.14, z + 0.2]} liquid={i === 1 ? mats.liquidReagent : mats.liquidClear} tape={mats.tapes[i]} mats={mats} />
       ))}
       <TipWaste mats={mats} />
       {/* the lab's 3D-printed vial fixture; vials stand in its pockets on the deck (the centre vial is drawn by the vial level) */}
@@ -395,9 +458,11 @@ export default function BenchLevel({ lite }) {
       <group ref={bridge}>
         <EBox size={[W - 1.2, 0.36, 0.5]} pos={[0, DECK + 4.8, 0]} mat={mats.shellMid} edge={mats.edge} />
         <mesh position={[0, DECK + 4.72, 0.26]} material={mats.steel}><boxGeometry args={[W - 1.5, 0.05, 0.025]} /></mesh>
+        <instancedMesh ref={chain} args={[chainLinkGeo, mats.chain, CHAIN.n]} frustumCulled={false} />
         <group ref={head}>
           <mesh position={[0, DECK + 4.33, 0]} material={mats.shellMid} geometry={boxGeo(0.78, 0.7, 0.86, 0.1)} />
           <mesh position={[0.4, DECK + 4.33, 0]} material={mats.dark} geometry={boxGeo(0.03, 0.4, 0.5, 0.1)} />
+          <mesh position={[0, CHAIN.y + CHAIN.r, 0]} material={mats.chain} geometry={boxGeo(0.14, 2 * CHAIN.r + 0.14, 0.28, 0.1)} />
           {Array.from({ length: 8 }).map((_, i) => (
             <group key={i} position={[0, 0, (i - 3.5) * PITCH]}>
               <mesh position={[0, HOUSING.y, 0]} material={mats.shell} geometry={boxGeo(HOUSING.w, HOUSING.h, HOUSING.t, 0.1)} />

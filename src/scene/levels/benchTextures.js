@@ -232,3 +232,62 @@ export function ventTex() {
       }
   });
 }
+
+// Soft contact shadow (black, alpha falls off from the footprint), for decals under labware.
+export function contactTex() {
+  return make('contact', 128, 128, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    g.filter = 'blur(9px)';
+    g.fillStyle = 'rgba(0,0,0,1)';
+    g.fillRect(22, 22, w - 44, h - 44);
+    g.filter = 'none';
+  });
+}
+
+// Lab tape on a reservoir: off-white tape, torn ends, a marker scribble (illegible on purpose).
+export function tapeTex(i = 0) {
+  return make(`tape-${i}`, 256, 64, (g, w, h) => {
+    seed = 31 + i * 7;
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#ece6d2';
+    g.beginPath();
+    g.moveTo(6, 6);
+    for (let y = 6; y <= h - 6; y += 6) g.lineTo(4 + rnd() * 6, y);
+    g.lineTo(w - 6, h - 6);
+    for (let y = h - 6; y >= 6; y -= 6) g.lineTo(w - 4 - rnd() * 6, y);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = ['#1f3f8a', '#1b1b1b', '#1f3f8a'][i % 3];
+    g.lineWidth = 3;
+    g.lineCap = 'round';
+    g.beginPath();
+    let x = 22;
+    g.moveTo(x, 36);
+    while (x < 150 + rnd() * 60) {
+      x += 4 + rnd() * 5;
+      g.lineTo(x, 26 + rnd() * 18);
+      if (rnd() > 0.85) { x += 10; g.moveTo(x, 36); }
+    }
+    g.stroke();
+  });
+}
+
+// Printed label on a tip rack: volume, a barcode, a lot line.
+export function rackLabelTex() {
+  return make('rack-label', 256, 64, (g, w, h) => {
+    g.fillStyle = '#f1f3f1';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#16201e';
+    g.font = '700 22px IBM Plex Mono, monospace';
+    g.fillText('300 µL', 12, 30);
+    g.font = '500 12px IBM Plex Mono, monospace';
+    g.fillStyle = '#56625f';
+    g.fillText('FILTER · STERILE', 12, 50);
+    let x = 150;
+    for (let i = 0; i < 34; i++) {
+      const bw = 1 + ((i * 5 + 1) % 3);
+      if (i % 2 === 0) { g.fillStyle = '#16201e'; g.fillRect(x, 10, bw, 44); }
+      x += bw + 1;
+    }
+  });
+}
