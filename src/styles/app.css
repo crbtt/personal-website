@@ -159,11 +159,14 @@ a:hover { color: #d6ff8a; }
 .contact__list li { display: grid; grid-template-columns: 80px 1fr; align-items: baseline; gap: 4px 10px; overflow-wrap: anywhere; }
 .contact__list li .pending { grid-column: 2; justify-self: start; margin-left: 0; }
 .contact__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.contact__note { flex-basis: 100%; font-size: 11px; }
 
 /* contact card: the run ends on a person. Photo beside the details, stacked when the card is narrow. */
 .beat--contact .beat__panel { container-type: inline-size; }
-@media (min-width: 768px) { .beat--contact .beat__panel { width: min(780px, 58vw); } }
-@media (min-width: 768px) and (max-width: 1023px) { .beat--contact .beat__panel { width: 72vw; } }
+/* In the 3D run on desktop and tablet the portrait hangs on the lab wall (Poster.jsx), so the card
+   drops its copy; the static page keeps it. */
+.is-immersive:not(.is-mobile) .panel--contact { grid-template-columns: 1fr; }
+.is-immersive:not(.is-mobile) .panel--contact .portrait { display: none; }
 .is-static .beat--contact .beat__panel { width: auto; }
 .panel--contact { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 26px; padding: 22px 26px 22px 22px; }
 .panel__body { display: grid; gap: 12px; align-content: start; }
@@ -230,10 +233,22 @@ a:hover { color: #d6ff8a; }
 }
 
 /* ---------- résumé view ---------- */
-.resume { width: min(920px, 100vw - 24px); max-height: calc(100vh - 24px); padding: 0; border: 1px solid #6e7d78; background: #ffffff; color: #0b1412; }
-.resume::backdrop { background: rgba(3, 6, 5, 0.78); }
+/* A page under the top bar: the printed résumé from the desk, full size. */
+.resume {
+  position: fixed; inset: var(--topbar-h) 0 0 0; z-index: 28; width: 100%; height: auto; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; overflow: auto; overscroll-behavior: contain;
+  background: rgba(6, 6, 5, 0.6); backdrop-filter: blur(6px); color: #0b1412;
+}
+.resume[open] { display: block; animation: resume-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes resume-in { from { opacity: 0; } to { opacity: 1; } }
+.resume__sheet { width: min(920px, 100vw - 24px); margin: 24px auto 56px; background: #f3f0e8; border: 1px solid #cfc7b5; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55); }
+@media (prefers-reduced-motion: reduce) { .resume[open] { animation: none; } }
+
+/* while the camera dives onto the résumé: only the scene and the nav */
+.app .beats, .app .scalebar { transition: opacity 0.45s ease; }
+.app.is-diving .beats, .app.is-diving .scalebar { opacity: 0; pointer-events: none; }
 .resume a { color: #2f6600; }
-.resume__bar { position: sticky; top: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 20px; background: #eef2f0; border-bottom: 1px solid #c3cdc9; }
+.resume__bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 20px; background: #e8e3d6; border-bottom: 1px solid #cfc7b5; }
 .resume__bar .label { color: #46534f; }
 .resume__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .resume .btn--ghost { color: #0b1412; border-color: #6e7d78; }
@@ -260,7 +275,8 @@ a:hover { color: #d6ff8a; }
 
 @media print {
   .app > *:not(.resume) { display: none !important; }
-  .resume { position: static; display: block; width: auto; max-height: none; border: 0; }
+  .resume { position: static; display: block; width: auto; max-height: none; border: 0; background: none; backdrop-filter: none; overflow: visible; animation: none; }
+  .resume__sheet { width: auto; margin: 0; border: 0; box-shadow: none; background: #fff; }
   .resume__bar { display: none; }
 }
 

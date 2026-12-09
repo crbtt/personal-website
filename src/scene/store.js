@@ -7,6 +7,7 @@ export const scrollState = {
   pointerX: 0, // -1..1
   pointerY: 0, // -1..1
   layout: 'desktop', // 'desktop' | 'mobile'
+  dive: 0, // 0..1, camera dive onto the résumé on John's desk (App eases it)
 };
 
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));

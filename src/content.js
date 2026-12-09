@@ -244,7 +244,7 @@ export const resume = {
 };
 
 /* Phase 1 → Phase 2 handoff. */
-export const handoff = { label: 'Enter the lab', href: '/lab' };
+export const handoff = { label: 'Explore lab', href: '/lab', note: 'Phase 2 · in the works' };
 
 /* Future items. Hidden until `inProgress: false` and real. */
 export const onTheBench = [

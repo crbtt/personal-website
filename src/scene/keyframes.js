@@ -33,7 +33,8 @@ export const keyframes = [
   // the system: straight down onto the lab, traces lit like a circuit board
   { beat: 'system', d: 1, yaw: 45, pitch: 70, dist: 52, fov: 16, target: [0.8, -0.9, 0.0] },
   { beat: 'door', d: 1, yaw: -10, pitch: 10, dist: 6, fov: 40, target: [3.3, 0.1, -3.0] },
-  { beat: 'contact', d: 1, yaw: -6, pitch: 6, dist: 4.2, fov: 40, target: [3.5, 0.2, -3.2] },
+  // contact: John's desk at the QC station: photo, diplomas, résumé, Fulbright award, globe
+  { beat: 'contact', d: 1, yaw: 8, pitch: 17, dist: 1.8, fov: 40, target: [2.0, 0.37, -2.8] },
 ];
 
 const DEPTH_TO_POWER = [

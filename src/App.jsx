@@ -61,6 +61,9 @@ export default function App() {
   const immersive = webgl && !reduced;
 
   const [resumeOpen, setResumeOpen] = useState(false);
+  const [diving, setDiving] = useState(false);
+  const diveRaf = useRef(0);
+  const diveTimer = useRef(0);
   const [activeStep, setActiveStep] = useState('lab');
   const [readout, setReadout] = useState('10¹ m');
   const [ready, setReady] = useState(false);
@@ -148,14 +151,56 @@ export default function App() {
     return () => window.removeEventListener('pointermove', on);
   }, [immersive, mobile]);
 
+  // "View résumé" from the contact beat: the camera dives onto the printed résumé on John's desk
+  // (Stage → CameraRig reads scrollState.dive), and the résumé page fades in as it lands.
+  // Anywhere else, and with reduced motion or no WebGL, the page simply opens.
+  const animateDive = useCallback((to, ms, done) => {
+    cancelAnimationFrame(diveRaf.current);
+    const from = scrollState.dive;
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / ms);
+      const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      scrollState.dive = from + (to - from) * e;
+      if (k < 1) diveRaf.current = requestAnimationFrame(step);
+      else done?.();
+    };
+    diveRaf.current = requestAnimationFrame(step);
+  }, []);
+  const openResume = useCallback(() => {
+    clearTimeout(diveTimer.current);
+    if (immersive && scrollState.t > 7.5) {
+      setDiving(true);
+      animateDive(1, 1600);
+      diveTimer.current = setTimeout(() => setResumeOpen(true), 1250);
+    } else {
+      setResumeOpen(true);
+    }
+  }, [immersive, animateDive]);
+  const closeResume = useCallback(
+    (instant) => {
+      clearTimeout(diveTimer.current);
+      setResumeOpen(false);
+      if (scrollState.dive <= 0) return setDiving(false);
+      if (instant === true) {
+        cancelAnimationFrame(diveRaf.current);
+        scrollState.dive = 0;
+        return setDiving(false);
+      }
+      animateDive(0, 1300, () => setDiving(false));
+    },
+    [animateDive]
+  );
+
   const jumpToBeat = useCallback(
     (beatId) => {
+      closeResume(true);
       const i = beats.findIndex((b) => b.id === beatId);
       const el = sectionEls.current[i];
       if (!el) return;
       const top = window.scrollY + el.getBoundingClientRect().top;
       const y = i === 0 ? 0 : immersive ? top - window.innerHeight * SETTLE + 2 : top - 72;
-      if (lenisRef.current) lenisRef.current.scrollTo(y, { duration: 1.8 });
+      if (lenisRef.current) lenisRef.current.scrollTo(y, { duration: 1.8, force: true });
       else window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
       // move focus to the beat's heading for keyboard and screen-reader users
       const h = el.querySelector('h2, h1');
@@ -164,15 +209,14 @@ export default function App() {
         h.focus({ preventScroll: true });
       }
     },
-    [immersive, reduced]
+    [immersive, reduced, closeResume]
   );
   const jumpTo = useCallback((stepId) => jumpToBeat(beats.find((b) => b.step === stepId).id), [jumpToBeat]);
   const markReady = useCallback(() => setReady(true), []);
 
-  const openResume = useCallback(() => setResumeOpen(true), []);
 
   return (
-    <div className={`app ${immersive ? 'is-immersive' : 'is-static'} ${mobile ? 'is-mobile' : ''}`} data-look={lookId} data-ui={look.ui || 'dark'}>
+    <div className={`app ${immersive ? 'is-immersive' : 'is-static'} ${mobile ? 'is-mobile' : ''}${diving ? ' is-diving' : ''}${resumeOpen ? ' has-resume' : ''}`} data-look={lookId} data-ui={look.ui || 'dark'}>
       <LookSwitcher />
       <a className="skip-link" href="#beat-lab">
         Skip to content
@@ -232,7 +276,7 @@ export default function App() {
         </div>
       )}
 
-      <main id="top" className="beats">
+      <main id="top" className="beats" inert={resumeOpen}>
         {beats.map((b, i) => (
           <section
             key={b.id}
@@ -253,13 +297,13 @@ export default function App() {
         ))}
       </main>
 
-      <footer className="footer">
+      <footer className="footer" inert={resumeOpen}>
         <p className="label">
           © 2026 {person.name} · built with React and three.js · <a href="#resume" onClick={(e) => (e.preventDefault(), openResume())}>Résumé view</a>
         </p>
       </footer>
 
-      <ResumeView open={resumeOpen} onClose={() => setResumeOpen(false)} />
+      <ResumeView open={resumeOpen} onClose={closeResume} />
     </div>
   );
 }

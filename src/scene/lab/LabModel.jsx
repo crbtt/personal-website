@@ -9,6 +9,7 @@ import { screenTex } from '../textures.js';
 import { boxGeo } from '../geo.js';
 import { look } from '../looks.js';
 import LabDetails from './LabDetails.jsx';
+import Desk from './Desk.jsx';
 
 // The lab in the "7b" look: dark floor and walls, light-grey instruments with crisp edges,
 // lit screens, and LIMS links drawn as glowing traces on the floor (a circuit board in the lab).
@@ -225,15 +226,41 @@ function Door({ mats, amber, lights }) {
     m.userData.dynamic = true;
     return m;
   }, []);
+  // Warm light spilling through the doorway onto the floor: a fan that widens into the room and
+  // fades out, drawn additively so the floor texture shows through.
+  const spillMat = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d');
+    const grad = g.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.beginPath();
+    g.moveTo(78, 0);
+    g.lineTo(178, 0);
+    g.lineTo(256, 256);
+    g.lineTo(0, 256);
+    g.closePath();
+    g.filter = 'blur(10px)';
+    g.fill();
+    const map = new THREE.CanvasTexture(c);
+    const m = new THREE.MeshBasicMaterial({ map, color: C.amber, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+    m.userData.dynamic = true;
+    return m;
+  }, []);
   useFrame(() => {
     const a = amber();
     const lvl = levelOpacityOf(ref.current);
     glowMat.opacity = (0.12 + 0.88 * a) * lvl;
+    spillMat.opacity = 0.42 * a * lvl;
     if (light.current) light.current.intensity = (0.3 + 8 * a) * lvl * (look.ui === 'light' ? 0.3 : 1);
   });
   return (
     <group ref={ref} position={[x, FLOOR_Y, z]}>
       <mesh position={[0, 1.1, -0.4]} material={glowMat}><planeGeometry args={[1.6, 2.6]} /></mesh>
+      <mesh position={[0, 0.004, 1.0]} rotation={[-Math.PI / 2, 0, 0]} material={spillMat}><planeGeometry args={[2.2, 2.0]} /></mesh>
       <EBox size={[0.06, 2.24, 0.18]} pos={[-0.58, 1.12, 0]} mat={mats.shellMid} mats={mats} />
       <EBox size={[0.06, 2.24, 0.18]} pos={[0.58, 1.12, 0]} mat={mats.shellMid} mats={mats} />
       <EBox size={[1.22, 0.06, 0.18]} pos={[0, 2.23, 0]} mat={mats.shellMid} mats={mats} />
@@ -372,6 +399,7 @@ export default function LabModel({ glow = () => 0.5, amber = () => 0, lights = t
       <LcmsStack mats={mats} pos={stations.lcms.pos} />
       <LcmsStack mats={mats} pos={stations.lcms2.pos} idle bottles={false} />
       <QcStation mats={mats} />
+      <Desk />
       <Intake mats={mats} />
       <Rack mats={mats} />
       <Traces glow={glow} />

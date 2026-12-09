@@ -7,6 +7,7 @@ import { scrollState, smooth } from './store.js';
 import { useLevel, levelOpacity } from './useLevel.js';
 import { C } from './palette.js';
 import LabModel from './lab/LabModel.jsx';
+import { RESUME_SHEET } from './lab/Desk.jsx';
 import { tagAnchors, practicals } from './lab/layout.js';
 import BenchLevel, { BenchLights, benchAt } from './levels/BenchLevel.jsx';
 import VialLevel, { VialRig } from './levels/VialLevel.jsx';
@@ -54,6 +55,7 @@ function Environment() {
 function CameraRig() {
   const { camera, size, scene } = useThree();
   const target = useMemo(() => new THREE.Vector3(), []);
+  const dive = useMemo(() => new THREE.Vector3(), []);
   const bg = useMemo(() => new THREE.Color(), []);
   // Damped pointer: the raw value jumps per pointermove event; easing it keeps the whole frame
   // (scene and DOM tags, which share this camera) moving together as one smooth camera drift.
@@ -72,14 +74,33 @@ function CameraRig() {
     ptr.y += (scrollState.pointerY - ptr.y) * ease;
     const px = ptr.x, py = ptr.y;
     const trip = tripAt(t);
-    const yaw = THREE.MathUtils.degToRad(k.yaw + px * 3 + Math.sin(time * 0.13) * (0.5 + trip * 2.5));
-    const pitch = THREE.MathUtils.degToRad(k.pitch - py * 2 + Math.sin(time * 0.11) * 0.4);
+    // "View résumé": the App eases scrollState.dive 0 → 1 and the camera drops onto the printed
+    // résumé on John's desk; drift and pointer parallax fade out on the way down.
+    const dv = scrollState.dive || 0;
+    const still = 1 - dv;
+    let yaw = THREE.MathUtils.degToRad(k.yaw + (px * 3 + Math.sin(time * 0.13) * (0.5 + trip * 2.5)) * still);
+    let pitch = THREE.MathUtils.degToRad(k.pitch + (-py * 2 + Math.sin(time * 0.11) * 0.4) * still);
     target.set(k.target[0], k.target[1], k.target[2]);
     // narrow screens: pull the long-lens overview shots back so the whole lab fits the width
     const aspect = size.width / size.height;
     const narrow = aspect < 1.2 ? Math.min(2.4, 1.3 / aspect) : 1;
     const longLens = 1 - Math.min(1, Math.max(0, (k.fov - 16) / 14));
-    const dist = k.dist * (1 + (narrow - 1) * longLens) * (aspect < 1.2 ? 1.08 : 1);
+    let dist = k.dist * (1 + (narrow - 1) * longLens) * (aspect < 1.2 ? 1.08 : 1);
+    if (dv > 0) {
+      const { pos, rotY, w: pw, h: ph } = RESUME_SHEET;
+      // end pose: straight down, paper as wide as the résumé page's column, its top under the nav
+      const tanH = Math.tan(THREE.MathUtils.degToRad(k.fov / 2));
+      const colFrac = Math.min(920, size.width - 24) / size.width;
+      const dEnd = pw / (colFrac * 2 * tanH * aspect);
+      const visH = 2 * dEnd * tanH;
+      const topFrac = 88 / size.height;
+      const up = ph / 2 - (visH / 2 - topFrac * visH); // shift toward the paper's top edge
+      dive.set(pos[0] - Math.sin(rotY) * up, pos[1], pos[2] - Math.cos(rotY) * up);
+      target.lerp(dive, dv);
+      yaw += (rotY - yaw) * dv;
+      pitch += (THREE.MathUtils.degToRad(89) - pitch) * dv;
+      dist += (dEnd - dist) * dv;
+    }
     camera.position.set(
       target.x + Math.sin(yaw) * Math.cos(pitch) * dist,
       target.y + Math.sin(pitch) * dist,
@@ -96,8 +117,8 @@ function CameraRig() {
     // precision, so screens, LEDs, labels and floor traces (1–8 mm proud) z-fought and shimmered.
     camera.near = THREE.MathUtils.clamp(dist * 0.012, 0.01, 1);
     const w = size.width, h = size.height;
-    if (scrollState.layout === 'desktop') camera.setViewOffset(w, h, -w * 0.17, 0, w, h);
-    else camera.setViewOffset(w, h, 0, h * 0.17, w, h);
+    if (scrollState.layout === 'desktop') camera.setViewOffset(w, h, -w * 0.17 * still, 0, w, h);
+    else camera.setViewOffset(w, h, 0, h * 0.17 * still, w, h);
     camera.updateProjectionMatrix();
     bg.copy(BG_BASE).lerp(BG_TRIP, trip).lerp(BG_WARM, amberAt(t) * 0.8);
     scene.fog.color.copy(bg);

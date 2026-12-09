@@ -71,15 +71,13 @@ export function ContactBlock({ onOpenResume }) {
         </li>
       </ul>
       <div className="contact__actions">
-        <button type="button" className="btn btn--ghost" onClick={onOpenResume}>
-          Résumé view
+        <button type="button" className="btn btn--primary" onClick={onOpenResume}>
+          View résumé
         </button>
-        <a className="btn btn--ghost" href={contact.resumePdf.value} download>
-          PDF{contact.resumePdf.confirm && <Pending />}
-        </a>
-        <a className="btn btn--primary" href={labHref}>
+        <a className="btn btn--ghost" href={labHref} title={handoff.note}>
           {handoff.label} <span aria-hidden="true">→</span>
         </a>
+        <span className="contact__note label">{handoff.note}</span>
       </div>
     </div>
   );
