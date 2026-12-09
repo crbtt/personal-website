@@ -2,7 +2,7 @@
 
 John Corbett's portfolio. Phase 1 is a scroll-driven "Powers of Ten" zoom through a lab
 (React 19 + Vite + three.js / react-three-fiber). Phase 2 (free-roam 3D lab) will live at `/lab`.
-See README.md for the full map.
+See README.md for the full map. To refine a Night shift beat, follow `prompt.md`.
 
 ## How a beat is wired
 
@@ -20,7 +20,8 @@ Adding, removing or reordering a beat means touching all four. Say so before edi
 Night shift is the chosen look and the default (`src/scene/looks.js`, `DEFAULT_LOOK`). Clean room is
 parked there in case we return to it, and `current` is the original build for reference. Reach them with
 `?look=cleanroom` / `?look=current`; a review switcher shows when `?look` is in the URL. Build new
-work for Night shift; don't spend effort keeping Clean room pixel-perfect, but don't break it either.
+work for Night shift. It's fine if Night shift work breaks Clean room; don't spend time keeping it working,
+but don't delete it.
 Look plumbing: `looks.js` (config), `LookApplier.jsx` (re-skins materials by colour role),
 `Post.jsx` (AO, bloom, grain, tone mapping), `geo.js` (bevelled boxes), `lab/LabDetails.jsx` (props).
 
