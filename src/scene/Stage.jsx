@@ -9,7 +9,7 @@ import { C } from './palette.js';
 import LabModel from './lab/LabModel.jsx';
 import { tagAnchors, practicals } from './lab/layout.js';
 import BenchLevel, { BenchLights, benchAt } from './levels/BenchLevel.jsx';
-import VialLevel from './levels/VialLevel.jsx';
+import VialLevel, { VialRig } from './levels/VialLevel.jsx';
 import MassSpecLevel from './levels/MassSpecLevel.jsx';
 import MoleculeLevel from './levels/MoleculeLevel.jsx';
 import { look, lookId } from './looks.js';
@@ -284,6 +284,7 @@ export default function Stage({ lite = false, tagEls, labelEls }) {
       <Lights />
       <PracticalLights />
       {look.benchRig && <BenchLights lite={lite} gate={benchAt} />}
+      <VialRig lite={lite} />
       <ShadowThrottle />
       {!lite && <AdaptiveDpr max={maxDpr} />}
       <Level depth={1}>

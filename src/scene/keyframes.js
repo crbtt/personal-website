@@ -16,7 +16,8 @@ export const keyframes = [
     beat: 'bench', d: 0, yaw: 30, pitch: 16, dist: 12, fov: 40, target: [0.4, 1.6, -0.3], zoomFrom: 0.5,
     via: [{ at: 0.5, yaw: 24, pitch: 7, dist: 7.2, fov: 50, target: [-0.3, 0.15, -1.2] }],
   },
-  { beat: 'vial', d: -1, yaw: -16, pitch: 10, dist: 11.5, fov: 38, target: [2.1, 0.4, 0] },
+  // inside the autosampler: a low product-shot angle on the vial and needle, intake fields to the right
+  { beat: 'vial', d: -1, yaw: -22, pitch: 10, dist: 15, fov: 30, target: [0.9, 0.9, 0] },
   // turn to the QTOF inlet (the vial level slides it to the origin), then fly inside
   {
     beat: 'ms', d: -2, yaw: 128, pitch: 16, dist: 14, fov: 42, target: [-6.5, 0, 0], zoomFrom: 0.5,

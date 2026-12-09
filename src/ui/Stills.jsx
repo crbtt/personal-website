@@ -46,13 +46,20 @@ const stills = {
     </Frame>
   ),
   vial: (
-    <Frame label="A sample vial passing a scanner; extracted values, three flagged for review">
-      <rect x="110" y="70" width="44" height="170" fill="none" stroke={S.ink} strokeWidth="2" />
-      <rect x="112" y="140" width="40" height="98" fill={S.sig} opacity="0.5" />
-      <rect x="106" y="56" width="52" height="16" fill={S.line} />
-      <ellipse cx="132" cy="120" rx="46" ry="10" fill="none" stroke={S.sig} strokeWidth="2" />
-      {Array.from({ length: 24 }).map((_, i) => (
-        <rect key={i} x={220 + Math.floor(i / 8) * 70} y={70 + (i % 8) * 20} width="56" height="10" fill={[5, 13, 22].includes(i) ? S.flag : S.ink} opacity={[5, 13, 22].includes(i) ? 1 : 0.7} />
+    <Frame label="An autosampler needle through the septum of a capped sample vial in a tray; extracted values beside it, two flagged for review">
+      {/* tray */}
+      <rect x="40" y="236" width="300" height="34" fill="none" stroke={S.line} strokeWidth="2" />
+      {/* needle holder, spring, puncture foot, needle */}
+      <rect x="112" y="20" width="40" height="30" fill="none" stroke={S.ink} strokeWidth="2" />
+      <path d="M124 50 l16 6 l-16 6 l16 6 l-16 6 l16 6 l-16 6" fill="none" stroke={S.line} strokeWidth="1.5" />
+      <rect x="110" y="92" width="44" height="10" fill={S.line} />
+      <line x1="132" y1="50" x2="132" y2="214" stroke={S.ink} strokeWidth="1.5" />
+      {/* cap, vial, liquid with meniscus */}
+      <rect x="108" y="102" width="48" height="20" fill="none" stroke={S.ink} strokeWidth="2" />
+      <path d="M114 122 v8 q-4 6 -4 12 v96 h44 v-96 q0 -6 -4 -12 v-8" fill="none" stroke={S.ink} strokeWidth="2" />
+      <path d="M112 178 q20 6 40 0 v58 h-40 z" fill={S.sig} opacity="0.35" />
+      {Array.from({ length: 8 }).map((_, i) => (
+        <rect key={i} x="250" y={40 + i * 24} width="120" height="16" fill="none" stroke={[2, 6].includes(i) ? S.flag : S.ink} strokeWidth="1.5" opacity={[2, 6].includes(i) ? 1 : 0.7} transform={[2, 6].includes(i) ? 'translate(10 0)' : undefined} />
       ))}
     </Frame>
   ),
