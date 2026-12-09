@@ -1,13 +1,13 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { cameraAt } from './keyframes.js';
 import { scrollState, smooth } from './store.js';
-import { useLevel } from './useLevel.js';
+import { useLevel, levelOpacity } from './useLevel.js';
 import { C } from './palette.js';
 import LabModel from './lab/LabModel.jsx';
-import { tagAnchors } from './lab/layout.js';
+import { tagAnchors, practicals } from './lab/layout.js';
 import BenchLevel from './levels/BenchLevel.jsx';
 import VialLevel from './levels/VialLevel.jsx';
 import MassSpecLevel from './levels/MassSpecLevel.jsx';
@@ -51,19 +51,25 @@ function CameraRig() {
   const { camera, size, scene } = useThree();
   const target = useMemo(() => new THREE.Vector3(), []);
   const bg = useMemo(() => new THREE.Color(), []);
+  // Damped pointer: the raw value jumps per pointermove event; easing it keeps the whole frame
+  // (scene and DOM tags, which share this camera) moving together as one smooth camera drift.
+  const ptr = useMemo(() => ({ x: 0, y: 0 }), []);
   useMemo(() => {
     scene.background = bg;
     scene.fog = new THREE.Fog('#05090a', look.fog?.near ?? 60, look.fog?.far ?? 160);
   }, [scene, bg]);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, dt) => {
     const t = scrollState.t;
     const k = cameraAt(t);
     const time = clock.elapsedTime;
-    const px = scrollState.pointerX, py = scrollState.pointerY;
+    const ease = 1 - Math.exp(-Math.min(dt, 0.1) * 5);
+    ptr.x += (scrollState.pointerX - ptr.x) * ease;
+    ptr.y += (scrollState.pointerY - ptr.y) * ease;
+    const px = ptr.x, py = ptr.y;
     const trip = tripAt(t);
-    const yaw = THREE.MathUtils.degToRad(k.yaw + px * 2 + Math.sin(time * 0.13) * (0.5 + trip * 2.5));
-    const pitch = THREE.MathUtils.degToRad(k.pitch - py * 1.5 + Math.sin(time * 0.11) * 0.4);
+    const yaw = THREE.MathUtils.degToRad(k.yaw + px * 3 + Math.sin(time * 0.13) * (0.5 + trip * 2.5));
+    const pitch = THREE.MathUtils.degToRad(k.pitch - py * 2 + Math.sin(time * 0.11) * 0.4);
     target.set(k.target[0], k.target[1], k.target[2]);
     // narrow screens: pull the long-lens overview shots back so the whole lab fits the width
     const aspect = size.width / size.height;
@@ -76,7 +82,15 @@ function CameraRig() {
       target.z + Math.cos(yaw) * Math.cos(pitch) * dist
     );
     camera.lookAt(target);
+    // Fog follows the narrow-screen pull-back, so phones (camera up to ~2.6x farther out) don't
+    // fog the whole lab to black. On desktop fogK is 1.
+    const fogK = dist / k.dist;
+    scene.fog.near = (look.fog?.near ?? 60) * fogK;
+    scene.fog.far = (look.fog?.far ?? 160) * fogK;
     if (Math.abs(camera.fov - k.fov) > 0.01) camera.fov = k.fov;
+    // Near plane follows the camera distance. A fixed 0.01 near at 56 m left ~2 cm of depth
+    // precision, so screens, LEDs, labels and floor traces (1–8 mm proud) z-fought and shimmered.
+    camera.near = THREE.MathUtils.clamp(dist * 0.012, 0.01, 1);
     const w = size.width, h = size.height;
     if (scrollState.layout === 'desktop') camera.setViewOffset(w, h, -w * 0.17, 0, w, h);
     else camera.setViewOffset(w, h, 0, h * 0.17, w, h);
@@ -114,6 +128,85 @@ function TagProjector({ tagEls, labelEls }) {
         el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
         el.style.opacity = v.z < 1 ? show.toFixed(3) : '0';
       }
+    }
+  });
+  return null;
+}
+
+// The lab's practical lights live at stage level, outside the lab's zoom group: a group going
+// invisible removes its lights, which changes the light count and recompiles every shader (the
+// hitch between the lab and bench beats). Here the count never changes; position, range and
+// intensity follow the lab level's scale and fade.
+function PracticalLights() {
+  const refs = useRef([]);
+  const list = useMemo(() => practicals.filter((p) => p.door || look.practicals), []);
+  useFrame(() => {
+    const t = scrollState.t;
+    const { d } = cameraAt(t);
+    const s = Math.pow(10, 1 - d);
+    const o = levelOpacity(1, d);
+    const a = amberAt(t);
+    list.forEach((p, i) => {
+      const l = refs.current[i];
+      if (!l) return;
+      l.position.set(p.pos[0] * s, p.pos[1] * s, p.pos[2] * s);
+      l.distance = p.distance * s;
+      const base = p.door ? (0.3 + 8 * a) * (look.ui === 'light' ? 0.3 : 1) : p.intensity;
+      l.intensity = base * o * Math.pow(s, p.decay); // keep the same pools as the room scales
+    });
+  });
+  return list.map((p, i) => <pointLight key={p.id} ref={(el) => (refs.current[i] = el)} color={p.color} decay={p.decay} distance={p.distance} intensity={0} />);
+}
+
+// Shadows only re-render when the scene moves: every frame while scrolling, otherwise every
+// third frame (enough for the liquid handler's moving head at this scale).
+function ShadowThrottle() {
+  const gl = useThree((s) => s.gl);
+  const st = useRef({ t: -1, n: 0 });
+  useEffect(() => {
+    if (!look.shadows) return;
+    gl.shadowMap.autoUpdate = false;
+    gl.shadowMap.needsUpdate = true;
+    return () => {
+      gl.shadowMap.autoUpdate = true;
+    };
+  }, [gl]);
+  useFrame(() => {
+    if (!look.shadows) return;
+    const s = st.current;
+    s.n++;
+    if (scrollState.t !== s.t || s.n % 3 === 0) {
+      s.t = scrollState.t;
+      gl.shadowMap.needsUpdate = true;
+    }
+  });
+  return null;
+}
+
+// Drops the pixel ratio in 0.25 steps when frames run slow, and creeps it back up when there is
+// headroom. Skips the first two seconds (shader compiles).
+function AdaptiveDpr({ max }) {
+  const setDpr = useThree((s) => s.setDpr);
+  const st = useRef({ acc: 0, n: 0, frames: 0, dpr: max, good: 0 });
+  useFrame((_, dt) => {
+    const s = st.current;
+    if (++s.frames < 120) return;
+    s.acc += Math.min(dt, 0.1);
+    if (++s.n < 40) return;
+    const avg = s.acc / s.n;
+    s.acc = 0;
+    s.n = 0;
+    let next = s.dpr;
+    if (avg > 1 / 50) {
+      next = Math.max(1, s.dpr - 0.25);
+      s.good = 0;
+    } else if (avg < 1 / 58 && ++s.good >= 4) {
+      next = Math.min(max, s.dpr + 0.125);
+      s.good = 0;
+    }
+    if (next !== s.dpr) {
+      s.dpr = next;
+      setDpr(next);
     }
   });
   return null;
@@ -163,6 +256,7 @@ function Lights() {
 }
 
 export default function Stage({ lite = false, tagEls, labelEls }) {
+  const maxDpr = lite ? 1 : Math.min(1.75, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
   return (
     <Canvas
       className="stage-canvas"
@@ -177,8 +271,11 @@ export default function Stage({ lite = false, tagEls, labelEls }) {
       <Environment />
       <CameraRig />
       <Lights />
+      <PracticalLights />
+      <ShadowThrottle />
+      {!lite && <AdaptiveDpr max={maxDpr} />}
       <Level depth={1}>
-        <LabModel glow={() => glowAt(scrollState.t)} amber={() => amberAt(scrollState.t)} />
+        <LabModel glow={() => glowAt(scrollState.t)} amber={() => amberAt(scrollState.t)} lights={false} />
       </Level>
       <Level depth={0}>
         <BenchLevel lite={lite} />

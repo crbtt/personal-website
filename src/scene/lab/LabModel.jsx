@@ -14,7 +14,8 @@ import LabDetails from './LabDetails.jsx';
 // lit screens, and LIMS links drawn as glowing traces on the floor (a circuit board in the lab).
 // Reused by the Phase 2 free-roam scene; every position comes from layout.js.
 //
-// Props: glow() → 0..1 trace brightness, amber() → 0..1 door warmth.
+// Props: glow() → 0..1 trace brightness, amber() → 0..1 door warmth,
+// lights → render the practical lights here (Phase 2); the Stage renders its own (layout.js → practicals).
 
 const H = -FLOOR_Y; // bench height
 
@@ -215,7 +216,7 @@ function Rack({ mats }) {
   );
 }
 
-function Door({ mats, amber }) {
+function Door({ mats, amber, lights }) {
   const [x, , z] = stations.door.pos;
   const ref = useRef();
   const light = useRef();
@@ -239,7 +240,7 @@ function Door({ mats, amber }) {
       <group position={[-0.55, 0, 0.02]} rotation={[0, 1.15, 0]}>
         <EBox size={[1.06, 2.16, 0.05]} pos={[0.53, 1.08, 0]} mat={mats.dark} mats={mats} />
       </group>
-      <pointLight ref={light} position={[0, 1.4, 0.9]} color={C.amber} distance={7} decay={1.6} intensity={0.3} />
+      {lights && <pointLight ref={light} position={[0, 1.4, 0.9]} color={C.amber} distance={7} decay={1.6} intensity={0.3} />}
     </group>
   );
 }
@@ -357,13 +358,13 @@ function Traces({ glow }) {
   );
 }
 
-export default function LabModel({ glow = () => 0.5, amber = () => 0 }) {
+export default function LabModel({ glow = () => 0.5, amber = () => 0, lights = true }) {
   const mats = useMats();
   return (
     <group>
       <Floor mats={mats} />
       <Walls mats={mats} />
-      <Door mats={mats} amber={amber} />
+      <Door mats={mats} amber={amber} lights={lights} />
       {benches.map((b) => (
         <Bench key={b.id} b={b} mats={mats} />
       ))}
@@ -374,7 +375,7 @@ export default function LabModel({ glow = () => 0.5, amber = () => 0 }) {
       <Intake mats={mats} />
       <Rack mats={mats} />
       <Traces glow={glow} />
-      {look.detail && <LabDetails />}
+      {look.detail && <LabDetails lights={lights} />}
     </group>
   );
 }

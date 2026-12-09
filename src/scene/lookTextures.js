@@ -131,6 +131,70 @@ export function whiteboardTex() {
   }, { repeat: [1, 1] });
 }
 
+// Tip box top plate: 8 × 12 tips seen from above, the first `used` columns already taken.
+// Drawn for a 1.5 : 1 plane, so ellipses on the square canvas land as circles.
+export function tipBoxTex(tint = '#cfe0f2', used = 0) {
+  return make(`tipbox-${tint}-${used}`, 256, (g, s) => {
+    g.fillStyle = '#1c2124';
+    g.fillRect(0, 0, s, s);
+    const cols = 12, rows = 8, pw = s / cols, ph = s / rows;
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) {
+        const x = (c + 0.5) * pw, y = (r + 0.5) * ph;
+        g.beginPath();
+        if (c < used) {
+          g.fillStyle = '#060707';
+          g.ellipse(x, y, pw * 0.24, pw * 0.36, 0, 0, Math.PI * 2);
+          g.fill();
+        } else {
+          g.fillStyle = tint;
+          g.ellipse(x, y, pw * 0.36, pw * 0.54, 0, 0, Math.PI * 2);
+          g.fill();
+          g.beginPath();
+          g.fillStyle = 'rgba(0,0,0,0.45)';
+          g.ellipse(x, y, pw * 0.17, pw * 0.25, 0, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+  }, { repeat: [1, 1] });
+}
+
+// Lab notebook page: ruled, margin line, illegible handwriting and a small sketched table.
+export function notebookTex() {
+  return make('notebook', 256, (g, s) => {
+    g.fillStyle = '#eeede4';
+    g.fillRect(0, 0, s, s);
+    g.strokeStyle = 'rgba(70,110,170,0.35)';
+    g.lineWidth = 1;
+    for (let y = 22; y < s; y += 12) {
+      g.beginPath(); g.moveTo(0, y); g.lineTo(s, y); g.stroke();
+    }
+    g.strokeStyle = 'rgba(190,60,60,0.45)';
+    g.beginPath(); g.moveTo(30, 0); g.lineTo(30, s); g.stroke();
+    g.strokeStyle = '#1f2a44';
+    g.lineWidth = 1.4;
+    g.lineCap = 'round';
+    for (let r = 0; r < 9; r++) {
+      const y = 32 + r * 12;
+      let x = 36 + (r % 3 === 0 ? 0 : 8);
+      const end = 120 + rnd() * 110;
+      g.beginPath();
+      g.moveTo(x, y);
+      while (x < end) {
+        x += 3 + rnd() * 4;
+        g.lineTo(x, y - 1 - rnd() * 6);
+        x += 2 + rnd() * 3;
+        g.lineTo(x, y);
+        if (rnd() > 0.82) { x += 6; g.moveTo(x, y); }
+      }
+      g.stroke();
+    }
+    g.strokeRect(40, 150, 170, 72);
+    for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(40, 150 + i * 18); g.lineTo(210, 150 + i * 18); g.stroke(); }
+    g.beginPath(); g.moveTo(100, 150); g.lineTo(100, 222); g.stroke();
+  }, { repeat: [1, 1] });
+}
+
 // Keyboard top: rows of keys.
 export function keyboardTex() {
   return make('keyboard', 256, (g, s) => {

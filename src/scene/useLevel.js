@@ -12,9 +12,14 @@ export function levelOpacity(depth, d) {
   return Math.min(small, big);
 }
 
+// Materials are only switched to transparent while the level is actually fading. At rest they
+// render in the opaque pass: no back-to-front sorting pops as the camera drifts, and early-z
+// instead of full overdraw. Materials that were transparent to begin with (glass, halos) stay so.
+// The switch changes the shader variant, so each material compiles twice, once.
 export function useLevel(depth, { minOpacity = 0, gate } = {}) {
   const group = useRef();
   const mats = useRef([]);
+  const fading = useRef(null);
 
   useLayoutEffect(() => {
     const list = [];
@@ -23,11 +28,12 @@ export function useLevel(depth, { minOpacity = 0, gate } = {}) {
       ms.forEach((m) => {
         if (m.userData.dynamic) return; // drives its own opacity (reads group.userData.opacity)
         if (m.userData.baseOpacity === undefined) m.userData.baseOpacity = m.opacity ?? 1;
-        m.transparent = true;
+        if (m.userData.baseTransparent === undefined) m.userData.baseTransparent = m.transparent;
         list.push(m);
       });
     });
     mats.current = list;
+    fading.current = null; // re-apply the blend mode to the fresh list
   });
 
   useFrame(() => {
@@ -39,7 +45,19 @@ export function useLevel(depth, { minOpacity = 0, gate } = {}) {
     g.scale.setScalar(s);
     g.visible = o > 0.01;
     g.userData.opacity = o;
-    for (const m of mats.current) m.opacity = m.userData.baseOpacity * o;
+    const f = o < 0.995;
+    if (f !== fading.current) {
+      fading.current = f;
+      for (const m of mats.current) {
+        const tr = f || m.userData.baseTransparent || m.userData.baseOpacity < 1;
+        if (m.transparent !== tr) {
+          m.transparent = tr;
+          m.needsUpdate = true;
+        }
+      }
+    }
+    const k = f ? o : 1;
+    for (const m of mats.current) m.opacity = m.userData.baseOpacity * k;
   });
 
   return group;

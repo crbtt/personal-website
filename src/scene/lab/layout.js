@@ -33,6 +33,17 @@ export const tagAnchors = {
   intake: [-3.6, 0.6, 1.6],
   rack: [4.1, 1.25, 2.2],
 };
+// Practical lights (lab frame, metres). Rendered at stage level so the light count never changes
+// between beats (Stage.jsx → PracticalLights); each sits under its visible source in LabDetails.
+export const practicals = [
+  { id: 'cabinetL', pos: [-3.2, 1.1, -3.07], color: '#ffd9a3', intensity: 1.6, distance: 2.2, decay: 2 }, // under-cabinet strip
+  { id: 'cabinetR', pos: [1.6, 1.1, -3.07], color: '#ffd9a3', intensity: 1.6, distance: 2.2, decay: 2 },
+  { id: 'hood', pos: [-4.45, 1.3, -0.5], color: '#e6f3ff', intensity: 1.4, distance: 2, decay: 2 }, // fume-hood lamp
+  { id: 'fridge', pos: [-4.44, 0.2, 2.95], color: '#d8f0ff', intensity: 0.8, distance: 1.4, decay: 2 }, // fridge interior
+  { id: 'overhead', pos: [0, 2.4, 0.2], color: '#ffe2b8', intensity: 2.2, distance: 4, decay: 2 },
+  { id: 'door', pos: [3.9, 0.5, -2.6], color: '#ffb347', intensity: 0.3, distance: 7, decay: 1.6, door: true }, // C.amber; driven by amber()
+];
+
 // Stations wired to the LIMS (floor traces run from each to the rack).
 export const linked = ['qtof', 'lcms', 'lcms2', 'qc', 'liquidHandler', 'intake'];
 

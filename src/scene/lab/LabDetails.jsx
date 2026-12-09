@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { FLOOR_Y, ROOM, stations } from './layout.js';
 import { boxGeo } from '../geo.js';
 import { look } from '../looks.js';
-import { whiteboardTex, keyboardTex } from '../lookTextures.js';
+import { whiteboardTex, keyboardTex, tipBoxTex, notebookTex } from '../lookTextures.js';
 
 // The detail pass for the look directions: the things that make a room read as a working lab
 // rather than a layout diagram. Furniture uses the same colour roles as LabModel, so each look
@@ -41,6 +41,20 @@ function useMats() {
       hoodLight: new THREE.MeshBasicMaterial({ color: '#eaf6ff' }),
       led: new THREE.MeshBasicMaterial({ color: '#b6ff3b' }),
       caps: ['#d64545', '#2f6fd6', '#e3b23c', '#2fae6a', '#7c63c9'].map((c) => std(c, { roughness: 0.5 })),
+      pipette: std('#e4e6e2', { roughness: 0.38 }),
+      pipetteGrey: std('#8c9294', { roughness: 0.45 }),
+      steel: std('#aeb6b8', { metalness: 0.9, roughness: 0.22 }),
+      basin: std('#3a4144', { metalness: 0.7, roughness: 0.3 }),
+      granite: std('#2a2e30', { roughness: 0.3 }),
+      rubber: std('#0c0e0f', { roughness: 0.9 }),
+      cylinder: std('#3d4547', { roughness: 0.45, metalness: 0.3 }),
+      safety: std('#e8c21e', { roughness: 0.5 }),
+      tipBlue: std('#2f6fd6', { roughness: 0.3, transparent: true, opacity: 0.85 }),
+      tipYellow: std('#e3b23c', { roughness: 0.3, transparent: true, opacity: 0.85 }),
+      tipsBlue: new THREE.MeshStandardMaterial({ map: tipBoxTex('#c9dcf2', 3), roughness: 0.4 }),
+      tipsYellow: new THREE.MeshStandardMaterial({ map: tipBoxTex('#efe3c0', 7), roughness: 0.4 }),
+      notebook: new THREE.MeshStandardMaterial({ map: notebookTex(), roughness: 0.85 }),
+      lcd: new THREE.MeshBasicMaterial({ color: '#9fe7d8' }),
     };
   }, []);
 }
@@ -95,7 +109,7 @@ function UpperCabinet({ x, w, m }) {
       })}
       {/* under-cabinet task light */}
       <mesh position={[0, -0.36, 0.1]} material={m.taskLight}><boxGeometry args={[w - 0.2, 0.012, 0.04]} /></mesh>
-      {look.practicals && <pointLight position={[0, -0.5, 0.25]} color="#ffd9a3" intensity={1.6} distance={2.2} decay={2} />}
+      {m.lit && look.practicals && <pointLight position={[0, -0.5, 0.25]} color="#ffd9a3" intensity={1.6} distance={2.2} decay={2} />}
     </group>
   );
 }
@@ -124,7 +138,7 @@ function FumeHood({ m }) {
       {/* bottles inside */}
       <Cyl rt={0.05} h={0.22} p={[-0.15, 0.15, -0.3]} m={m.amberGlass} />
       <Cyl rt={0.04} h={0.18} p={[-0.05, 0.13, 0.25]} m={m.white} />
-      {look.practicals && <pointLight position={[0.1, 1.3, 0]} color="#e6f3ff" intensity={1.4} distance={2} decay={2} />}
+      {m.lit && look.practicals && <pointLight position={[0.1, 1.3, 0]} color="#e6f3ff" intensity={1.4} distance={2} decay={2} />}
     </group>
   );
 }
@@ -146,7 +160,7 @@ function SampleFridge({ m }) {
       ))}
       <B s={[0.03, 0.5, 0.03]} p={[0.38, 1.1, 0.24]} m={m.metal} />
       <mesh position={[0.367, 1.86, -0.2]} rotation={[0, Math.PI / 2, 0]} material={m.led}><planeGeometry args={[0.08, 0.025]} /></mesh>
-      {look.practicals && <pointLight position={[0.2, 1.1, 0]} color="#d8f0ff" intensity={0.8} distance={1.4} decay={2} />}
+      {m.lit && look.practicals && <pointLight position={[0.2, 1.1, 0]} color="#d8f0ff" intensity={0.8} distance={1.4} decay={2} />}
     </group>
   );
 }
@@ -210,24 +224,13 @@ function Clutter({ m }) {
           </group>
         ))}
       </group>
-      {/* island: notebook, pipette stand, tip boxes */}
-      <B s={[0.22, 0.016, 0.3]} p={[-1.0, 0.008, 0.22]} r={[0, 0.25, 0]} m={m.paper} />
-      <B s={[0.2, 0.004, 0.012]} p={[-0.96, 0.02, 0.12]} r={[0, 0.9, 0]} m={m.dark} />
-      <group position={[1.12, 0, 0.18]}>
-        <Cyl rt={0.09} h={0.02} p={[0, 0.01, 0]} m={m.dark} />
-        <Cyl rt={0.01} h={0.4} p={[0, 0.2, 0]} m={m.metal} />
-        {[0, 1, 2, 3].map((i) => {
-          const a = (i / 4) * Math.PI * 2;
-          return (
-            <group key={i} position={[Math.cos(a) * 0.06, 0.2, Math.sin(a) * 0.06]} rotation={[Math.sin(a) * 0.12, 0, -Math.cos(a) * 0.12]}>
-              <Cyl rt={0.014} rb={0.009} h={0.24} p={[0, 0, 0]} m={m.white} seg={12} />
-              <Cyl rt={0.011} h={0.03} p={[0, 0.135, 0]} m={m.caps[i]} seg={12} />
-            </group>
-          );
-        })}
-      </group>
-      <B s={[0.13, 0.08, 0.09]} p={[-0.95, 0.04, -0.2]} m={m.rackBlue} />
-      <B s={[0.13, 0.08, 0.09]} p={[-0.8, 0.04, -0.2]} m={m.gloveViolet} />
+      {/* island: open notebook, pipette carousel, tip boxes, vortex, microcentrifuge */}
+      <Notebook p={[-1.0, 0, 0.22]} rot={0.25} m={m} />
+      <PipetteCarousel p={[1.12, 0, 0.18]} m={m} />
+      <TipBox p={[-0.95, 0, -0.22]} rot={0.04} tall m={m} base={m.tipBlue} top={m.tipsBlue} />
+      <TipBox p={[-0.8, 0, -0.2]} rot={-0.06} m={m} base={m.tipYellow} top={m.tipsYellow} />
+      <Vortex p={[-1.22, 0, -0.28]} m={m} />
+      <Microcentrifuge p={[0.95, 0, -0.25]} m={m} />
       {/* back bench: solvent bottles next to the QTOF */}
       <Cyl rt={0.055} h={0.24} p={[-2.15, 0.12, -2.52]} m={m.amberGlass} />
       <Cyl rt={0.02} h={0.04} p={[-2.15, 0.26, -2.52]} m={m.dark} />
@@ -257,8 +260,212 @@ function Clutter({ m }) {
   );
 }
 
-export default function LabDetails() {
-  const m = useMats();
+// Single-channel air-displacement pipette, ~27 cm, built tip-up from y = 0 (the nose cone).
+// Lathe profile: nose cone, shaft, ejector collar, body, grip, top; plus plunger, button,
+// finger hook and the tip-ejector arm.
+let pipetteGeo;
+function pipetteBody() {
+  if (pipetteGeo) return pipetteGeo;
+  const prof = [
+    [0.0001, 0], [0.0013, 0.001], [0.0042, 0.05], [0.0048, 0.056], [0.006, 0.09], [0.0088, 0.094], [0.0088, 0.11],
+    [0.0105, 0.118], [0.0125, 0.15], [0.0145, 0.19], [0.0152, 0.205], [0.0152, 0.232], [0.0128, 0.244], [0.006, 0.25], [0.0001, 0.251],
+  ].map(([r, y]) => new THREE.Vector2(r, y));
+  pipetteGeo = new THREE.LatheGeometry(prof, 18);
+  return pipetteGeo;
+}
+function Pipette({ m, button }) {
+  return (
+    <group>
+      <mesh geometry={pipetteBody()} material={m.pipette} />
+      <Cyl rt={0.0028} h={0.03} p={[0, 0.262, 0]} m={m.pipetteGrey} seg={8} />
+      <Cyl rt={0.0085} h={0.011} p={[0, 0.279, 0]} m={button} seg={16} />
+      {/* finger hook, toward +x */}
+      <B s={[0.026, 0.009, 0.013]} p={[0.022, 0.226, 0]} m={m.pipette} />
+      {/* tip-ejector arm and button */}
+      <B s={[0.004, 0.11, 0.008]} p={[-0.0125, 0.155, 0]} m={m.pipetteGrey} />
+      <B s={[0.008, 0.018, 0.011]} p={[-0.016, 0.238, 0]} m={m.pipetteGrey} />
+      {/* volume window */}
+      <B s={[0.002, 0.016, 0.008]} p={[0.0148, 0.175, 0]} m={m.cable} />
+    </group>
+  );
+}
+
+// Carousel stand: pipettes hang tip-down by their finger hooks from the top ring.
+function PipetteCarousel({ p, m }) {
+  const ringY = 0.34, R = 0.075;
+  const slots = [0, 1, 2, 4, 5]; // one slot empty: that pipette is in use
+  const buttons = [m.caps[1], m.caps[2], m.caps[0], m.white, m.caps[2]];
+  return (
+    <group position={p}>
+      <Cyl rt={0.105} rb={0.11} h={0.02} p={[0, 0.01, 0]} m={m.dark} seg={32} />
+      <Cyl rt={0.008} h={ringY + 0.02} p={[0, (ringY + 0.02) / 2, 0]} m={m.metal} seg={12} />
+      <Cyl rt={0.024} h={0.02} p={[0, ringY + 0.01, 0]} m={m.dark} seg={16} />
+      <mesh position={[0, ringY, 0]} rotation={[Math.PI / 2, 0, 0]} material={m.dark}><torusGeometry args={[R, 0.004, 6, 32]} /></mesh>
+      {[0, 1, 2].map((i) => (
+        <B key={i} s={[R * 2, 0.006, 0.008]} p={[0, ringY, 0]} r={[0, (i / 3) * Math.PI, 0]} m={m.dark} />
+      ))}
+      {slots.map((k, i) => {
+        const a = (k / 6) * Math.PI * 2 + 0.3;
+        const r = R + 0.02;
+        return (
+          <group key={k} position={[Math.cos(a) * r, ringY - 0.229, Math.sin(a) * r]} rotation={[0, Math.PI - a, 0]}>
+            <Pipette m={m} button={buttons[i]} />
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+// Tip box: translucent base, dark top plate with tips, lid hinged open behind.
+function TipBox({ p, rot = 0, tall, m, base, top }) {
+  const w = 0.122, d = 0.082, h = tall ? 0.1 : 0.07;
+  return (
+    <group position={p} rotation={[0, rot, 0]}>
+      <B s={[w, h, d]} p={[0, h / 2, 0]} m={base} />
+      <B s={[w + 0.004, 0.006, d + 0.004]} p={[0, h + 0.003, 0]} m={m.dark} />
+      <mesh position={[0, h + 0.0065, 0]} rotation={[-Math.PI / 2, 0, 0]} material={top}><planeGeometry args={[w - 0.004, d - 0.004]} /></mesh>
+      <group position={[0, h + 0.006, -d / 2 - 0.002]} rotation={[1.29, 0, 0]}>
+        <B s={[w + 0.006, 0.004, d]} p={[0, 0, -d / 2]} m={base} />
+      </group>
+    </group>
+  );
+}
+
+// Open lab notebook with a pen across the right page.
+function Notebook({ p, rot, m }) {
+  return (
+    <group position={p} rotation={[0, rot, 0]}>
+      <B s={[0.31, 0.012, 0.225]} p={[0, 0.006, 0]} m={m.dark} />
+      {[-1, 1].map((sd) => (
+        <mesh key={sd} position={[sd * 0.075, 0.0135, 0]} rotation={[-Math.PI / 2, -sd * 0.035, 0]} material={m.notebook}>
+          <planeGeometry args={[0.146, 0.21]} />
+        </mesh>
+      ))}
+      <Cyl rt={0.0045} h={0.14} p={[0.07, 0.021, 0.02]} r={[Math.PI / 2, 0, 0.6]} m={m.cable} seg={10} />
+      <Cyl rt={0.0047} h={0.035} p={[0.06, 0.021, 0.035]} r={[Math.PI / 2, 0, 0.6]} m={m.caps[1]} seg={10} />
+    </group>
+  );
+}
+
+function Vortex({ p, m }) {
+  return (
+    <group position={p}>
+      <B s={[0.12, 0.065, 0.15]} p={[0, 0.0325, 0]} m={m.shell} />
+      <B s={[0.1, 0.02, 0.02]} p={[0, 0.03, 0.076]} m={m.dark} />
+      <Cyl rt={0.03} rb={0.026} h={0.018} p={[0, 0.074, -0.015]} m={m.rubber} seg={20} />
+      <Cyl rt={0.009} h={0.012} p={[0.03, 0.034, 0.08]} r={[Math.PI / 2, 0, 0]} m={m.dark} seg={12} />
+    </group>
+  );
+}
+
+function Microcentrifuge({ p, m }) {
+  return (
+    <group position={p}>
+      <B s={[0.22, 0.1, 0.26]} p={[0, 0.05, 0]} m={m.shell} />
+      <mesh position={[0, 0.1, -0.01]} scale={[1, 0.38, 1]} material={m.shellMid}>
+        <sphereGeometry args={[0.095, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+      </mesh>
+      <B s={[0.12, 0.04, 0.006]} p={[0, 0.05, 0.13]} m={m.dark} />
+      <mesh position={[-0.02, 0.055, 0.1335]} material={m.lcd}><planeGeometry args={[0.05, 0.016]} /></mesh>
+      <B s={[0.014, 0.01, 0.006]} p={[0.04, 0.05, 0.134]} m={m.white} />
+    </group>
+  );
+}
+
+// Analytical balance on its granite anti-vibration slab: draft shield, pan, front display.
+function Balance({ p, m }) {
+  return (
+    <group position={p}>
+      <B s={[0.32, 0.03, 0.44]} p={[0, 0.015, 0]} m={m.granite} />
+      <B s={[0.22, 0.07, 0.36]} p={[0, 0.065, 0.01]} m={m.shell} />
+      <B s={[0.2, 0.035, 0.05]} p={[0, 0.06, 0.205]} r={[-0.5, 0, 0]} m={m.dark} />
+      <mesh position={[0, 0.072, 0.226]} rotation={[-0.5, 0, 0]} material={m.lcd}><planeGeometry args={[0.07, 0.012]} /></mesh>
+      <B s={[0.21, 0.24, 0.05]} p={[0, 0.22, -0.145]} m={m.shell} />
+      {/* draft shield: glass box with a sliding top */}
+      <mesh position={[0, 0.215, 0.04]} material={m.glass}><boxGeometry args={[0.2, 0.2, 0.32]} /></mesh>
+      {[-0.1, 0.1].flatMap((x) => [-0.12, 0.2].map((z) => <B key={`${x}${z}`} s={[0.008, 0.2, 0.008]} p={[x, 0.215, z]} m={m.shellMid} />))}
+      <B s={[0.208, 0.008, 0.33]} p={[0, 0.318, 0.04]} m={m.shellMid} />
+      <Cyl rt={0.045} h={0.006} p={[0, 0.108, 0.04]} m={m.steel} seg={24} />
+    </group>
+  );
+}
+
+// Sink at the end of the back bench: steel basin, gooseneck tap, eyewash, towel dispenser.
+function Sink({ x, m }) {
+  const z = -2.75;
+  const tap = useMemo(() => [[x, 0.0, -3.08], [x, 0.3, -3.08], [x, 0.4, -3.0], [x, 0.38, -2.9], [x, 0.3, -2.88]], [x]);
+  return (
+    <group>
+      <B s={[0.42, 0.008, 0.44]} p={[x, 0.004, z]} m={m.steel} />
+      <mesh position={[x, 0.0085, z]} rotation={[-Math.PI / 2, 0, 0]} material={m.basin}><planeGeometry args={[0.34, 0.34]} /></mesh>
+      <Cyl rt={0.02} h={0.002} p={[x, 0.01, z]} m={m.dark} seg={16} />
+      <Tube pts={tap} r={0.011} m={m.steel} />
+      <Cyl rt={0.014} h={0.03} p={[x - 0.07, 0.02, -3.08]} m={m.steel} seg={12} />
+      <B s={[0.06, 0.008, 0.012]} p={[x - 0.07, 0.04, -3.08]} m={m.steel} />
+      {/* eyewash: two heads on a yellow body, push flag in front */}
+      <group position={[x + 0.12, 0, -3.02]}>
+        <Cyl rt={0.016} h={0.12} p={[0, 0.06, 0]} m={m.safety} seg={12} />
+        <B s={[0.14, 0.02, 0.025]} p={[0, 0.12, 0]} m={m.safety} />
+        {[-0.055, 0.055].map((dx) => (
+          <Cyl key={dx} rt={0.026} rb={0.016} h={0.03} p={[dx, 0.145, 0]} m={m.safety} seg={16} />
+        ))}
+        <B s={[0.1, 0.05, 0.006]} p={[0, 0.1, 0.05]} r={[0.3, 0, 0]} m={m.safety} />
+      </group>
+      <group position={[x, 0.72, ROOM.minZ + 0.06]}>
+        <B s={[0.28, 0.34, 0.12]} p={[0, 0, 0]} m={m.shellMid} />
+        <B s={[0.24, 0.012, 0.004]} p={[0, -0.16, 0.061]} m={m.white} />
+      </group>
+    </group>
+  );
+}
+
+// Nitrogen supply for the QTOF source: cylinder strapped in the corner, two-gauge regulator,
+// line along the wall to the source housing.
+function GasCylinder({ m }) {
+  const x = ROOM.minX + 0.22, z = ROOM.minZ + 0.22;
+  const top = F + 1.35;
+  const line = useMemo(() => [[x + 0.06, top + 0.2, z], [x + 0.3, top + 0.16, z - 0.04], [-4.2, 0.48, -3.2], [-4.0, 0.45, -2.95], [-3.93, 0.45, -2.75]], [x, z, top]);
+  return (
+    <group>
+      <Cyl rt={0.115} h={1.35} p={[x, F + 0.675, z]} m={m.cylinder} seg={24} />
+      <Cyl rt={0.06} rb={0.115} h={0.1} p={[x, top + 0.05, z]} m={m.cylinder} seg={24} />
+      <Cyl rt={0.116} h={0.05} p={[x, top - 0.08, z]} m={m.dark} seg={24} />
+      <Cyl rt={0.024} h={0.07} p={[x, top + 0.135, z]} m={m.steel} seg={12} />
+      <B s={[0.07, 0.05, 0.05]} p={[x + 0.03, top + 0.2, z]} m={m.steel} />
+      {[-0.03, 0.04].map((dz) => (
+        <group key={dz} position={[x + 0.035, top + 0.25, z + dz]} rotation={[0, 0, 0]}>
+          <Cyl rt={0.026} h={0.018} r={[Math.PI / 2, 0, 0]} p={[0, 0, 0]} m={m.steel} seg={20} />
+          <Cyl rt={0.022} h={0.002} r={[Math.PI / 2, 0, 0]} p={[0, 0, 0.0095]} m={m.white} seg={20} />
+        </group>
+      ))}
+      {/* wall strap and bracket */}
+      <mesh position={[x, F + 1.05, z]} rotation={[Math.PI / 2, 0, 0]} material={m.dark}><torusGeometry args={[0.12, 0.008, 6, 28]} /></mesh>
+      <B s={[0.06, 0.04, 0.12]} p={[x, F + 1.05, z - 0.17]} m={m.dark} />
+      <Tube pts={line} r={0.004} m={m.metal} />
+    </group>
+  );
+}
+
+// Power cords from the back-bench instruments, sagging into the gap and up to the outlet strip.
+function PowerCords({ m }) {
+  const cords = useMemo(
+    () =>
+      [
+        [-2.8, -2.86, 0.12, -3.12], // QTOF
+        [-1.45, -1.62, 0.12, -3.12], // LC-MS/MS
+        [0.8, 0.86, 0.12, -3.12], // LC-MS/MS (idle)
+        [-0.05, -0.38, 0.05, -2.95], // balance
+        [2.3, 2.1, 0.1, -2.9], // QC monitor
+      ].map(([sx, ox, sy, sz]) => [[sx, sy, sz], [(sx + ox) / 2, -0.06, -3.3], [ox, 0.18, -3.43], [ox, 0.31, -3.46]]),
+    []
+  );
+  return cords.map((pts, i) => <Tube key={i} pts={pts} r={0.0045} m={m.cable} />);
+}
+
+export default function LabDetails({ lights = true }) {
+  const base = useMats();
+  const m = useMemo(() => ({ ...base, lit: lights }), [base, lights]);
   const { lcms, lcms2, qc } = stations;
   return (
     <group>
@@ -277,7 +484,11 @@ export default function LabDetails() {
       <LcTubing x={lcms.pos[0]} m={m} />
       <LcTubing x={lcms2.pos[0]} m={m} />
       <Clutter m={m} />
-      {look.practicals && <pointLight position={[0, 2.4, 0.2]} color="#ffe2b8" intensity={2.2} distance={4} decay={2} />}
+      <Balance p={[-0.05, 0, -2.72]} m={m} />
+      <Sink x={2.97} m={m} />
+      <GasCylinder m={m} />
+      <PowerCords m={m} />
+      {lights && look.practicals && <pointLight position={[0, 2.4, 0.2]} color="#ffe2b8" intensity={2.2} distance={4} decay={2} />}
     </group>
   );
 }
