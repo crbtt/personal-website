@@ -1,6 +1,7 @@
-// Visual directions for the scene. Pick one with ?look=<id> (the page reloads on switch).
-// `current` is the original build, untouched. The others share the same geometry and detail pass
-// and differ in palette, materials, lighting and post-processing.
+// Visual directions for the scene. Night shift is the default; pick another with ?look=<id>
+// (the page reloads on switch). `cleanroom` is parked here in case we return to it; `current` is
+// the original pre-direction build, kept for reference. Directions share the same geometry and
+// detail pass and differ in palette, materials, lighting and post-processing.
 //
 // remap: original material colour role -> { color, roughness, metalness, map } for this look.
 // Roles are matched by the original hex (see ROLES), so components keep their own palettes.
@@ -28,14 +29,14 @@ export const roleOf = (hex) => {
 
 export const LOOKS = {
   current: {
-    label: 'Current',
+    label: 'Original',
     blurb: 'The build as it is now.',
     bevel: false,
     detail: false,
   },
 
   cleanroom: {
-    label: 'A · Clean room',
+    label: 'Clean room (parked)',
     blurb: 'Photoreal daytime lab: white walls, black epoxy benches, soft window light and real shadows.',
     bevel: true,
     detail: true,
@@ -70,7 +71,7 @@ export const LOOKS = {
   },
 
   nightshift: {
-    label: 'B · Night shift',
+    label: 'Night shift',
     blurb: 'Cinematic after-hours lab: dark room lit by instrument screens, LEDs and pools of task light.',
     bevel: true,
     detail: true,
@@ -104,44 +105,9 @@ export const LOOKS = {
     post: { ao: { radius: 0.8, intensity: 2.6, color: '#000000' }, bloom: { intensity: 1.1, threshold: 0.55 }, vignette: 0.55, noise: 0.06 },
     ui: 'dark',
   },
-
-  drawing: {
-    label: 'C · Instrument drawing',
-    blurb: 'Editorial technical illustration: warm clay model, ink linework, one signal-green accent.',
-    bevel: true,
-    detail: true,
-    bg: { base: '#f3efe7', trip: '#ebe5da', warm: '#f2e8d8' },
-    fog: { near: 90, far: 220 },
-    env: 1.0,
-    shadows: true,
-    lights: {
-      ambient: 0.3,
-      hemi: ['#fffaf0', '#cdbfa9', 0.8],
-      key: { pos: [-6, 12, 7], intensity: 1.8, color: '#fff3e2' },
-      rim: { pos: [7, 6, -3], intensity: 0.3, color: '#ffffff' },
-    },
-    remap: {
-      floor: { color: '#e2dccf', roughness: 1 },
-      grid: { color: '#c9bfae', opacity: 0.8 },
-      wall: { color: '#e9e3d8', roughness: 1 },
-      wallEdge: { color: '#2b2824' },
-      benchTop: { color: '#d8d0c1', roughness: 1 },
-      cabinet: { color: '#ddd5c7', roughness: 1 },
-      shell: { color: '#f3eee5', roughness: 0.95 },
-      shellMid: { color: '#e2dacb', roughness: 0.95 },
-      dark: { color: '#bfb4a3', roughness: 0.95 },
-      deck: { color: '#cfc5b4', roughness: 0.95 },
-      vent: { color: '#b3a895', roughness: 1 },
-      paper: { color: '#faf7f1', roughness: 1 },
-      edge: { color: '#2b2824', opacity: 0.7 },
-      glassEdge: { color: '#2b2824', opacity: 0.6 },
-    },
-    clayAll: '#efe9df', // any other standard material becomes clay
-    post: { tone: 'neutral', vignette: 0.1, noise: 0.025 }, // no AO: it erases the thin ink lines
-    ui: 'paper',
-  },
 };
 
 const param = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('look') : null;
-export const lookId = param && LOOKS[param] ? param : 'current';
+export const DEFAULT_LOOK = 'nightshift';
+export const lookId = param && LOOKS[param] ? param : DEFAULT_LOOK;
 export const look = LOOKS[lookId];

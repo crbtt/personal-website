@@ -15,6 +15,15 @@ A "beat" is one scroll stop. Its pieces live in four places, always kept in the 
 
 Adding, removing or reordering a beat means touching all four. Say so before editing.
 
+## Visual direction
+
+Night shift is the chosen look and the default (`src/scene/looks.js`, `DEFAULT_LOOK`). Clean room is
+parked there in case we return to it, and `current` is the original build for reference. Reach them with
+`?look=cleanroom` / `?look=current`; a review switcher shows when `?look` is in the URL. Build new
+work for Night shift; don't spend effort keeping Clean room pixel-perfect, but don't break it either.
+Look plumbing: `looks.js` (config), `LookApplier.jsx` (re-skins materials by colour role),
+`Post.jsx` (AO, bloom, grain, tone mapping), `geo.js` (bevelled boxes), `lab/LabDetails.jsx` (props).
+
 ## Working rules
 
 - Work on one beat (or one transition between two beats) per change. Don't restyle beats that

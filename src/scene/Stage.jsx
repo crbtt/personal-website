@@ -194,7 +194,7 @@ export default function Stage({ lite = false, tagEls, labelEls }) {
       </Level>
       <TagProjector tagEls={tagEls} labelEls={labelEls} />
       {lookId !== 'current' && <LookApplier />}
-      {lookId !== 'current' && !/nopost/.test(window.location.search) && <Post lite={lite} />}
+      {lookId !== 'current' && <Post lite={lite} />}
     </Canvas>
   );
 }

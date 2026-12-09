@@ -228,7 +228,7 @@ function Door({ mats, amber }) {
     const a = amber();
     const lvl = levelOpacityOf(ref.current);
     glowMat.opacity = (0.12 + 0.88 * a) * lvl;
-    if (light.current) light.current.intensity = (0.3 + 8 * a) * lvl * (look.ui === 'light' || look.ui === 'paper' ? 0.3 : 1);
+    if (light.current) light.current.intensity = (0.3 + 8 * a) * lvl * (look.ui === 'light' ? 0.3 : 1);
   });
   return (
     <group ref={ref} position={[x, FLOOR_Y, z]}>

@@ -6,7 +6,7 @@ import { surfaceTex } from './lookTextures.js';
 
 // Re-skins every material in the scene for the active look, once, after the levels mount.
 // Materials are matched by their original colour role (looks.js → ROLES); anything unmatched keeps
-// its own palette, except in looks with `clayAll`, which turn plain surfaces to clay.
+// its own palette.
 // Also turns on shadow casting / receiving for solid meshes.
 
 const FLOOR_REPEAT = [10 / 2.4, 7 / 2.4];
@@ -44,15 +44,6 @@ function apply(mat, mesh) {
       mat.needsUpdate = true;
     }
     return;
-  }
-  if (look.clayAll && mat.isMeshStandardMaterial && !mat.map) {
-    const base = mat.userData.baseOpacity ?? mat.opacity;
-    const emissive = mat.emissive && mat.emissiveIntensity > 0 && mat.emissive.getHex() !== 0;
-    if (base > 0.9 && !emissive) {
-      mat.color.set(look.clayAll);
-      mat.metalness = 0;
-      mat.roughness = 0.95;
-    }
   }
 }
 

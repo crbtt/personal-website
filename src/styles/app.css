@@ -293,27 +293,22 @@ a:hover { color: #d6ff8a; }
 .app[data-ui='dark'][data-look='nightshift'] .scalebar,
 .app[data-ui='dark'][data-look='nightshift'] .topbar { background: rgba(4, 6, 7, 0.7); backdrop-filter: blur(12px); }
 
-/* Light UIs (clean room = cool white glass, instrument drawing = warm paper). */
+/* Light UI (clean room: cool white glass). Parked with the clean-room direction. */
 .app[data-ui='light'] {
   --void: #e6eae8; --panel: rgba(250, 251, 250, 0.84); --panel-2: rgba(236, 240, 239, 0.9); --line: #d5dcda; --line-strong: #9aa6a3;
   --ink: #111618; --ink-muted: #5d6a6b; --signal: #2f7a12; --on-signal: #ffffff; --focus: #2f7a12; --amber: #a8630b;
 }
-.app[data-ui='paper'] {
-  --void: #ece7de; --panel: rgba(247, 243, 236, 0.94); --panel-2: #efe9df; --line: #d3c9b9; --line-strong: #8b8172;
-  --ink: #1f1c18; --ink-muted: #6b6357; --signal: #3f7d00; --on-signal: #ffffff; --focus: #3f7d00; --amber: #9c5a07;
-}
-.app[data-ui='light'], .app[data-ui='paper'] { color: var(--ink); color-scheme: light; }
-.app[data-ui='light'] :is(.panel, .panel--warm), .app[data-ui='paper'] :is(.panel, .panel--warm) { background: var(--panel); border-color: var(--line); }
+.app[data-ui='light'] { color: var(--ink); color-scheme: light; }
+.app[data-ui='light'] :is(.panel, .panel--warm) { background: var(--panel); border-color: var(--line); }
 .app[data-ui='light'] .panel:not(.panel--transition) { backdrop-filter: blur(16px) saturate(1.2); box-shadow: 0 24px 60px -30px rgba(20, 30, 32, 0.35); }
-.app[data-ui='paper'] .panel:not(.panel--transition) { box-shadow: 0 1px 0 #d3c9b9, 0 18px 40px -24px rgba(60, 50, 35, 0.35); }
-.app[data-ui='light'] .panel--transition, .app[data-ui='paper'] .panel--transition { background: transparent; border-color: transparent; box-shadow: none; }
-.app[data-ui='light'] :is(.panel__line, .more ul), .app[data-ui='paper'] :is(.panel__line, .more ul) { color: var(--ink); opacity: 0.86; }
-.app[data-ui='light'] :is(.readout__well, .panel--warm .readout__well), .app[data-ui='paper'] :is(.readout__well, .panel--warm .readout__well) { background: var(--panel-2); border-color: var(--line); }
-.app[data-ui='light'] .readout__value, .app[data-ui='paper'] .readout__value { text-shadow: none; }
-.app[data-ui='light'] :is(.topbar, .scalebar), .app[data-ui='paper'] :is(.topbar, .scalebar) { background: var(--panel); border-color: var(--line); backdrop-filter: blur(14px); }
-.app[data-ui='light'] :is(.topbar__name a, .topbar__link), .app[data-ui='paper'] :is(.topbar__name a, .topbar__link) { color: var(--ink); }
-.app[data-ui='light'] :is(.status-tag__box, .lims-label), .app[data-ui='paper'] :is(.status-tag__box, .lims-label) { background: var(--panel); color: var(--ink); }
-.app[data-ui='light'] .btn--primary, .app[data-ui='paper'] .btn--primary { background: #b6ff3b; border-color: #1f1c18; color: #111618; }
-.app[data-ui='light'] .panel--warm .btn--primary, .app[data-ui='paper'] .panel--warm .btn--primary { background: #ffb347; }
-.app[data-ui='light'] .btn--ghost, .app[data-ui='paper'] .btn--ghost { color: var(--ink); }
-.app[data-ui='light'] .look-switcher, .app[data-ui='paper'] .look-switcher { background: var(--panel); }
+.app[data-ui='light'] .panel--transition { background: transparent; border-color: transparent; box-shadow: none; }
+.app[data-ui='light'] :is(.panel__line, .more ul) { color: var(--ink); opacity: 0.86; }
+.app[data-ui='light'] :is(.readout__well, .panel--warm .readout__well) { background: var(--panel-2); border-color: var(--line); }
+.app[data-ui='light'] .readout__value { text-shadow: none; }
+.app[data-ui='light'] :is(.topbar, .scalebar) { background: var(--panel); border-color: var(--line); backdrop-filter: blur(14px); }
+.app[data-ui='light'] :is(.topbar__name a, .topbar__link) { color: var(--ink); }
+.app[data-ui='light'] :is(.status-tag__box, .lims-label) { background: var(--panel); color: var(--ink); }
+.app[data-ui='light'] .btn--primary { background: #b6ff3b; border-color: #1f1c18; color: #111618; }
+.app[data-ui='light'] .panel--warm .btn--primary { background: #ffb347; }
+.app[data-ui='light'] .btn--ghost { color: var(--ink); }
+.app[data-ui='light'] .look-switcher { background: var(--panel); }

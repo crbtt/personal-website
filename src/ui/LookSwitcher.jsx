@@ -1,7 +1,7 @@
 import { LOOKS, lookId } from '../scene/looks.js';
 
-// Review-only switcher between visual directions. Shown when the URL has ?look=…, so the
-// public page is unaffected until a direction is chosen.
+// Review-only switcher between visual directions. Shown only when the URL has ?look=…;
+// visitors without it get the default direction and no switcher.
 export default function LookSwitcher() {
   const show = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('look');
   if (!show) return null;

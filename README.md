@@ -38,6 +38,12 @@ rests and the text panel is pinned. Scrolling up scrubs backward. Total length i
 The zoom: each level is modelled at a comfortable size and drawn at scale `10^(levelDepth − d)`, where `d`
 is the camera's zoom depth, so the move reads as one continuous zoom without float-precision trouble.
 
+## Visual direction
+
+The scene renders in the **Night shift** look by default. `?look=cleanroom` shows the parked Clean room
+direction and `?look=current` the original build; with `?look` in the URL a small switcher appears.
+Config lives in `src/scene/looks.js`.
+
 ## Fallbacks
 
 - `prefers-reduced-motion` or no WebGL: a calm static page, one SVG still per scale level.

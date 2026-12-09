@@ -4,7 +4,7 @@ import { look } from './looks.js';
 
 // Post-processing for the look directions: ambient occlusion (contact darkening in corners and under
 // objects, the single biggest step away from "CG mockup"), bloom on screens and LEDs, a soft
-// vignette and film grain, then tone mapping (AgX for dark looks; Khronos Neutral for light looks, which keeps whites white). Lite (mobile) skips AO.
+// vignette and film grain, then tone mapping (AgX by default; Khronos Neutral for the clean room, which keeps whites white). Lite (mobile) skips AO.
 export default function Post({ lite }) {
   const p = look.post;
   if (!p) return null;
