@@ -76,21 +76,46 @@ a:hover { color: #d6ff8a; }
 .topbar__link:hover { color: var(--signal); }
 
 /* scale bar */
-.scalebar { position: fixed; right: clamp(12px, 2vw, 32px); top: 50%; transform: translateY(-50%); z-index: 25; display: grid; gap: 14px; justify-items: end; padding: 14px 16px 14px 14px; background: rgba(6, 11, 10, 0.82); border: 1px solid var(--line); }
-.scalebar__readout { margin: 0; display: grid; justify-items: end; gap: 2px; }
-.scalebar__value { font-family: var(--font-mono); font-size: 22px; font-weight: 500; color: var(--signal); font-variant-numeric: tabular-nums; min-width: 6ch; text-align: right; }
-.scalebar__steps { list-style: none; margin: 0; padding: 0 12px 0 0; display: grid; gap: 2px; border-right: 1px solid var(--line-strong); }
-.scalebar__step {
-  display: grid; grid-template-columns: auto auto; grid-template-areas: 'cap lab'; align-items: center; justify-content: end; column-gap: 10px;
-  min-height: 34px; padding: 4px 0; background: none; border: 0; color: var(--ink-muted); cursor: pointer; text-align: right; position: relative;
-}
-.scalebar__label { white-space: nowrap; grid-area: lab; font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.04em; min-width: 6ch; }
-.scalebar__caption { grid-area: cap; font-size: 12px; opacity: 0; transform: translateX(6px); transition: opacity 240ms var(--ease), transform 240ms var(--ease); }
-.scalebar__tick { position: absolute; right: -16px; width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); }
-.scalebar__step:hover .scalebar__caption, .scalebar__step:focus-visible .scalebar__caption, .scalebar__step.is-active .scalebar__caption { opacity: 1; transform: none; }
+.scalebar { position: fixed; right: clamp(12px, 2vw, 32px); top: 50%; transform: translateY(-50%); z-index: 25; display: grid; gap: 10px; justify-items: center; background: rgba(6, 11, 10, 0.82); border: 1px solid var(--line); }
+.scalebar__readout { margin: 0; display: grid; justify-items: center; gap: 2px; }
+.scalebar__value { font-family: var(--font-mono); font-weight: 500; color: var(--signal); font-variant-numeric: tabular-nums; }
+.scalebar__steps { list-style: none; margin: 0; padding: 0; }
+.scalebar__step { background: none; border: 0; color: var(--ink-muted); cursor: pointer; position: relative; }
+.scalebar__label { white-space: nowrap; font-family: var(--font-mono); letter-spacing: 0.04em; }
 .scalebar__step.is-active { color: var(--ink); }
-.scalebar__step.is-active .scalebar__tick { background: var(--signal); box-shadow: 0 0 12px var(--signal); }
-.scalebar__step.is-warm.is-active .scalebar__tick { background: var(--amber); box-shadow: 0 0 12px var(--amber); }
+
+/* Desktop: a slim rail of ticks at the right edge, so it doesn't sit over the subject (which the
+   camera's view offset pushes right). The active step's caption floats beside it; hover or focus
+   shows every step's label and caption. */
+@media (min-width: 1024px) {
+  .scalebar { --rail: 52px; width: var(--rail); padding: 12px 0 8px; }
+  .scalebar__readout { text-align: center; padding: 0 4px; }
+  .scalebar__readout .label { font-size: 9.5px; }
+  .scalebar__value { font-size: 12px; line-height: 1.25; letter-spacing: -0.02em; }
+  .scalebar__steps li.is-chapter { position: relative; margin-top: 7px; padding-top: 7px; }
+  .scalebar__steps li.is-chapter::before { content: ''; position: absolute; top: 0; left: 50%; width: 20px; translate: -50% 0; border-top: 1px solid var(--line-strong); }
+  .scalebar__step { display: grid; place-items: center; width: var(--rail); min-height: 30px; padding: 0; }
+  .scalebar__tick { width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); transition: background-color 200ms var(--ease), box-shadow 200ms var(--ease); }
+  .scalebar__steps li.is-chapter .scalebar__tick, .scalebar__steps li.is-chapter ~ li .scalebar__tick { border-radius: 1.5px; }
+  .scalebar__step:hover .scalebar__tick { background: var(--ink-muted); }
+  .scalebar__step.is-active .scalebar__tick { background: var(--signal); box-shadow: 0 0 12px var(--signal); }
+  .scalebar__step.is-warm.is-active .scalebar__tick { background: var(--amber); box-shadow: 0 0 12px var(--amber); }
+
+  .scalebar__text {
+    position: absolute; right: calc(100% + 9px); top: 50%; translate: 6px -50%;
+    display: flex; align-items: baseline; gap: 8px; padding: 4px 9px; white-space: nowrap;
+    background: rgba(4, 6, 7, 0.88); border: 1px solid var(--line); /* no backdrop-filter: nested inside the rail's, Chromium drops it */
+    opacity: 0; pointer-events: none; transition: opacity 220ms var(--ease), translate 220ms var(--ease);
+  }
+  .scalebar__text::after { content: ''; position: absolute; left: 100%; top: 0; bottom: 0; width: 10px; } /* hover bridge to the rail */
+  .scalebar__label { font-size: 12px; }
+  .scalebar__caption { font-size: 12.5px; color: var(--ink); }
+  .scalebar__step.is-active .scalebar__text,
+  .scalebar:is(:hover, :focus-within) .scalebar__text { opacity: 1; translate: 0 -50%; pointer-events: auto; }
+  /* At rest only the active caption shows (the readout above already gives its scale). */
+  .scalebar:not(:hover, :focus-within) .scalebar__step.is-active .scalebar__label { display: none; }
+  .scalebar:is(:hover, :focus-within) .scalebar__step.is-active .scalebar__text { border-color: var(--line-strong); }
+}
 
 /* stage */
 .stage { position: fixed; inset: 0; z-index: 0; }
@@ -232,6 +257,8 @@ a:hover { color: #d6ff8a; }
   .scalebar__step.is-warm.is-active { border-bottom-color: var(--amber); }
   .scalebar__caption, .scalebar__tick { display: none; }
   .scalebar__label { font-size: 12px; min-width: 0; }
+  .scalebar__steps li.is-chapter { display: flex; align-items: center; gap: 2px; }
+  .scalebar__steps li.is-chapter::before { content: ''; width: 1px; height: 16px; margin: 0 5px; background: var(--line-strong); }
 
   .beat__panel { width: min(480px, 46vw); top: calc(20vh + 20px); }
   .is-static .beats { padding-top: calc(var(--topbar-h) + 64px); padding-right: clamp(20px, 4vw, 48px); }
