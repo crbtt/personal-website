@@ -1,11 +1,14 @@
-import { useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useMemo, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
 import { EffectComposer, N8AO, Bloom, Vignette, Noise, ToneMapping, DepthOfField } from '@react-three/postprocessing';
 import { ToneMappingMode, BlendFunction } from 'postprocessing';
 import { look } from './looks.js';
 import { scrollState } from './store.js';
 import { benchAt, benchFocus } from './levels/BenchLevel.jsx';
 import { moleculeDofAt, moleculeFocus } from './levels/MoleculeLevel.jsx';
+import { ZoomBlurEffect } from './ZoomBlur.js';
+import { cameraAt } from './keyframes.js';
 
 const MOLECULE_DOF = 0.45; // lighter than the bench: just enough to set the molecule off the quadrupole behind
 
@@ -40,9 +43,42 @@ function useBenchDof() {
   return ref;
 }
 
+// Zoom blur strength from the camera's speed through the powers of ten: |Δd| / Δt in decades per
+// second, smoothed, clamped to a short streak. Centred on the camera target as it appears on screen.
+// SKIP (no pass at all) whenever it's effectively zero; the first frames run it once so its shader
+// is compiled behind the loading screen, not on the first zoom.
+const BLUR_PER_DECADE_S = 0.014; // strength per decade per second
+const BLUR_MAX = 0.06;
+function ZoomBlur() {
+  const effect = useMemo(() => new ZoomBlurEffect(), []);
+  if (import.meta.env.DEV) window.__zoomBlur = effect; // dev only: read its strength in tests
+  const camera = useThree((s) => s.camera);
+  const st = useRef({ d: null, k: 0, on: true, n: 0, v: new THREE.Vector3() });
+  useFrame((_, dt) => {
+    const s = st.current;
+    const t = scrollState.t;
+    const cam = cameraAt(t);
+    const speed = s.d === null || dt <= 0 ? 0 : Math.abs(cam.d - s.d) / Math.min(dt, 0.1);
+    s.d = cam.d;
+    const want = Math.min(BLUR_MAX, speed * BLUR_PER_DECADE_S);
+    // quick to rise, a little slower to fall, so it's gone the moment the camera settles
+    s.k += (want - s.k) * (want > s.k ? 0.5 : 0.3);
+    if (s.k < 0.0008) s.k = 0;
+    effect.uniforms.get('strength').value = s.k;
+    s.v.set(...cam.target).project(camera);
+    effect.uniforms.get('center').value.set(s.v.x * 0.5 + 0.5, s.v.y * 0.5 + 0.5);
+    const on = ++s.n < 60 || s.k > 0;
+    if (on !== s.on) {
+      s.on = on;
+      effect.blendMode.blendFunction = on ? BlendFunction.NORMAL : BlendFunction.SKIP;
+    }
+  });
+  return <primitive object={effect} />;
+}
+
 // Post-processing for the look directions: ambient occlusion (contact darkening in corners and under
 // objects, the single biggest step away from "CG mockup"), bloom on screens and LEDs, a soft
-// vignette and film grain, then tone mapping (AgX by default; Khronos Neutral for the clean room, which keeps whites white). Lite (mobile) skips AO and depth of field.
+// vignette and film grain, a radial zoom blur while diving through the scales, then tone mapping (AgX by default; Khronos Neutral for the clean room, which keeps whites white). Lite (mobile) skips AO and depth of field.
 export default function Post({ lite }) {
   const p = look.post;
   const dof = useBenchDof();
@@ -54,6 +90,8 @@ export default function Post({ lite }) {
       ) : (
         <></>
       )}
+      {/* its own pass (a convolution, so it won't merge into the next one), skipped at rest */}
+      {!lite ? <ZoomBlur /> : <></>}
       {p.dof && !lite ? <DepthOfField ref={dof} focusRange={p.dof.range} bokehScale={0} resolutionScale={0.5} /> : <></>}
       {p.bloom ? <Bloom intensity={p.bloom.intensity} luminanceThreshold={p.bloom.threshold} luminanceSmoothing={0.2} mipmapBlur /> : <></>}
       <ToneMapping mode={p.tone === 'neutral' ? ToneMappingMode.NEUTRAL : ToneMappingMode.AGX} />
