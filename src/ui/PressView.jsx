@@ -99,7 +99,7 @@ export default function PressView({ start, onClose, onIndex, reduced }) {
               >
                 {p.image && (
                   <figure className="press__photo">
-                    <img src={BASE + p.image.src} alt={p.image.alt} width="720" height="360" loading={i === start ? 'eager' : 'lazy'} />
+                    <img src={BASE + p.image.src} alt={p.image.alt} width={p.image.w} height={p.image.h} loading={i === start ? 'eager' : 'lazy'} />
                   </figure>
                 )}
                 <div className="press__text">

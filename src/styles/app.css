@@ -433,10 +433,10 @@ a:hover { color: #d6ff8a; }
   flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always;
   display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 32px; align-items: center; padding: 32px;
 }
-/* the photo as it is on the clipping: on paper */
-.press__photo { margin: 0; aspect-ratio: 2 / 1; padding: 8px; background: #ece6d6; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); rotate: -0.6deg; }
+/* the photo, uncropped at its own shape, as a print on paper; tall ones are held to the viewport */
+.press__photo { justify-self: center; width: fit-content; max-width: 100%; margin: 0; padding: 8px; background: #ece6d6; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); rotate: -0.6deg; }
 .press__slide:nth-child(even) .press__photo { rotate: 0.5deg; }
-.press__photo img { display: block; width: 100%; height: 100%; object-fit: cover; background: #a59d8b; }
+.press__photo img { display: block; width: auto; height: auto; max-width: 100%; max-height: min(58vh, 540px); background: #a59d8b; }
 .press__source { margin: 0; color: var(--amber); }
 .press__title { margin: 8px 0 12px; font-family: var(--font-display); font-size: clamp(24px, 2.5vw, 34px); font-weight: 600; line-height: 1.15; }
 .press__link {
@@ -462,6 +462,7 @@ a:hover { color: #d6ff8a; }
   .press__heading { font-size: 17px; }
   .press__slide { grid-template-columns: 1fr; gap: 18px; padding: 18px 16px; align-items: start; }
   .press__abstract { font-size: 15px; }
+  .press__photo img { max-height: 44vh; }
   .press__controls { padding: 0 16px 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .press[open] { animation: none; } .press__track { scroll-behavior: auto; } }

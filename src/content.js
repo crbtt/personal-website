@@ -34,11 +34,12 @@ export const press = [
     source: 'Westmont Magazine, Fall 2021 (cover)',
     title: 'Faithful service through internships',
     note: 'His Santa Barbara Rescue Mission internship',
+    // image: the uncropped photo for the press page (the pinboard clipping uses a 2:1 crop, desk/press-N.jpg)
     href: 'https://www.westmont.edu/magazine/fall-2021/faithful-service-through-internships.html',
     // Paraphrased from the article. TODO confirm
     abstract:
       'Campus ministry leaders chose John for the cover of this issue, a story on Westmont’s ministry internships. He was one of three pre-med students interning at the Santa Barbara Rescue Mission, where he helped guests settle in, coordinated dinner, handed out donations, helped resolve conflicts and ran COVID-19 tests.',
-    image: { src: 'desk/press-1.jpg', alt: 'John in a Westmont sweatshirt outside the Santa Barbara Rescue Mission' },
+    image: { src: 'desk/press-1-full.jpg', w: 600, h: 900, alt: 'John in a Westmont sweatshirt outside the Santa Barbara Rescue Mission' },
   },
   {
     source: 'Westmont News, May 2022',
@@ -48,7 +49,7 @@ export const press = [
     // Paraphrased from the article. TODO confirm
     abstract:
       'Before Commencement each year, Westmont names an Outstanding Graduate in every department. John was the 2022 Outstanding Graduate in Religious Studies, recognised for pairing academic excellence with servant-leadership and engagement with issues that matter, in and out of the classroom.',
-    image: { src: 'desk/press-2.jpg', alt: 'Portrait of John Corbett' },
+    image: { src: 'desk/press-2-full.jpg', w: 900, h: 900, alt: 'Portrait of John Corbett' },
   },
   {
     source: 'Westmont, June 2022',
@@ -58,7 +59,7 @@ export const press = [
     // Paraphrased from the article. TODO confirm
     abstract:
       'A look at Westmont’s 2021 summer research program. John worked with chemistry professor Brandon Haines, computing the energies of organic products on a supercomputer, and came away wanting to pursue chemical research in graduate school, with an eye to cheaper, more durable medical diagnostic tools for low-income communities.',
-    image: { src: 'desk/press-3.jpg', alt: 'John pointing to his research poster, Keeping an Ion Oxygen: A Computational Study of Oxenium Intermediates' },
+    image: { src: 'desk/press-3-full.jpg', w: 768, h: 1024, alt: 'John pointing to his research poster, Keeping an Ion Oxygen: A Computational Study of Oxenium Intermediates' },
   },
 ];
 
