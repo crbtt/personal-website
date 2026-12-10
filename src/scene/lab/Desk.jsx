@@ -151,11 +151,15 @@ const ITEMS = [
   { mat: 'dft', x: -0.3, y: -0.178, w: 0.33, a: DFT_ASPECT, rot: 0.022, pins: [[0.14, 0.046], [0.035, 0.05]], pin: 1 },
 ];
 const PIN_COLOURS = ['#c92a26', '#2f55c9', '#e2b62f'];
-// The three press clippings in world space (lab frame, contact beat), in press[] order: the stage
-// projects them to place their click targets, and the camera flies onto them for the press page.
-export const CLIPPINGS = ITEMS.filter((it) => it.mat === 'clips')
-  .sort((a, b) => a.i - b.i)
-  .map((it) => ({ pos: [BOARD.x + it.x, BOARD.y + it.y, CORK_Z + 0.002], w: it.w, h: it.w / it.a, rot: it.rot }));
+// The pinboard items in world space (lab frame, contact beat), keyed 'clip-0'…'clip-2' (press[]
+// order), 'map', 'datathon' and 'dft': the stage projects them to place their click targets, and the
+// camera flies onto them for the Publications and Press and Presentations pages.
+export const PIN_TARGETS = Object.fromEntries(
+  ITEMS.map((it) => [
+    it.mat === 'clips' ? `clip-${it.i}` : it.mat,
+    { pos: [BOARD.x + it.x, BOARD.y + it.y, CORK_Z + 0.002], w: it.w, h: it.w / it.a, rot: it.rot },
+  ])
+);
 
 // Push pin: a domed plastic head on a collar, axis along +z (out of the cork). Steel point hidden.
 const pinGeo = (() => {

@@ -12,8 +12,8 @@ export const scrollState = {
   layout: 'desktop', // 'desktop' | 'mobile'
   quality: 0, // 0 full · 1 no zoom blur or depth of field · 2 also no AO (Stage → AdaptiveDpr)
   dive: 0, // 0..1, camera dive onto the résumé on John's desk (App eases it)
-  press: 0, // 0..1, camera move onto a press clipping on the pinboard (App eases it)
-  pressItem: 0, // which clipping (press[] index) the camera aims at; it glides between them
+  press: 0, // 0..1, camera move onto an item on the pinboard (App eases it)
+  pinTarget: 'clip-0', // which pinboard item (Desk.jsx → PIN_TARGETS) the camera aims at; it glides between them
 };
 
 if (import.meta.env.DEV && typeof window !== 'undefined') window.__scrollState = scrollState; // dev only, for tests

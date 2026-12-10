@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { beats, person, scaleSteps, press } from './content.js';
+import { beats, person, scaleSteps, press, presentations } from './content.js';
 import { scrollState, smooth, clamp } from './scene/store.js';
 import { cameraAt, depthToPower } from './scene/keyframes.js';
 import { tagAnchors, stations } from './scene/lab/layout.js';
@@ -7,7 +7,7 @@ import Panel from './ui/Panel.jsx';
 import ScaleBar from './ui/ScaleBar.jsx';
 import { runCountUp } from './ui/countUp.js';
 import ResumeView from './ui/ResumeView.jsx';
-import PressView from './ui/PressView.jsx';
+import PinboardPage from './ui/PinboardPage.jsx';
 import Still from './ui/Stills.jsx';
 import LookSwitcher from './ui/LookSwitcher.jsx';
 import ScrollCue from './ui/ScrollCue.jsx';
@@ -78,6 +78,28 @@ function panelFade(t, i, n) {
   return { fin, fout };
 }
 
+// The pages that open from John's pinboard. Each slide names the pinboard item the camera flies to
+// (Desk.jsx → PIN_TARGETS). The press clippings open Publications and Press; the Czech map and the
+// DAMS card open Presentations (nothing on that page links out).
+const PIN_PAGES = {
+  press: {
+    title: 'Publications and Press',
+    label: 'Press write-ups',
+    items: press.map((p, i) => ({ key: p.href, target: `clip-${i}`, image: p.image, eyebrow: p.source, title: p.title, link: p.href, body: p.abstract })),
+  },
+  talks: {
+    title: 'Presentations',
+    label: 'Talks',
+    items: presentations.map((t) => ({ key: t.title, target: t.target, image: t.image, eyebrow: t.date, title: t.title, meta: t.location, body: t.summary, note: t.credit })),
+  },
+};
+const PIN_HOTSPOTS = [
+  ...press.map((p, i) => ({ target: `clip-${i}`, page: 'press', index: i, label: `Press clipping: ${p.title}. Open Publications and Press`, tip: `Read · ${p.source.split(',')[0]}` })),
+  ...presentations.flatMap((t, i) =>
+    t.clickable ? [{ target: t.target, page: 'talks', index: i, label: `${t.title}, ${t.date}. Open Presentations`, tip: `Talk · ${t.title.split(' ')[0]}` }] : []
+  ),
+];
+
 export default function App() {
   const reduced = useMedia('(prefers-reduced-motion: reduce)');
   const mobile = useMedia('(max-width: 767px)');
@@ -85,10 +107,10 @@ export default function App() {
   const immersive = webgl && !reduced;
 
   const [resumeOpen, setResumeOpen] = useState(false);
-  // Publications and Press page: null when closed, else the press[] index it opened on
-  const [pressOpen, setPressOpen] = useState(null);
-  const pageOpen = resumeOpen || pressOpen !== null;
-  const pressEls = useRef([]);
+  // A pinboard page (PIN_PAGES): null when closed, else { page, start } (the slide it opened on)
+  const [pinPage, setPinPage] = useState(null);
+  const pageOpen = resumeOpen || pinPage !== null;
+  const pinEls = useRef({});
   const [diving, setDiving] = useState(false);
   const diveRaf = useRef(0);
   const diveTimer = useRef(0);
@@ -208,7 +230,8 @@ export default function App() {
   // Open the résumé view from a #resume link.
   useEffect(() => {
     if (window.location.hash === '#resume') setResumeOpen(true);
-    else if (window.location.hash === '#press') setPressOpen(0);
+    else if (window.location.hash === '#press') setPinPage({ page: 'press', start: 0 });
+    else if (window.location.hash === '#talks') setPinPage({ page: 'talks', start: 0 });
   }, []);
 
   // Scroll → continuous beat position. Native scrolling only: we read positions, never steer.
@@ -293,11 +316,11 @@ export default function App() {
   }, []);
   const openResume = useCallback(() => {
     clearTimeout(diveTimer.current);
-    // from the press page: drop it and go straight to the résumé
-    if (scrollState.press > 0 || pressOpen !== null) {
+    // from a pinboard page: drop it and go straight to the résumé
+    if (scrollState.press > 0 || pinPage !== null) {
       cancelAnimationFrame(diveRaf.current);
       scrollState.press = 0;
-      setPressOpen(null);
+      setPinPage(null);
       setDiving(false);
       return setResumeOpen(true);
     }
@@ -308,7 +331,7 @@ export default function App() {
     } else {
       setResumeOpen(true);
     }
-  }, [immersive, animateDive, pressOpen]);
+  }, [immersive, animateDive, pinPage]);
   const closeResume = useCallback(
     (instant) => {
       clearTimeout(diveTimer.current);
@@ -324,27 +347,27 @@ export default function App() {
     [animateDive]
   );
 
-  // A press clipping on the pinboard: the camera comes square onto it and the Publications and Press
-  // page fades in as it lands, opened on that article. Elsewhere (reduced motion, no WebGL, #press)
-  // the page simply opens.
-  const openPress = useCallback(
-    (i) => {
+  // An item on the pinboard (a press clipping, the Czech map, the DAMS card): the camera comes
+  // square onto it and its page fades in as it lands, opened on that slide. Elsewhere (reduced
+  // motion, no WebGL, #press, #talks, the footer) the page simply opens.
+  const openPin = useCallback(
+    (page, i) => {
       clearTimeout(diveTimer.current);
-      scrollState.pressItem = i;
+      scrollState.pinTarget = PIN_PAGES[page].items[i].target;
       if (immersive && scrollState.tScroll > 7.5 && scrollState.dive === 0) {
         setDiving(true);
         animateDive(1, 1500, null, 'press');
-        diveTimer.current = setTimeout(() => setPressOpen(i), 1050);
+        diveTimer.current = setTimeout(() => setPinPage({ page, start: i }), 1050);
       } else {
-        setPressOpen(i);
+        setPinPage({ page, start: i });
       }
     },
     [immersive, animateDive]
   );
-  const closePress = useCallback(
+  const closePin = useCallback(
     (instant) => {
       clearTimeout(diveTimer.current);
-      setPressOpen(null);
+      setPinPage(null);
       if (scrollState.press <= 0) return setDiving(false);
       if (instant === true) {
         cancelAnimationFrame(diveRaf.current);
@@ -355,15 +378,15 @@ export default function App() {
     },
     [animateDive]
   );
-  // the carousel turned: the camera glides along the board to that clipping
-  const onPressIndex = useCallback((i) => {
-    scrollState.pressItem = i;
+  // the carousel turned: the camera glides along the board to that slide's item
+  const onPinTarget = useCallback((target) => {
+    scrollState.pinTarget = target;
   }, []);
 
   const jumpToBeat = useCallback(
     (beatId) => {
       closeResume(true);
-      closePress(true);
+      closePin(true);
       const i = beats.findIndex((b) => b.id === beatId);
       const el = sectionEls.current[i];
       if (!el) return;
@@ -378,7 +401,7 @@ export default function App() {
         h.focus({ preventScroll: true });
       }
     },
-    [immersive, reduced, closeResume, closePress]
+    [immersive, reduced, closeResume, closePin]
   );
   const jumpTo = useCallback((stepId) => jumpToBeat(beats.find((b) => b.step === stepId).id), [jumpToBeat]);
   const markReady = useCallback(() => setReady(true), []);
@@ -397,7 +420,7 @@ export default function App() {
 
 
   return (
-    <div className={`app ${immersive ? 'is-immersive' : 'is-static'} ${mobile ? 'is-mobile' : ''}${diving ? ' is-diving' : ''}${resumeOpen ? ' has-resume' : ''}${pressOpen !== null ? ' has-press' : ''}`} data-look={lookId} data-ui={look.ui || 'dark'}>
+    <div className={`app ${immersive ? 'is-immersive' : 'is-static'} ${mobile ? 'is-mobile' : ''}${diving ? ' is-diving' : ''}${resumeOpen ? ' has-resume' : ''}${pinPage !== null ? ' has-press' : ''}`} data-look={lookId} data-ui={look.ui || 'dark'}>
       <LookSwitcher />
       <a className="skip-link" href="#beat-lab">
         Skip to content
@@ -428,7 +451,7 @@ export default function App() {
       {immersive && (
         <div className="stage" aria-hidden="true">
           <Suspense fallback={null}>
-            <StageReady lite={mobile} labelEls={labelEls} tagEls={tagEls} pressEls={pressEls} onReady={markReady} onProgress={onWarmProgress} />
+            <StageReady lite={mobile} labelEls={labelEls} tagEls={tagEls} pressEls={pinEls} onReady={markReady} onProgress={onWarmProgress} />
           </Suspense>
           {/* first paint: the lab drawn as a still, framed like the opening shot, until the scene draws */}
           <div className={`loading-still${ready || loadStep === 'warming' ? ' is-done' : ''}`}>
@@ -484,19 +507,13 @@ export default function App() {
         ))}
       </main>
 
-      {/* the press clippings on John's pinboard, clickable; the stage lays each button over its clipping */}
+      {/* the clickable items on John's pinboard (press clippings, Czech map, DAMS card); the stage lays
+          each button over its item */}
       {immersive && (
         <div className="press-hotspots" inert={pageOpen || diving}>
-          {press.map((p, i) => (
-            <button
-              key={p.href}
-              ref={(el) => (pressEls.current[i] = el)}
-              type="button"
-              className="press-hotspot"
-              onClick={() => openPress(i)}
-              aria-label={`Press clipping: ${p.title}. Open Publications and Press`}
-            >
-              <span className="press-hotspot__tip label">Read · {p.source.split(',')[0]}</span>
+          {PIN_HOTSPOTS.map((h) => (
+            <button key={h.target} ref={(el) => (pinEls.current[h.target] = el)} type="button" className="press-hotspot" onClick={() => openPin(h.page, h.index)} aria-label={h.label}>
+              <span className="press-hotspot__tip label">{h.tip}</span>
             </button>
           ))}
         </div>
@@ -504,12 +521,14 @@ export default function App() {
 
       <footer className="footer" inert={pageOpen}>
         <p className="label">
-          © 2026 {person.name} · built with React and three.js · <a href="#resume" onClick={(e) => (e.preventDefault(), openResume())}>Résumé view</a> · <a href="#press" onClick={(e) => (e.preventDefault(), openPress(0))}>Publications and press</a>
+          © 2026 {person.name} · built with React and three.js · <a href="#resume" onClick={(e) => (e.preventDefault(), openResume())}>Résumé view</a> · <a href="#press" onClick={(e) => (e.preventDefault(), openPin('press', 0))}>Publications and press</a> · <a href="#talks" onClick={(e) => (e.preventDefault(), openPin('talks', 0))}>Presentations</a>
         </p>
       </footer>
 
       <ResumeView open={resumeOpen} onClose={closeResume} />
-      <PressView start={pressOpen} onClose={closePress} onIndex={onPressIndex} reduced={reduced} />
+      {Object.entries(PIN_PAGES).map(([id, pg]) => (
+        <PinboardPage key={id} id={id} title={pg.title} label={pg.label} items={pg.items} start={pinPage?.page === id ? pinPage.start : null} onClose={closePin} onTarget={onPinTarget} reduced={reduced} />
+      ))}
     </div>
   );
 }

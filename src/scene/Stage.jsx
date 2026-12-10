@@ -7,7 +7,7 @@ import { scrollState, smooth } from './store.js';
 import { useLevel, levelOpacity } from './useLevel.js';
 import { C } from './palette.js';
 import LabModel from './lab/LabModel.jsx';
-import { RESUME_SHEET, CLIPPINGS } from './lab/Desk.jsx';
+import { RESUME_SHEET, PIN_TARGETS } from './lab/Desk.jsx';
 import { tagAnchors, practicals } from './lab/layout.js';
 import BenchLevel, { BenchLights, benchAt } from './levels/BenchLevel.jsx';
 import VialLevel, { VialRig } from './levels/VialLevel.jsx';
@@ -169,11 +169,11 @@ function CameraRig() {
       pitch += (THREE.MathUtils.degToRad(89) - pitch) * dv;
       dist += (dEnd - dist) * dv;
     }
-    // Press page: the App eases scrollState.press 0 → 1 and the camera comes square onto the
-    // clicked clipping, which fills most of the frame behind the page; turning the carousel
-    // (scrollState.pressItem) glides it along the board to the next one.
+    // Pinboard pages (press, presentations): the App eases scrollState.press 0 → 1 and the camera
+    // comes square onto the clicked item, which fills most of the frame behind the page; turning
+    // the carousel (scrollState.pinTarget) glides it along the board to the next one.
     if (pv > 0) {
-      const c = CLIPPINGS[scrollState.pressItem] || CLIPPINGS[0];
+      const c = PIN_TARGETS[scrollState.pinTarget] || PIN_TARGETS['clip-0'];
       aim.goal.set(c.pos[0], c.pos[1], c.pos[2]);
       const g = aim.live ? 1 - Math.exp(-Math.min(dt, 0.1) * 4.5) : 1;
       aim.v.lerp(aim.goal, g);
@@ -695,16 +695,17 @@ function Lights() {
   );
 }
 
-// Click targets for the press clippings on John's pinboard (contact beat). The App renders one
-// button per clipping; each frame this projects the clipping's corners and lays its button over
-// them, so the paper itself is what you click (and tab to). Shown only at rest on the contact beat,
+// Click targets for items on John's pinboard (contact beat): the press clippings, the Czech map and
+// the DAMS card. The App renders one button per item (els, keyed by PIN_TARGETS key); each frame
+// this projects the item's corners and lays its button over them, so the paper itself is what you
+// click (and tab to). Shown only at rest on the contact beat,
 // with nothing else in motion, and never under the contact panel or the top bar.
 const HOT_MIN = 44; // px, smallest tap target
 function PressHotspots({ els }) {
   const { camera, size } = useThree();
   const v = useMemo(() => new THREE.Vector3(), []);
   const box = useRef({ panel: null, ceil: 0, rail: null });
-  const shown = useRef([]);
+  const shown = useRef({});
   useEffect(() => {
     const measure = () => {
       const wraps = document.querySelectorAll('.beat__panel');
@@ -731,9 +732,9 @@ function PressHotspots({ els }) {
     const { d } = cameraAt(t);
     const s = Math.pow(10, 1 - d);
     const lab = pullbackAt(t).lab;
-    CLIPPINGS.forEach((c, i) => {
-      const el = els.current?.[i];
-      if (!el) return;
+    for (const [key, el] of Object.entries(els.current || {})) {
+      const c = PIN_TARGETS[key];
+      if (!el || !c) continue;
       let on = atRest;
       if (on) {
         let l = Infinity, r = -Infinity, tp = Infinity, b = -Infinity;
@@ -765,11 +766,11 @@ function PressHotspots({ els }) {
         on = Number.isFinite(cx) && hb.t > ceil + 2 && !hit(hb, panel, 2) && !hit(hb, rail, 4) && hb.l > 0 && hb.r < size.width;
         if (on) el.style.transform = `translate(${(cx - w / 2).toFixed(1)}px, ${(cy - h / 2).toFixed(1)}px)`, el.style.width = `${w.toFixed(1)}px`, el.style.height = `${h.toFixed(1)}px`;
       }
-      if (shown.current[i] !== on) {
-        shown.current[i] = on;
+      if (shown.current[key] !== on) {
+        shown.current[key] = on;
         el.dataset.on = on ? '1' : '0';
       }
-    });
+    }
   });
   return null;
 }

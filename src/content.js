@@ -97,6 +97,45 @@ export const scrollCue = {
  * denser glass and a stronger shade behind it (app.css → --glass, .stage::after).
  */
 /*
+ * Talks I've given, for the Presentations page (opened from the Czech map and the DAMS card on the
+ * pinboard). From resume.talks and the door beat; nothing here links out. `target` is the pinboard
+ * item the camera flies to for that talk (Desk.jsx → PIN_TARGETS); `clickable` puts a click target
+ * on it. Locations not in the résumé are marked TODO confirm.
+ */
+export const presentations = [
+  {
+    title: 'Stanford Datathon for Social Good',
+    date: 'May 29, 2026',
+    location: 'Stanford, CA', // TODO confirm venue
+    summary:
+      'I designed the datathon’s challenges on Hope’s Corner data and gave the 20-minute dataset talk: nonprofit data, models and forecasting for community needs.',
+    credit: 'Karan Gathani architected the Hope’s Corner data system.',
+    image: { src: 'desk/datathon-card.jpg', w: 720, h: 420, alt: 'Stanford DAMS, Data and Mapping for Society, logo' },
+    target: 'datathon',
+    clickable: true,
+  },
+  {
+    title: 'Fulbright Czech National Winter Conference',
+    date: 'January 15, 2023',
+    location: 'Czech Republic', // TODO confirm city
+    summary:
+      'A talk on pedagogy and engaging community needs, given during my Fulbright year as an English Teaching Assistant at a Czech nursing school.',
+    image: { src: 'desk/talk-map.jpg', w: 512, h: 400, alt: 'Hand-drawn map of the Czech Republic marking Praha and Brno' },
+    target: 'map',
+    clickable: true,
+  },
+  {
+    title: 'Chemistry Major Honors presentation',
+    date: 'May 10, 2022',
+    location: 'Westmont College, Santa Barbara, CA',
+    summary:
+      'My Major Honors research in chemistry: a DFT investigation of the reaction pathways of the oxenium cation, computed on HPC clusters with Prof. Brandon Haines.',
+    image: { src: 'desk/talk-dft.jpg', w: 640, h: 260, alt: 'Printout of a computed spectrum labelled DFT, orbital energies' },
+    target: 'dft',
+  },
+];
+
+/*
  * A line in `lines` or `more` is a string, or { text, confirm: true } for wording John hasn't cleared
  * yet (renders the "pending" marker). The order is the physical zoom; each beat makes one claim with
  * one measured result.
