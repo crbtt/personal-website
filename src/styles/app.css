@@ -216,9 +216,17 @@ a:hover { color: #d6ff8a; }
 
 /* ---------- tablet & mobile: compact horizontal scale bar ---------- */
 @media (max-width: 1023px) {
-  .scalebar { border: 0; top: var(--topbar-h); right: 0; left: 0; transform: none; display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: rgba(6, 11, 10, 0.86); border-bottom: 1px solid var(--line); overflow-x: auto; justify-items: unset; }
+  .scalebar { border: 0; top: var(--topbar-h); right: 0; left: 0; transform: none; display: flex; align-items: center; gap: 10px; padding: 6px 0; background: rgba(6, 11, 10, 0.86); border-bottom: 1px solid var(--line); justify-items: unset; }
   .scalebar__readout { display: none; }
-  .scalebar__steps { display: flex; gap: 2px; border: 0; padding: 0; }
+  /* The strip scrolls; an edge fades only where steps are hidden past it (data-more, ScaleBar.jsx). */
+  .scalebar__steps {
+    --fade-start: #000; --fade-end: #000;
+    flex: 1; min-width: 0; display: flex; gap: 2px; border: 0; padding: 0 12px; overflow-x: auto; scrollbar-width: none;
+    mask-image: linear-gradient(to right, var(--fade-start), #000 24px, #000 calc(100% - 24px), var(--fade-end));
+  }
+  .scalebar__steps::-webkit-scrollbar { display: none; }
+  .scalebar__steps[data-more~='start'] { --fade-start: transparent; }
+  .scalebar__steps[data-more~='end'] { --fade-end: transparent; }
   .scalebar__step { display: block; min-height: 32px; padding: 6px 7px; border-bottom: 2px solid transparent; }
   .scalebar__step.is-active { border-bottom-color: var(--signal); }
   .scalebar__step.is-warm.is-active { border-bottom-color: var(--amber); }
