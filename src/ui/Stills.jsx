@@ -133,7 +133,7 @@ const stills = {
   // John's desk (the contact beat): pinboard with clippings, a printout, a map and a card; three
   // framed diplomas; the monitor; books, award, medal, molecule, a framed photo and the résumé.
   contact: (
-    <Frame label="John's desk at night: a pinboard of press clippings, three framed diplomas, a monitor, books, an award, a medal, a molecule model and a framed photo">
+    <Frame label="John's desk at night: a pinboard of press clippings, three framed diplomas, a monitor, books, an award, a medal, a molecule model, a magazine and a framed photo">
       <rect x="150" y="16" width="330" height="40" fill={S.panel} />
       <rect x="150" y="56" width="330" height="3" fill="#fff1d6" opacity="0.8" />
       {/* pinboard */}
@@ -175,7 +175,9 @@ const stills = {
       <circle cx="434" cy="198" r="3" fill="#2c52d0" />
       <circle cx="459" cy="211" r="3" fill="#d0281f" />
       <line x1="446" y1="212" x2="446" y2="232" stroke="#b9bec0" />
-      {/* photo and résumé */}
+      {/* the Westmont Magazine, photo and résumé */}
+      <polygon points="342,240 374,236 380,262 348,266" fill="#6e1a2a" />
+      <rect x="352" y="244" width="12" height="3" fill="#ece6d6" opacity="0.8" transform="rotate(-7 358 245)" />
       <rect x="392" y="244" width="30" height="38" fill="#ece3d0" stroke="#4a3221" strokeWidth="3" />
       <rect x="399" y="251" width="16" height="20" fill="#5b6a52" />
       <polygon points="186,252 230,248 236,296 190,300" fill="#f3f0e8" opacity="0.85" />

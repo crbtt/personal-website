@@ -7,7 +7,7 @@ import { contactTex } from '../levels/benchTextures.js';
 import {
   photoTexture, diplomaTexture, resumeTexture, awardTexture, coverTexture, clippingTexture, dftTexture,
   czechMapTexture, datathonTexture, corkTexture, woodTexture, ribbonTexture, scrollTextTexture,
-  glassSheenTexture, poolTexture, DIPLOMA_ASPECT, CLIP_ASPECT, DFT_ASPECT, MAP_ASPECT, DATATHON_ASPECT,
+  glassSheenTexture, poolTexture, magazineTexture, MAGAZINE_ASPECT, DIPLOMA_ASPECT, CLIP_ASPECT, DFT_ASPECT, MAP_ASPECT, DATATHON_ASPECT,
 } from './deskTextures.js';
 
 // John's desk: the QC workstation at the right end of the back bench, where the run ends (the
@@ -16,7 +16,8 @@ import {
 //   of the Czech Republic, the Stanford Datathon card) and his three Westmont diplomas in a column;
 // - along the back of the desk, right of the monitor: Čeština on Español, the glass Fulbright
 //   award, his Eagle Scout medal on a stand, a ball-and-stick molecule;
-// - in front: his framed photo, turned to the camera, and the printed résumé ("View résumé" dives
+// - in front: his framed photo, turned to the camera, the Westmont Magazine he was on the cover of
+//   (Fall 2021), and the printed résumé ("View résumé" dives
 //   onto it).
 // Lit by the under-cabinet strip above it (layout.js → practicals.cabinetR, a shadow-casting spot).
 // Prints take light (standard materials) with a little emission so they stay readable at night.
@@ -78,6 +79,8 @@ function useDeskMats() {
       dft: print(dftTexture()),
       map: print(czechMapTexture()),
       datathon: print(datathonTexture()),
+      // glossy magazine stock
+      magazine: Object.assign(print(magazineTexture(), 0.9, 0.16), { roughness: 0.34 }),
       matBoard: std('#ece3d0', { roughness: 0.85, emissive: '#ece3d0', emissiveIntensity: 0.08 }),
       resume: new THREE.MeshBasicMaterial({ map: resumeTexture(), color: new THREE.Color(0.78, 0.78, 0.78) }),
       glass: new THREE.MeshStandardMaterial({ color: '#e4f6f7', roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.1, depthWrite: false, envMapIntensity: 1.6 }),
@@ -491,6 +494,19 @@ function PhotoFrame({ m }) {
   );
 }
 
+// Westmont Magazine, Fall 2021 (John on the cover), lying on the desk in front of the books.
+const MAGAZINE = { x: 2.665, z: -2.79, w: 0.2, rot: 0.14 };
+function Magazine({ m }) {
+  const { w, rot } = MAGAZINE;
+  const h = w / MAGAZINE_ASPECT, T = 0.004;
+  return (
+    <group position={[MAGAZINE.x, TOP, MAGAZINE.z]} rotation={[0, faceCamera(MAGAZINE.x, MAGAZINE.z) + rot, 0]}>
+      <Box s={[w - 0.002, T, h - 0.002]} p={[0, T / 2, 0]} m={m.pages} />
+      <mesh position={[0, T + 0.0003, 0]} rotation={[-Math.PI / 2, 0, 0]} material={m.magazine}><planeGeometry args={[w, h]} /></mesh>
+    </group>
+  );
+}
+
 // The monitor's green spill on the bench and keyboard (additive decals: no extra light).
 function MonitorSpill({ m }) {
   return (
@@ -507,6 +523,7 @@ const DESK_SHADOWS = [
   [MEDAL.x, TOP + 0.0016, MEDAL.z, 0.12, 0.075],
   [MOL.x, TOP + 0.0016, MOL.z, 0.125, 0.075],
   [PHOTO.x, TOP + 0.0016, PHOTO.z - 0.03, 0.22, 0.13, faceCamera(PHOTO.x, PHOTO.z)],
+  [MAGAZINE.x, TOP + 0.0016, MAGAZINE.z, 0.25, 0.3, faceCamera(MAGAZINE.x, MAGAZINE.z) + MAGAZINE.rot],
 ];
 
 export default function Desk() {
@@ -520,6 +537,7 @@ export default function Desk() {
       <EagleMedal m={m} />
       <Molecule m={m} />
       <PhotoFrame m={m} />
+      <Magazine m={m} />
       <ResumeSheet m={m} />
       <MonitorSpill m={m} />
       <Shadows items={DESK_SHADOWS} opacity={0.62} />

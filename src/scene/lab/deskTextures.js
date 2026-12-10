@@ -584,6 +584,23 @@ export function datathonTexture() {
   return t;
 }
 
+// Westmont Magazine, Fall 2021: the cover John is on (public/desk/westmont-magazine-fall-2021.webp,
+// supplied by John). Until it loads, a plain maroon cover.
+export const MAGAZINE_ASPECT = 800 / 940;
+export function magazineTexture() {
+  const W = 800, H = 940;
+  const c = canvas(W, H);
+  const g = c.getContext('2d');
+  g.fillStyle = '#6e1a2a';
+  g.fillRect(0, 0, W, H);
+  const t = tex(c, { aniso: 8 });
+  optionalImage('westmont-magazine-fall-2021.webp', (img) => {
+    g.drawImage(img, 0, 0, W, H);
+    t.needsUpdate = true;
+  });
+  return t;
+}
+
 // ---- Surfaces ----------------------------------------------------------------------------------
 
 // Cork: warm brown with dark and light granules. Tiles.
