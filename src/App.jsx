@@ -101,6 +101,87 @@ export default function App() {
     else l.start();
   }, [resumeOpen]);
 
+  // Soft snap: if scrolling stops mid-transition, ease on to the nearest beat at rest so the camera
+  // never freezes half-way. Waits for 160 ms of quiet with no finger or mouse button down, leans the
+  // way the visitor was going, and gives way to any new wheel, key or touch input.
+  const snapBlocked = useRef(false);
+  snapBlocked.current = resumeOpen || diving;
+  useEffect(() => {
+    const lenis = lenisRef.current;
+    if (!lenis) return;
+    let timer = 0;
+    let dir = 1;
+    // a deadline, not a flag: another scrollTo (a topbar jump) can replace the snap without completing it
+    let snapUntil = 0;
+    const snapping = () => performance.now() < snapUntil;
+    let mouseDown = false;
+
+    const restRange = (i) => {
+      const secs = sectionEls.current;
+      const vh = window.innerHeight;
+      const y = window.scrollY;
+      const start = i === 0 ? 0 : y + secs[i].getBoundingClientRect().top - vh * SETTLE;
+      const end = i < secs.length - 1 ? y + secs[i + 1].getBoundingClientRect().top - vh * ENTER : lenis.limit;
+      return [start + 2, Math.max(start + 2, end - 2)];
+    };
+    const check = () => {
+      timer = 0;
+      if (snapBlocked.current || snapping() || mouseDown || lenis.isTouching || lenis.isStopped) return;
+      if (lenis.isScrolling === 'smooth' && Math.abs(lenis.velocity) >= 0.05) return;
+      const t = scrollState.t;
+      const i = Math.floor(t);
+      const frac = t - i;
+      if (frac < 0.12 || frac > 0.88) return;
+      let to = Math.round(t);
+      if (dir > 0 && frac > 0.35) to = i + 1;
+      else if (dir < 0 && frac < 0.65) to = i;
+      const [a, b] = restRange(clamp(to, 0, beats.length - 1));
+      snapUntil = performance.now() + 1000;
+      lenis.scrollTo(clamp(window.scrollY, a, b), {
+        duration: 0.9,
+        easing: (x) => 1 - Math.pow(1 - x, 3),
+        onComplete: () => (snapUntil = 0),
+      });
+    };
+    const onScroll = () => {
+      if (lenis.direction) dir = lenis.direction;
+      clearTimeout(timer);
+      timer = setTimeout(check, 160);
+    };
+    // new input wins: drop the snap where it is (before Lenis sees the wheel, so it doesn't add to the
+    // snap's target)
+    const cancel = () => {
+      if (!snapping()) return;
+      snapUntil = 0;
+      lenis.reset();
+    };
+    const onDown = (e) => {
+      if (e.pointerType === 'mouse') mouseDown = true;
+      cancel();
+    };
+    const onUp = () => {
+      mouseDown = false;
+      onScroll();
+    };
+    const offScroll = lenis.on('scroll', onScroll);
+    window.addEventListener('wheel', cancel, { capture: true, passive: true });
+    window.addEventListener('touchstart', cancel, { capture: true, passive: true });
+    window.addEventListener('keydown', cancel, { capture: true });
+    window.addEventListener('pointerdown', onDown, { capture: true });
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('touchend', onScroll, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      offScroll();
+      window.removeEventListener('wheel', cancel, { capture: true });
+      window.removeEventListener('touchstart', cancel, { capture: true });
+      window.removeEventListener('keydown', cancel, { capture: true });
+      window.removeEventListener('pointerdown', onDown, { capture: true });
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('touchend', onScroll);
+    };
+  }, [immersive, reduced]);
+
   useEffect(() => {
     scrollState.layout = mobile ? 'mobile' : 'desktop';
   }, [mobile]);
