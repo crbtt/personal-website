@@ -10,6 +10,7 @@ import { boxGeo } from '../geo.js';
 import { look } from '../looks.js';
 import LabDetails from './LabDetails.jsx';
 import Desk from './Desk.jsx';
+import DoorLight from './DoorLight.jsx';
 import { contactTex } from '../levels/benchTextures.js';
 
 // The lab in the "7b" look: dark floor and walls, light-grey instruments with crisp edges,
@@ -222,11 +223,6 @@ function Door({ mats, amber, lights }) {
   const [x, , z] = stations.door.pos;
   const ref = useRef();
   const light = useRef();
-  const glowMat = useMemo(() => {
-    const m = new THREE.MeshBasicMaterial({ color: C.amber, transparent: true, opacity: 0.2 });
-    m.userData.dynamic = true;
-    return m;
-  }, []);
   // Warm light spilling through the doorway onto the floor: a fan that widens into the room and
   // fades out, drawn additively so the floor texture shows through.
   const spillMat = useMemo(() => {
@@ -254,13 +250,13 @@ function Door({ mats, amber, lights }) {
   useFrame(() => {
     const a = amber();
     const lvl = levelOpacityOf(ref.current);
-    glowMat.opacity = (0.12 + 0.88 * a) * lvl;
-    spillMat.opacity = 0.42 * a * lvl;
+    spillMat.opacity = 0.55 * a * lvl;
     if (light.current) light.current.intensity = (0.3 + 8 * a) * lvl * (look.ui === 'light' ? 0.3 : 1);
   });
   return (
     <group ref={ref} position={[x, FLOOR_Y, z]}>
-      <mesh position={[0, 1.1, -0.4]} material={glowMat}><planeGeometry args={[1.6, 2.6]} /></mesh>
+      {/* the outside through the doorway, its light shaft and dust (DoorLight.jsx) */}
+      <DoorLight amber={amber} />
       <mesh position={[0, 0.004, 1.0]} rotation={[-Math.PI / 2, 0, 0]} material={spillMat}><planeGeometry args={[2.2, 2.0]} /></mesh>
       <EBox size={[0.06, 2.24, 0.18]} pos={[-0.58, 1.12, 0]} mat={mats.shellMid} mats={mats} />
       <EBox size={[0.06, 2.24, 0.18]} pos={[0.58, 1.12, 0]} mat={mats.shellMid} mats={mats} />
