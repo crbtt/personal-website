@@ -141,10 +141,11 @@ function Shadows({ items, wall = false, opacity = 0.6 }) {
 const BOARD = { x: 2.05, y: 0.735, w: 1.1, h: 0.65, rail: 0.034, depth: 0.028 };
 const CORK_Z = WALL + 0.014;
 // Items on the cork (board-local centre x, y; width; tilt; pins at item-local x, y; pin colour).
+// Clippings are pinned in a top corner of the paper margin, so the pin stays off the photo.
 const ITEMS = [
-  { mat: 'clips', i: 0, x: -0.385, y: 0.12, w: 0.2, a: CLIP_ASPECT, rot: 0.035, pins: [[0, 0.108]], pin: 0 },
-  { mat: 'clips', i: 1, x: -0.16, y: 0.128, w: 0.2, a: CLIP_ASPECT, rot: -0.028, pins: [[0, 0.108]], pin: 0 },
-  { mat: 'clips', i: 2, x: 0.068, y: 0.115, w: 0.2, a: CLIP_ASPECT, rot: 0.018, pins: [[0, 0.108]], pin: 0 },
+  { mat: 'clips', i: 0, x: -0.385, y: 0.12, w: 0.2, a: CLIP_ASPECT, rot: 0.035, pins: [[-0.086, 0.111]], pin: 0 },
+  { mat: 'clips', i: 1, x: -0.16, y: 0.128, w: 0.2, a: CLIP_ASPECT, rot: -0.028, pins: [[0.086, 0.111]], pin: 0 },
+  { mat: 'clips', i: 2, x: 0.068, y: 0.115, w: 0.2, a: CLIP_ASPECT, rot: 0.018, pins: [[-0.086, 0.111]], pin: 0 },
   { mat: 'map', x: 0.305, y: 0.168, w: 0.205, a: MAP_ASPECT, rot: -0.035, pins: [[0.07, 0.062]], pin: 0 },
   { mat: 'datathon', x: 0.31, y: -0.095, w: 0.19, a: DATATHON_ASPECT, rot: 0.025, pins: [[0.075, 0.088]], pin: 2 },
   { mat: 'dft', x: -0.3, y: -0.178, w: 0.33, a: DFT_ASPECT, rot: 0.022, pins: [[0.14, 0.046], [0.035, 0.05]], pin: 1 },
