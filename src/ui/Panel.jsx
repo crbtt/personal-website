@@ -100,9 +100,70 @@ function Portrait() {
   );
 }
 
-export default function Panel({ beat, onOpenResume, headingLevel = 2 }) {
+// The panel's optional parts. `compact` (the 3D run on phones) docks the panel as a short sheet:
+// kicker, headline and readout, with the rest behind a "Details" toggle, so the scene keeps most of
+// the screen. Beats without a readout (the opening) keep their stats in view instead. The static page
+// and the no-JS prerender always show everything.
+function parts(beat) {
+  const lines = beat.lines.map((l, i) => (
+    <p key={i} className="panel__line">
+      {l}
+    </p>
+  ));
+  const detail =
+    lines.length > 0 || beat.showRole ? (
+      <>
+        {lines}
+        {beat.showRole && (
+          <p className="panel__role label">
+            {person.currentRole.title} · {person.currentRole.org} · {person.location}
+            {person.currentRole.confirm && <Pending />}
+          </p>
+        )}
+      </>
+    ) : null;
+  const stats = beat.stats ? (
+    <ul className="stats">
+      {beat.stats.map((s) => (
+        <li key={s.label}>
+          <span className="stats__v">{s.value}</span>
+          <span className="label">{s.label}</span>
+        </li>
+      ))}
+    </ul>
+  ) : null;
+  const rest =
+    beat.link || beat.credit || beat.more ? (
+      <>
+        {beat.link && (
+          <p className="panel__link">
+            <a href={beat.link.href} target="_blank" rel="noreferrer">
+              {beat.link.label}
+            </a>
+          </p>
+        )}
+        {beat.credit && <p className="panel__credit">{beat.credit}</p>}
+        {beat.more && (
+          <details className="more">
+            <summary>More</summary>
+            <ul>
+              {beat.more.map((m, i) => (
+                <li key={i}>{m}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </>
+    ) : null;
+  return { detail, stats, rest };
+}
+
+export default function Panel({ beat, onOpenResume, headingLevel = 2, compact = false }) {
   const H = `h${headingLevel}`;
-  const cls = `panel${beat.warm ? ' panel--warm' : ''}${beat.transition ? ' panel--transition' : ''}${beat.bare ? ' panel--bare' : ''}${beat.contact ? ' panel--contact' : ''}`;
+  const cls = `panel${beat.warm ? ' panel--warm' : ''}${beat.transition ? ' panel--transition' : ''}${beat.bare ? ' panel--bare' : ''}${beat.contact ? ' panel--contact' : ''}${compact ? ' panel--compact' : ''}`;
+  const { detail, stats, rest } = parts(beat);
+  const statsInView = !compact || !beat.readout;
+  const hidden = compact && (detail || (!statsInView && stats) || rest);
   const body = (
     <>
       <p className="kicker">
@@ -112,51 +173,25 @@ export default function Panel({ beat, onOpenResume, headingLevel = 2 }) {
       <H id={`beat-${beat.id}-h`} className="panel__headline">
         {beat.headline}
       </H>
-      {beat.lines.map((l, i) => (
-        <p key={i} className="panel__line">
-          {l}
-        </p>
-      ))}
-      {beat.showRole && (
-        <p className="panel__role label">
-          {person.currentRole.title} · {person.currentRole.org} · {person.location}
-          {person.currentRole.confirm && <Pending />}
-        </p>
-      )}
+      {!compact && detail}
       <Readout r={beat.readout} />
-      {beat.stats && (
-        <ul className="stats">
-          {beat.stats.map((s) => (
-            <li key={s.label}>
-              <span className="stats__v">{s.value}</span>
-              <span className="label">{s.label}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {beat.link && (
-        <p className="panel__link">
-          <a href={beat.link.href} target="_blank" rel="noreferrer">
-            {beat.link.label}
-          </a>
-        </p>
-      )}
-      {beat.credit && <p className="panel__credit">{beat.credit}</p>}
-      {beat.more && (
-        <details className="more">
-          <summary>More</summary>
-          <ul>
-            {beat.more.map((m, i) => (
-              <li key={i}>{m}</li>
-            ))}
-          </ul>
+      {statsInView && stats}
+      {!compact && rest}
+      {hidden && (
+        <details className="panel__details">
+          <summary>Details</summary>
+          <div className="panel__details-body">
+            {detail}
+            {!statsInView && stats}
+            {rest}
+          </div>
         </details>
       )}
       {beat.contact && <ContactBlock onOpenResume={onOpenResume} />}
     </>
   );
   return (
-    <article className={cls} aria-labelledby={`beat-${beat.id}-h`}>
+    <article className={cls} aria-labelledby={`beat-${beat.id}-h`} data-lenis-prevent={compact ? '' : undefined}>
       {beat.contact ? (
         <>
           <Portrait />

@@ -387,7 +387,7 @@ export default function App() {
               </div>
             )}
             <div className="beat__panel" ref={(el) => (panelEls.current[i] = el)}>
-              <Panel beat={b} onOpenResume={openResume} />
+              <Panel beat={b} onOpenResume={openResume} compact={immersive && mobile} />
             </div>
           </section>
         ))}

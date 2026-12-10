@@ -140,8 +140,11 @@ a:hover { color: #d6ff8a; }
 .stats__v { font-family: var(--font-mono); font-size: 20px; font-weight: 500; color: var(--ink); }
 .stats .label { font-size: 10.5px; }
 
-.more summary { cursor: pointer; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); min-height: 32px; display: flex; align-items: center; }
-.more summary:hover { color: var(--signal); }
+.more summary, .panel__details summary { cursor: pointer; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); min-height: 32px; display: flex; align-items: center; }
+.more summary:hover, .panel__details summary:hover { color: var(--signal); }
+/* compact sheet (the 3D run on phones): lines, role and extras behind "Details" */
+.panel__details-body { display: grid; gap: 10px; padding-top: 4px; }
+.panel--warm .panel__details summary { color: #c4ab90; }
 .more ul { margin: 6px 0 0; padding-left: 1.1em; font-size: 14px; line-height: 1.5; color: #c4d2cd; display: grid; gap: 6px; }
 
 /* warm beats: outside the lab */
@@ -228,6 +231,23 @@ a:hover { color: #d6ff8a; }
   .panel__headline, .beat--lab .panel__headline { font-size: 24px; }
   .panel__line { font-size: 15px; }
   .readout__value { font-size: 30px; }
+  /* compact sheet: about a third of the screen collapsed; opened, it scrolls inside itself */
+  .panel--compact { max-height: calc(100svh - var(--topbar-h) - 72px); overflow-y: auto; overscroll-behavior: contain; gap: 8px; padding: 14px 16px 10px; }
+  .panel--compact .readout__value { font-size: 26px; }
+  .panel--compact .readout__well { padding: 8px 12px; }
+  .panel--compact .panel__details summary { min-height: 30px; }
+  /* stats size to their content, so ~165,000 fits at 390 px */
+  .stats { grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px 12px; }
+  .stats__v, .panel--bare .stats__v { font-size: clamp(18px, 5.4vw, 24px); }
+  /* contact sheet: the portrait becomes a round thumbnail beside the headline */
+  .panel--compact.panel--contact { display: grid; grid-template-columns: 1fr; position: relative; gap: 0; padding: 14px 16px 12px; }
+  .panel--compact .portrait { position: absolute; top: 14px; right: 16px; width: 58px; display: block; }
+  .panel--compact .portrait picture { min-height: 0; aspect-ratio: 1; border-radius: 50%; }
+  .panel--compact .portrait img { object-position: 50% 22%; }
+  .panel--compact .portrait figcaption { display: none; }
+  .panel--compact.panel--contact .panel__body { gap: 8px; }
+  .panel--compact.panel--contact :is(.kicker, .panel__headline) { padding-right: 70px; }
+  .panel--compact .contact { gap: 10px; }
   .loading { right: 50%; transform: translateX(50%); bottom: auto; top: 40%; }
 
   .is-static .beats { padding: calc(var(--topbar-h) + 56px) 12px 0; }
@@ -381,3 +401,6 @@ a:hover { color: #d6ff8a; }
   @keyframes cue-run { from { transform: translateY(-14px); } to { transform: translateY(26px); } }
 }
 @media (prefers-reduced-motion: reduce) { .scroll-cue__track span { animation: none; } }
+
+/* very narrow phones: stats wrap to two columns */
+@media (max-width: 359px) { .stats { grid-template-columns: repeat(2, auto); justify-content: start; } }

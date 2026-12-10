@@ -39,6 +39,10 @@ const pullGate = (t) => 1 - smooth((t - 5.0) / 0.04) * (1 - smooth((t - 5.85) / 
 const labOffset = (t) => pullbackAt(t).lab;
 const coreOffset = (t) => pullbackAt(t).core;
 
+// Phones: the panel docks as a compact sheet (about 30% of the screen) under the topbar and scale
+// strip, so the subject is raised to the middle of the window left between them (~40% down).
+const MOBILE_SHIFT = 0.1;
+
 const BG_BASE = new THREE.Color(look.bg?.base ?? '#05090a');
 const BG_TRIP = new THREE.Color(look.bg?.trip ?? '#0a0710');
 const BG_WARM = new THREE.Color(look.bg?.warm ?? '#0e0a05');
@@ -125,7 +129,7 @@ function CameraRig() {
     camera.near = THREE.MathUtils.clamp(dist * 0.012, 0.01, 1);
     const w = size.width, h = size.height;
     if (scrollState.layout === 'desktop') camera.setViewOffset(w, h, -w * 0.17 * still, 0, w, h);
-    else camera.setViewOffset(w, h, 0, h * 0.17 * still, w, h);
+    else camera.setViewOffset(w, h, 0, h * MOBILE_SHIFT * still, w, h);
     camera.updateProjectionMatrix();
     bg.copy(BG_BASE).lerp(BG_TRIP, trip).lerp(BG_WARM, amberAt(t) * 0.8);
     scene.fog.color.copy(bg);
