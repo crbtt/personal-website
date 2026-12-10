@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { beats, person, scaleSteps } from './content.js';
+import { beats, person, scaleSteps, press } from './content.js';
 import { scrollState, smooth, clamp } from './scene/store.js';
 import { cameraAt, depthToPower } from './scene/keyframes.js';
 import { tagAnchors, stations } from './scene/lab/layout.js';
@@ -7,6 +7,7 @@ import Panel from './ui/Panel.jsx';
 import ScaleBar from './ui/ScaleBar.jsx';
 import { runCountUp } from './ui/countUp.js';
 import ResumeView from './ui/ResumeView.jsx';
+import PressView from './ui/PressView.jsx';
 import Still from './ui/Stills.jsx';
 import LookSwitcher from './ui/LookSwitcher.jsx';
 import ScrollCue from './ui/ScrollCue.jsx';
@@ -84,6 +85,10 @@ export default function App() {
   const immersive = webgl && !reduced;
 
   const [resumeOpen, setResumeOpen] = useState(false);
+  // Publications and Press page: null when closed, else the press[] index it opened on
+  const [pressOpen, setPressOpen] = useState(null);
+  const pageOpen = resumeOpen || pressOpen !== null;
+  const pressEls = useRef([]);
   const [diving, setDiving] = useState(false);
   const diveRaf = useRef(0);
   const diveTimer = useRef(0);
@@ -111,15 +116,15 @@ export default function App() {
   useEffect(() => {
     const l = lenisRef.current;
     if (!l) return;
-    if (resumeOpen) l.stop();
+    if (pageOpen) l.stop();
     else l.start();
-  }, [resumeOpen]);
+  }, [pageOpen]);
 
   // Soft snap: if scrolling stops mid-transition, ease on to the nearest beat at rest so the camera
   // never freezes half-way. Waits for 160 ms of quiet with no finger or mouse button down, leans the
   // way the visitor was going, and gives way to any new wheel, key or touch input.
   const snapBlocked = useRef(false);
-  snapBlocked.current = resumeOpen || diving;
+  snapBlocked.current = pageOpen || diving;
   useEffect(() => {
     const lenis = lenisRef.current;
     if (!lenis) return;
@@ -203,6 +208,7 @@ export default function App() {
   // Open the résumé view from a #resume link.
   useEffect(() => {
     if (window.location.hash === '#resume') setResumeOpen(true);
+    else if (window.location.hash === '#press') setPressOpen(0);
   }, []);
 
   // Scroll → continuous beat position. Native scrolling only: we read positions, never steer.
@@ -272,14 +278,14 @@ export default function App() {
   // "View résumé" from the contact beat: the camera dives onto the printed résumé on John's desk
   // (Stage → CameraRig reads scrollState.dive), and the résumé page fades in as it lands.
   // Anywhere else, and with reduced motion or no WebGL, the page simply opens.
-  const animateDive = useCallback((to, ms, done) => {
+  const animateDive = useCallback((to, ms, done, key = 'dive') => {
     cancelAnimationFrame(diveRaf.current);
-    const from = scrollState.dive;
+    const from = scrollState[key];
     const t0 = performance.now();
     const step = (now) => {
       const k = Math.min(1, (now - t0) / ms);
       const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-      scrollState.dive = from + (to - from) * e;
+      scrollState[key] = from + (to - from) * e;
       if (k < 1) diveRaf.current = requestAnimationFrame(step);
       else done?.();
     };
@@ -287,6 +293,14 @@ export default function App() {
   }, []);
   const openResume = useCallback(() => {
     clearTimeout(diveTimer.current);
+    // from the press page: drop it and go straight to the résumé
+    if (scrollState.press > 0 || pressOpen !== null) {
+      cancelAnimationFrame(diveRaf.current);
+      scrollState.press = 0;
+      setPressOpen(null);
+      setDiving(false);
+      return setResumeOpen(true);
+    }
     if (immersive && scrollState.tScroll > 7.5) {
       setDiving(true);
       animateDive(1, 1600);
@@ -294,7 +308,7 @@ export default function App() {
     } else {
       setResumeOpen(true);
     }
-  }, [immersive, animateDive]);
+  }, [immersive, animateDive, pressOpen]);
   const closeResume = useCallback(
     (instant) => {
       clearTimeout(diveTimer.current);
@@ -310,9 +324,46 @@ export default function App() {
     [animateDive]
   );
 
+  // A press clipping on the pinboard: the camera comes square onto it and the Publications and Press
+  // page fades in as it lands, opened on that article. Elsewhere (reduced motion, no WebGL, #press)
+  // the page simply opens.
+  const openPress = useCallback(
+    (i) => {
+      clearTimeout(diveTimer.current);
+      scrollState.pressItem = i;
+      if (immersive && scrollState.tScroll > 7.5 && scrollState.dive === 0) {
+        setDiving(true);
+        animateDive(1, 1500, null, 'press');
+        diveTimer.current = setTimeout(() => setPressOpen(i), 1050);
+      } else {
+        setPressOpen(i);
+      }
+    },
+    [immersive, animateDive]
+  );
+  const closePress = useCallback(
+    (instant) => {
+      clearTimeout(diveTimer.current);
+      setPressOpen(null);
+      if (scrollState.press <= 0) return setDiving(false);
+      if (instant === true) {
+        cancelAnimationFrame(diveRaf.current);
+        scrollState.press = 0;
+        return setDiving(false);
+      }
+      animateDive(0, 1300, () => setDiving(false), 'press');
+    },
+    [animateDive]
+  );
+  // the carousel turned: the camera glides along the board to that clipping
+  const onPressIndex = useCallback((i) => {
+    scrollState.pressItem = i;
+  }, []);
+
   const jumpToBeat = useCallback(
     (beatId) => {
       closeResume(true);
+      closePress(true);
       const i = beats.findIndex((b) => b.id === beatId);
       const el = sectionEls.current[i];
       if (!el) return;
@@ -327,7 +378,7 @@ export default function App() {
         h.focus({ preventScroll: true });
       }
     },
-    [immersive, reduced, closeResume]
+    [immersive, reduced, closeResume, closePress]
   );
   const jumpTo = useCallback((stepId) => jumpToBeat(beats.find((b) => b.step === stepId).id), [jumpToBeat]);
   const markReady = useCallback(() => setReady(true), []);
@@ -346,7 +397,7 @@ export default function App() {
 
 
   return (
-    <div className={`app ${immersive ? 'is-immersive' : 'is-static'} ${mobile ? 'is-mobile' : ''}${diving ? ' is-diving' : ''}${resumeOpen ? ' has-resume' : ''}`} data-look={lookId} data-ui={look.ui || 'dark'}>
+    <div className={`app ${immersive ? 'is-immersive' : 'is-static'} ${mobile ? 'is-mobile' : ''}${diving ? ' is-diving' : ''}${resumeOpen ? ' has-resume' : ''}${pressOpen !== null ? ' has-press' : ''}`} data-look={lookId} data-ui={look.ui || 'dark'}>
       <LookSwitcher />
       <a className="skip-link" href="#beat-lab">
         Skip to content
@@ -377,7 +428,7 @@ export default function App() {
       {immersive && (
         <div className="stage" aria-hidden="true">
           <Suspense fallback={null}>
-            <StageReady lite={mobile} labelEls={labelEls} tagEls={tagEls} onReady={markReady} onProgress={onWarmProgress} />
+            <StageReady lite={mobile} labelEls={labelEls} tagEls={tagEls} pressEls={pressEls} onReady={markReady} onProgress={onWarmProgress} />
           </Suspense>
           {/* first paint: the lab drawn as a still, framed like the opening shot, until the scene draws */}
           <div className={`loading-still${ready || loadStep === 'warming' ? ' is-done' : ''}`}>
@@ -410,9 +461,9 @@ export default function App() {
         </div>
       )}
 
-      {immersive && <ScrollCue ready={ready} blocked={resumeOpen || diving} mobile={mobile} onNext={jumpToBeat} />}
+      {immersive && <ScrollCue ready={ready} blocked={pageOpen || diving} mobile={mobile} onNext={jumpToBeat} />}
 
-      <main id="top" className="beats" inert={resumeOpen}>
+      <main id="top" className="beats" inert={pageOpen}>
         {beats.map((b, i) => (
           <section
             key={b.id}
@@ -433,13 +484,32 @@ export default function App() {
         ))}
       </main>
 
-      <footer className="footer" inert={resumeOpen}>
+      {/* the press clippings on John's pinboard, clickable; the stage lays each button over its clipping */}
+      {immersive && (
+        <div className="press-hotspots" inert={pageOpen || diving}>
+          {press.map((p, i) => (
+            <button
+              key={p.href}
+              ref={(el) => (pressEls.current[i] = el)}
+              type="button"
+              className="press-hotspot"
+              onClick={() => openPress(i)}
+              aria-label={`Press clipping: ${p.title}. Open Publications and Press`}
+            >
+              <span className="press-hotspot__tip label">Read · {p.source.split(',')[0]}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <footer className="footer" inert={pageOpen}>
         <p className="label">
-          © 2026 {person.name} · built with React and three.js · <a href="#resume" onClick={(e) => (e.preventDefault(), openResume())}>Résumé view</a>
+          © 2026 {person.name} · built with React and three.js · <a href="#resume" onClick={(e) => (e.preventDefault(), openResume())}>Résumé view</a> · <a href="#press" onClick={(e) => (e.preventDefault(), openPress(0))}>Publications and press</a>
         </p>
       </footer>
 
       <ResumeView open={resumeOpen} onClose={closeResume} />
+      <PressView start={pressOpen} onClose={closePress} onIndex={onPressIndex} reduced={reduced} />
     </div>
   );
 }

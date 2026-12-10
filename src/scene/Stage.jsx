@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { cameraAt } from './keyframes.js';
+import { cameraAt, keyframes } from './keyframes.js';
 import { scrollState, smooth } from './store.js';
 import { useLevel, levelOpacity } from './useLevel.js';
 import { C } from './palette.js';
 import LabModel from './lab/LabModel.jsx';
-import { RESUME_SHEET } from './lab/Desk.jsx';
+import { RESUME_SHEET, CLIPPINGS } from './lab/Desk.jsx';
 import { tagAnchors, practicals } from './lab/layout.js';
 import BenchLevel, { BenchLights, benchAt } from './levels/BenchLevel.jsx';
 import VialLevel, { VialRig } from './levels/VialLevel.jsx';
@@ -77,7 +77,7 @@ function SceneClock() {
   useFrame((_, dt) => {
     const s = st.current;
     const goal = scrollState.tScroll;
-    if (s.first || dt > 0.25 || scrollState.dive > 0) {
+    if (s.first || dt > 0.25 || scrollState.dive > 0 || scrollState.press > 0) {
       s.first = false;
       s.v = 0;
       scrollState.t = goal;
@@ -117,6 +117,8 @@ function CameraRig() {
   const { camera, size, scene } = useThree();
   const target = useMemo(() => new THREE.Vector3(), []);
   const dive = useMemo(() => new THREE.Vector3(), []);
+  // press page: where the camera aims, gliding from clipping to clipping as the carousel turns
+  const aim = useMemo(() => ({ v: new THREE.Vector3(), goal: new THREE.Vector3(), h: 0, w: 0, live: false }), []);
   const bg = useMemo(() => new THREE.Color(), []);
   // Damped pointer: the raw value jumps per pointermove event; easing it keeps the whole frame
   // (scene and DOM tags, which share this camera) moving together as one smooth camera drift.
@@ -138,7 +140,8 @@ function CameraRig() {
     // "View résumé": the App eases scrollState.dive 0 → 1 and the camera drops onto the printed
     // résumé on John's desk; drift and pointer parallax fade out on the way down.
     const dv = scrollState.dive || 0;
-    const still = 1 - dv;
+    const pv = scrollState.press || 0;
+    const still = 1 - Math.max(dv, pv);
     // drift: full at rest, faded mid-move; the mass-spec trip keeps its bigger, slower sway
     const rest = 1 - smooth((Math.abs(t - Math.round(t)) - 0.1) / 0.25);
     const dYaw = DRIFT_DEG * 1.4 * drift(time, 1.7) * rest + Math.sin(time * 0.13) * trip * 2.5;
@@ -166,6 +169,24 @@ function CameraRig() {
       pitch += (THREE.MathUtils.degToRad(89) - pitch) * dv;
       dist += (dEnd - dist) * dv;
     }
+    // Press page: the App eases scrollState.press 0 → 1 and the camera comes square onto the
+    // clicked clipping, which fills most of the frame behind the page; turning the carousel
+    // (scrollState.pressItem) glides it along the board to the next one.
+    if (pv > 0) {
+      const c = CLIPPINGS[scrollState.pressItem] || CLIPPINGS[0];
+      aim.goal.set(c.pos[0], c.pos[1], c.pos[2]);
+      const g = aim.live ? 1 - Math.exp(-Math.min(dt, 0.1) * 4.5) : 1;
+      aim.v.lerp(aim.goal, g);
+      aim.h += (c.h - aim.h) * g;
+      aim.w += (c.w - aim.w) * g;
+      aim.live = true;
+      const tanH = Math.tan(THREE.MathUtils.degToRad(k.fov / 2));
+      const dEnd = Math.max(aim.h / (0.86 * 2 * tanH), aim.w / (0.86 * 2 * tanH * aspect));
+      target.lerp(aim.v, pv);
+      yaw += (0 - yaw) * pv;
+      pitch += (0 - pitch) * pv;
+      dist += (dEnd - dist) * pv;
+    } else aim.live = false;
     camera.position.set(
       target.x + Math.sin(yaw) * Math.cos(pitch) * dist,
       target.y + Math.sin(pitch) * dist,
@@ -674,7 +695,86 @@ function Lights() {
   );
 }
 
-export default function Stage({ lite = false, tagEls, labelEls, onWarm, onWarmProgress }) {
+// Click targets for the press clippings on John's pinboard (contact beat). The App renders one
+// button per clipping; each frame this projects the clipping's corners and lays its button over
+// them, so the paper itself is what you click (and tab to). Shown only at rest on the contact beat,
+// with nothing else in motion, and never under the contact panel or the top bar.
+const HOT_MIN = 44; // px, smallest tap target
+function PressHotspots({ els }) {
+  const { camera, size } = useThree();
+  const v = useMemo(() => new THREE.Vector3(), []);
+  const box = useRef({ panel: null, ceil: 0, rail: null });
+  const shown = useRef([]);
+  useEffect(() => {
+    const measure = () => {
+      const wraps = document.querySelectorAll('.beat__panel');
+      const wrap = wraps[wraps.length - 1];
+      if (wrap) {
+        const r = (wrap.firstElementChild || wrap).getBoundingClientRect();
+        const top = parseFloat(getComputedStyle(wrap).top);
+        const t = Number.isFinite(top) ? top : r.top;
+        box.current.panel = { l: r.left, r: r.right, t, b: t + r.height };
+      }
+      const rail = document.querySelector('.scalebar')?.getBoundingClientRect();
+      box.current.rail = rail ? { l: rail.left, r: rail.right, t: rail.top, b: rail.bottom } : null;
+      box.current.ceil = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0;
+    };
+    measure();
+    document.fonts?.ready.then(measure);
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+  const LAST = keyframes.length - 1;
+  useFrame(() => {
+    const t = scrollState.t;
+    const atRest = Math.abs(t - LAST) < 0.06 && scrollState.dive === 0 && scrollState.press === 0;
+    const { d } = cameraAt(t);
+    const s = Math.pow(10, 1 - d);
+    const lab = pullbackAt(t).lab;
+    CLIPPINGS.forEach((c, i) => {
+      const el = els.current?.[i];
+      if (!el) return;
+      let on = atRest;
+      if (on) {
+        let l = Infinity, r = -Infinity, tp = Infinity, b = -Infinity;
+        const cs = Math.cos(c.rot), sn = Math.sin(c.rot);
+        for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+          const px = (sx * c.w) / 2, py = (sy * c.h) / 2;
+          v.set(c.pos[0] + px * cs - py * sn, c.pos[1] + px * sn + py * cs, c.pos[2]).multiplyScalar(s).add(lab).project(camera);
+          const x = (v.x * 0.5 + 0.5) * size.width, y = (-v.y * 0.5 + 0.5) * size.height;
+          l = Math.min(l, x); r = Math.max(r, x); tp = Math.min(tp, y); b = Math.max(b, y);
+        }
+        // part off screen (the first clipping on a phone): keep the part that shows
+        l = Math.max(l, 2);
+        r = Math.min(r, size.width - 2);
+        if (r - l < 28) l = r = NaN;
+        // never over the contact panel: keep only the part of the clipping clear of it (the side
+        // with more paper left), or hide it if too little shows
+        const { panel, rail, ceil } = box.current;
+        const G = 6;
+        if (hit({ l, r, t: tp, b }, panel, G)) {
+          const above = panel.t - G - tp, right = r - (panel.r + G);
+          const aboveArea = above * (r - l), rightArea = right * (b - tp);
+          if (above >= 28 && aboveArea >= rightArea) b = panel.t - G;
+          else if (right >= 28) l = panel.r + G;
+          else l = r = tp = b = NaN;
+        }
+        const cx = (l + r) / 2, cy = (tp + b) / 2;
+        const w = Math.max(HOT_MIN, r - l), h = Math.max(HOT_MIN, b - tp);
+        const hb = { l: cx - w / 2, r: cx + w / 2, t: cy - h / 2, b: cy + h / 2 };
+        on = Number.isFinite(cx) && hb.t > ceil + 2 && !hit(hb, panel, 2) && !hit(hb, rail, 4) && hb.l > 0 && hb.r < size.width;
+        if (on) el.style.transform = `translate(${(cx - w / 2).toFixed(1)}px, ${(cy - h / 2).toFixed(1)}px)`, el.style.width = `${w.toFixed(1)}px`, el.style.height = `${h.toFixed(1)}px`;
+      }
+      if (shown.current[i] !== on) {
+        shown.current[i] = on;
+        el.dataset.on = on ? '1' : '0';
+      }
+    });
+  });
+  return null;
+}
+
+export default function Stage({ lite = false, tagEls, labelEls, pressEls, onWarm, onWarmProgress }) {
   const maxDpr = lite ? 1 : Math.min(1.75, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
   return (
     <Canvas
@@ -717,6 +817,7 @@ export default function Stage({ lite = false, tagEls, labelEls, onWarm, onWarmPr
       </Level>
       <DataBeacon />
       <TagProjector tagEls={tagEls} labelEls={labelEls} />
+      {pressEls && <PressHotspots els={pressEls} />}
       {import.meta.env.DEV && <ContrastProbe />}
       {lookId !== 'current' && <LookApplier />}
       {lookId !== 'current' && <Post lite={lite} />}

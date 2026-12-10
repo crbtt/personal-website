@@ -377,6 +377,95 @@ a:hover { color: #d6ff8a; }
 .resume__sheet { width: min(920px, 100vw - 24px); margin: 24px auto 56px; background: #f3f0e8; border: 1px solid #cfc7b5; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55); }
 @media (prefers-reduced-motion: reduce) { .resume[open] { animation: none; } }
 
+/* ---------- publications and press ---------- */
+/* The press clippings on John's pinboard are buttons laid over the 3D paper (Stage → PressHotspots
+   writes their box each frame). Idle: faint amber corner marks; hover or focus: marks close in, a tip. */
+.press-hotspots { position: fixed; inset: 0; z-index: 12; pointer-events: none; }
+.app.is-diving .press-hotspots, .app.has-resume .press-hotspots, .app.has-press .press-hotspots { display: none; }
+.press-hotspot {
+  position: absolute; left: 0; top: 0; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer;
+  pointer-events: auto; visibility: hidden; opacity: 0; transition: opacity 0.35s var(--ease), visibility 0s 0.35s;
+}
+.press-hotspot[data-on='1'] { visibility: visible; opacity: 1; transition: opacity 0.35s var(--ease); }
+.press-hotspot::before {
+  --c: rgba(255, 179, 71, 0.95); --k: 10px; --s: 1.5px;
+  content: ''; position: absolute; inset: -5px; pointer-events: none; opacity: 0.5;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--k) var(--s) no-repeat,
+    linear-gradient(var(--c), var(--c)) top left / var(--s) var(--k) no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / var(--k) var(--s) no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / var(--s) var(--k) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / var(--k) var(--s) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / var(--s) var(--k) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / var(--k) var(--s) no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / var(--s) var(--k) no-repeat;
+  transition: opacity 0.25s var(--ease), inset 0.25s var(--ease);
+}
+.press-hotspot:is(:hover, :focus-visible)::before { opacity: 1; inset: -9px; }
+.press-hotspot:focus-visible { outline: none; }
+.press-hotspot:focus-visible::after { content: ''; position: absolute; inset: -13px; border: 2px solid var(--amber); pointer-events: none; }
+.press-hotspot__tip {
+  position: absolute; left: 50%; bottom: calc(100% + 12px); translate: -50% 4px; white-space: nowrap; padding: 4px 8px;
+  background: rgba(8, 11, 13, 0.92); border: 1px solid rgba(255, 179, 71, 0.45); color: var(--amber);
+  opacity: 0; transition: opacity 0.2s var(--ease), translate 0.2s var(--ease); pointer-events: none;
+}
+.press-hotspot:is(:hover, :focus-visible) .press-hotspot__tip { opacity: 1; translate: -50% 0; }
+@media (max-width: 767px) { .press-hotspot__tip { display: none; } }
+
+/* The page: under the top bar, over the clipping the camera has just landed on. */
+.press {
+  position: fixed; inset: var(--topbar-h) 0 0 0; z-index: 28; width: 100%; height: auto; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; overflow: auto; overscroll-behavior: contain;
+  background: rgba(5, 7, 8, 0.5); backdrop-filter: blur(5px); color: var(--ink);
+}
+.press[open] { display: flex; align-items: safe center; justify-content: center; animation: resume-in 0.5s var(--ease) both; }
+.press__sheet {
+  width: min(1060px, 100vw - 24px); margin: 24px auto; background: rgba(8, 11, 13, 0.9);
+  border: 1px solid rgba(255, 179, 71, 0.24); box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
+}
+.press__bar { display: flex; align-items: center; gap: 14px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+.press__heading { margin: 0; flex: 1; font-family: var(--font-display); font-size: 20px; font-weight: 600; line-height: 1.2; }
+.press__count { color: var(--amber); }
+.press__close:hover { border-color: var(--amber); color: var(--amber); }
+.press__track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.press__track::-webkit-scrollbar { display: none; }
+.press__slide {
+  flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always;
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 32px; align-items: center; padding: 32px;
+}
+/* the photo as it is on the clipping: on paper */
+.press__photo { margin: 0; aspect-ratio: 2 / 1; padding: 8px; background: #ece6d6; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); rotate: -0.6deg; }
+.press__slide:nth-child(even) .press__photo { rotate: 0.5deg; }
+.press__photo img { display: block; width: 100%; height: 100%; object-fit: cover; background: #a59d8b; }
+.press__source { margin: 0; color: var(--amber); }
+.press__title { margin: 8px 0 12px; font-family: var(--font-display); font-size: clamp(24px, 2.5vw, 34px); font-weight: 600; line-height: 1.15; }
+.press__link {
+  display: inline-flex; gap: 6px; align-items: center; padding: 6px 12px; border: 1px solid rgba(255, 179, 71, 0.6);
+  font-family: var(--font-mono); font-size: 12.5px; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; color: var(--amber);
+}
+.press__link:hover { color: #1a0f02; background: var(--amber); }
+.press__abstract { margin: 16px 0 0; color: #c3d1cc; font-size: 16px; line-height: 1.65; }
+.press__controls { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 0 32px 24px; }
+.press__arrow {
+  width: 44px; height: 44px; display: grid; place-items: center; background: transparent; color: var(--ink);
+  border: 1px solid var(--line-strong); font-size: 18px; cursor: pointer;
+}
+.press__arrow:hover { border-color: var(--amber); color: var(--amber); }
+.press__dots { display: flex; gap: 4px; }
+.press__dot { width: 28px; height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; }
+.press__dot::before { content: ''; width: 9px; height: 9px; border: 1px solid var(--line-strong); transition: background 0.2s, border-color 0.2s; }
+.press__dot[aria-current='true']::before { background: var(--amber); border-color: var(--amber); }
+.press__dot:hover::before { border-color: var(--amber); }
+@media (max-width: 767px) {
+  .press__sheet { margin: 12px auto; }
+  .press__bar { padding: 10px 14px; gap: 10px; }
+  .press__heading { font-size: 17px; }
+  .press__slide { grid-template-columns: 1fr; gap: 18px; padding: 18px 16px; align-items: start; }
+  .press__abstract { font-size: 15px; }
+  .press__controls { padding: 0 16px 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .press[open] { animation: none; } .press__track { scroll-behavior: auto; } }
+
 /* while the camera dives onto the résumé: only the scene and the nav */
 .app .beats, .app .scalebar { transition: opacity 0.45s ease; }
 .app.is-diving .beats, .app.is-diving .scalebar { opacity: 0; pointer-events: none; }
