@@ -133,7 +133,7 @@ const stills = {
   // John's desk (the contact beat): pinboard with clippings, a printout, a map and a card; three
   // framed diplomas; the monitor; books, award, medal, molecule, a framed photo and the résumé.
   contact: (
-    <Frame label="John's desk at night: a pinboard of press clippings, three framed diplomas, a monitor, books, an award, a medal, a molecule model, a magazine and a framed photo">
+    <Frame label="My desk at night: a pinboard of press clippings, three framed diplomas, a monitor, books, an award, a medal, a molecule model, a magazine and a framed photo">
       <rect x="150" y="16" width="330" height="40" fill={S.panel} />
       <rect x="150" y="56" width="330" height="3" fill="#fff1d6" opacity="0.8" />
       {/* pinboard */}

@@ -12,7 +12,7 @@ export const person = {
   seeking:
     'Looking for applied AI roles in life sciences, and computational chemistry, cheminformatics and ML-for-science roles.',
   shortBio:
-    'Analytical chemist and software engineer who builds AI systems that scientists trust. Sole developer of the LIMS his lab runs on, with AI sample intake built in. Three years of LC-MS/MS and high-resolution MS for 40+ pharma and biotech clients, plus machine learning for molecules (Communications Chemistry, 2024) and DFT research on HPC clusters.',
+    'Analytical chemist and software engineer who builds AI systems that scientists trust. Sole developer of the LIMS my lab runs on, with AI sample intake built in. Three years of LC-MS/MS and high-resolution MS for 40+ pharma and biotech clients, plus machine learning for molecules (Communications Chemistry, 2024) and DFT research on HPC clusters.',
   // Portrait on the contact card. Files live in public/ (4:5 crop of "Friendly Outdoor Portrait.png").
   portrait: { webp: 'john-corbett.webp', jpg: 'john-corbett.jpg', alt: 'John Corbett' },
 };
@@ -33,12 +33,12 @@ export const press = [
   {
     source: 'Westmont Magazine, Fall 2021 (cover)',
     title: 'Faithful service through internships',
-    note: 'His Santa Barbara Rescue Mission internship',
+    note: 'My Santa Barbara Rescue Mission internship',
     // image: the uncropped photo for the press page (the pinboard clipping uses a 2:1 crop, desk/press-N.jpg)
     href: 'https://www.westmont.edu/magazine/fall-2021/faithful-service-through-internships.html',
     // Paraphrased from the article. TODO confirm
     abstract:
-      'Campus ministry leaders chose John for the cover of this issue, a story on Westmont’s ministry internships. He was one of three pre-med students interning at the Santa Barbara Rescue Mission, where he helped guests settle in, coordinated dinner, handed out donations, helped resolve conflicts and ran COVID-19 tests.',
+      'Campus ministry leaders chose me for the cover of this issue, a story on Westmont’s ministry internships. I interned at the Santa Barbara Rescue Mission, where I helped guests settle in, coordinated dinner, handed out donations, helped resolve conflicts and ran COVID-19 tests.',
     image: { src: 'desk/press-1-full.jpg', w: 600, h: 900, alt: 'John in a Westmont sweatshirt outside the Santa Barbara Rescue Mission' },
   },
   {
@@ -48,17 +48,17 @@ export const press = [
     href: 'https://www.westmont.edu/westmont-news/celebrating-outstanding-graduates-2022.html',
     // Paraphrased from the article. TODO confirm
     abstract:
-      'Before Commencement each year, Westmont names an Outstanding Graduate in every department. John was the 2022 Outstanding Graduate in Religious Studies, recognised for pairing academic excellence with servant-leadership and engagement with issues that matter, in and out of the classroom.',
+      'Before Commencement each year, Westmont names an Outstanding Graduate in every department. I was the 2022 Outstanding Graduate in Religious Studies, recognised for pairing academic excellence with servant-leadership and engagement with issues that matter, in and out of the classroom.',
     image: { src: 'desk/press-2-full.jpg', w: 900, h: 900, alt: 'Portrait of John Corbett' },
   },
   {
     source: 'Westmont, June 2022',
     title: 'Summer program awakens passion for research',
-    note: 'His DFT research with Prof. Brandon Haines',
+    note: 'My DFT research with Prof. Brandon Haines',
     href: 'https://www.westmont.edu/faculty-research/summer-program-awakens-passion-research.html',
     // Paraphrased from the article. TODO confirm
     abstract:
-      'A look at Westmont’s 2021 summer research program. John worked with chemistry professor Brandon Haines, computing the energies of organic products on a supercomputer, and came away wanting to pursue chemical research in graduate school, with an eye to cheaper, more durable medical diagnostic tools for low-income communities.',
+      'A look at Westmont’s 2021 summer research program. I worked with chemistry professor Brandon Haines, computing the energies of organic products on a supercomputer, and came away wanting to pursue chemical research in graduate school, with an eye to cheaper, more durable medical diagnostic tools for low-income communities.',
     image: { src: 'desk/press-3-full.jpg', w: 768, h: 1024, alt: 'John pointing to his research poster, Keeping an Ion Oxygen: A Computational Study of Oxenium Intermediates' },
   },
 ];
@@ -107,15 +107,15 @@ export const beats = [
     id: 'lab',
     step: 'lab',
     kicker: '10 m · The lab',
-    headline: 'Chemist who builds AI systems that scientists trust.',
+    headline: 'I’m a chemist who builds AI systems that scientists trust.',
     lines: [
-      'Builds Claude-powered tools for a regulated mass-spec lab, wrote the LIMS the whole lab runs on, and co-authored a benchmark of machine learning for drug discovery.',
+      'I build Claude-powered tools for a regulated mass-spec lab, wrote the LIMS the whole lab runs on, and co-authored a benchmark of machine learning for drug discovery.',
       person.seeking,
     ],
     stats: [
       { value: '520+', label: 'projects since Aug 2023' },
       { value: '40+', label: 'pharma and biotech clients' },
-      { value: '~165,000', label: 'lines in his LIMS' },
+      { value: '~165,000', label: 'lines in my LIMS' },
     ],
     showRole: true,
     bare: true,
@@ -147,7 +147,7 @@ export const beats = [
     lines: [
       'Reads scanned client submission forms into draft LIMS records. Staff review every draft, and doubtful values arrive flagged.',
       'Built and compared two approaches against ground truth: Claude with structured JSON output and model sandboxing, and a fully local pipeline (Docling, Llama 3.2 Vision) that keeps client data on the lab network.',
-      'Tested a LoRA fine-tune for extraction: no significant gain, so he kept the simpler pipeline.',
+      'Tested a LoRA fine-tune for extraction: no significant gain, so I kept the simpler pipeline.',
     ],
     bright: true,
     readout: { value: '0', unit: 'of 3,243', label: 'wrong values reaching review unflagged (36 real scans)' },
@@ -163,7 +163,7 @@ export const beats = [
     kicker: '1 cm → µm · Inside the QTOF',
     headline: 'An ADC degradation service on high-resolution MS.',
     lines: [
-      'Brought the lab’s new SCIEX ZenoTOF 8600 into routine use with no established playbook, and remains its sole operator.',
+      'Brought the lab’s new SCIEX ZenoTOF 8600 into routine use with no established playbook; I’m still its sole operator.',
       'Designed the workflow from primary literature and defended it to a top-10 pharma client’s leadership. They adopted it: a new service line.',
       'Given raw TOF data, Claude worked out the degradation pathway of an antibody-drug conjugate reacting with a cleaning agent.',
     ],
@@ -182,7 +182,7 @@ export const beats = [
     kicker: '1 nm · The molecule',
     headline: 'Computational chemistry and machine learning for molecules.',
     lines: [
-      'Co-author of the Goldilocks paper: few-shot learning wins on very small datasets, transformers (MolBART) on small-to-medium diverse ones. He implemented model architectures.',
+      'Co-author of the Goldilocks paper: few-shot learning wins on very small datasets, transformers (MolBART) on small-to-medium diverse ones. I implemented model architectures.',
       'ML internship: generative molecular models (GANs, VAEs, transformers) in PyTorch for antiviral design, with RDKit pipelines to curate and featurize the data.',
       'Honors research: DFT on HPC clusters to map the reaction pathways of the oxenium cation.',
     ],
@@ -212,7 +212,7 @@ export const beats = [
     id: 'system',
     step: 'system',
     kicker: 'The system · Flagship',
-    headline: 'He built the LIMS the whole lab runs on. Alone.',
+    headline: 'I built the LIMS the whole lab runs on. Alone.',
     lines: [
       'Interviewed chemists, hygienists and billing staff, replaced one paper or spreadsheet workflow at a time, and validated each release number for number against the old process.',
       'Custody locked by database triggers; report signatures bound to a hash of the exact content signed. Used in internal and external audits.',
@@ -236,30 +236,30 @@ export const beats = [
     id: 'door',
     step: 'door',
     kicker: 'Outside the lab',
-    headline: 'He teaches what he builds.',
+    headline: 'I teach what I build.',
     lines: [
       'Trained every LIMS user across the lab, industrial hygiene and billing, and taught technicians extraction, QC and the mass spec behind them.',
       'Designed the challenges for the Stanford Datathon for Social Good (May 2026) on Hope’s Corner data, and gave the 20-minute dataset talk.',
-      'Fulbright English Teaching Assistant at a Czech nursing school: two semesters of his own curriculum.',
+      'Fulbright English Teaching Assistant at a Czech nursing school: two semesters of my own curriculum.',
     ],
     readout: { value: '22', unit: 'people', label: 'trained on the LIMS, across three departments' },
     more: [
       'Advised ViralMoment, a venture-backed video AI startup (part-time, 2022–2025), on its computer vision pipeline and video sentiment analysis.',
       // TODO confirm: wording of the safety line
       {
-        text: 'Why safe AI in life sciences matters to him: he works in pharmaceutical industrial hygiene, where one mistake with a potent compound hurts a real person.',
+        text: 'Why safe AI in life sciences matters to me: I work in pharmaceutical industrial hygiene, where one mistake with a potent compound hurts a real person.',
         confirm: true,
       },
-      'He came to computational chemistry wanting diagnostic tools that are cheaper and more durable for low-income communities.',
+      'I came to computational chemistry wanting diagnostic tools that are cheaper and more durable for low-income communities.',
     ],
-    credit: 'Karan Gathani architected the Hope’s Corner data system; John does data entry and gave the presentation.',
+    credit: 'Karan Gathani architected the Hope’s Corner data system; I do data entry and gave the presentation.',
     warm: true,
   },
   {
     // The desk: who he is beyond the work, the press, and how to reach him.
     id: 'contact',
     step: 'door',
-    kicker: 'His desk · Contact',
+    kicker: 'My desk · Contact',
     headline: 'Get in touch.',
     lines: [`${person.seeking} Based in Mountain View and San Francisco.`],
     about: [
@@ -288,7 +288,7 @@ export const resume = {
             'Built AI sample intake that reads scanned client forms into draft LIMS records; on 36 real scans (3,243 values), no wrong value reached review unflagged. Compared Claude with a fully local document-AI pipeline; a LoRA fine-tune gave no significant gain.',
             'Recovered the lab’s method history: 4,880 legacy files and 7,460 scanned pages into 61 verified, structured methods.',
             'Integrated a Hamilton Scorpion liquid handler with no vendor API: sample prep from 4 hours to 13 minutes.',
-            'Sole operator of the SCIEX ZenoTOF 8600. Designed an ADC degradation workflow that a top-10 pharma client adopted after he defended it to their leadership, opening a new service line.',
+            'Sole operator of the SCIEX ZenoTOF 8600. Designed an ADC degradation workflow and defended it to a top-10 pharma client’s leadership; they adopted it, opening a new service line.',
             'Preparing chemist on 164 projects and 3,322 samples in 2026, about 25% of the lab’s projects.',
           ],
         },

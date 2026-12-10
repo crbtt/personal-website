@@ -172,7 +172,7 @@ function parts(beat, compact) {
       aboutList
     ) : (
       <details className="more more--about">
-        <summary>About John</summary>
+        <summary>About me</summary>
         {aboutList}
       </details>
     )
