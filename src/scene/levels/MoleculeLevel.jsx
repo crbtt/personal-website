@@ -56,6 +56,11 @@ function graphLayout(n) {
   return { pos: out, layers };
 }
 
+const TURN = THREE.MathUtils.degToRad(4); // rad per second
+// Depth-of-field weight on the molecule (Post.jsx): on at the molecule's rest, off either side.
+export const moleculeFocus = new THREE.Vector3(0, 0, 0);
+export const moleculeDofAt = (t) => 1 - smooth((Math.abs(t - 4) - 0.12) / 0.3);
+
 const ELEMENT_COLOR = { C: C.ink, N: C.signal, O: C.flag, F: '#3fe0c5' };
 
 export default function MoleculeLevel({ lite }) {
@@ -67,20 +72,22 @@ export default function MoleculeLevel({ lite }) {
   const { atoms, bonds } = useMemo(buildMolecule, []);
   const graph = useMemo(() => graphLayout(atoms.length), [atoms.length]);
 
+  // rendered atoms: a clear lacquer over the element colour, so each reads as a solid ball
   const atomMat = useMemo(() => {
-    const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.35, metalness: 0.1, emissive: '#0c1a10', transparent: true });
+    const m = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.26, metalness: 0.05, clearcoat: 0.6, clearcoatRoughness: 0.18, sheen: 0.3, sheenRoughness: 0.5, sheenColor: '#d8ffe8', emissive: '#0c1a10', transparent: true });
     m.userData.dynamic = true;
     return m;
   }, []);
-  // electron-density halos: soft additive clouds around every atom (look B blended into A)
+  // electron-density halos: soft additive clouds around every atom. Back faces only, so the glow
+  // sits behind each atom (its front half would wash green over the ball).
   const haloRef = useRef();
   const haloMat = useMemo(() => {
-    const m = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending });
+    const m = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide });
     m.userData.dynamic = true;
     return m;
   }, []);
   const shellMat = useMemo(() => {
-    const m = new THREE.MeshBasicMaterial({ color: C.signal, transparent: true, opacity: 0.12, wireframe: true });
+    const m = new THREE.MeshBasicMaterial({ color: C.signal, transparent: true, opacity: 0.12, wireframe: true, depthWrite: false });
     m.userData.dynamic = true;
     return m;
   }, []);
@@ -128,9 +135,12 @@ export default function MoleculeLevel({ lite }) {
     const m = smooth((t - 4.05) / 0.55); // morph to graph
     const f = smooth((t - 4.55) / 0.45); // dissolve into data
 
+    // a slow turn, about 4° a second, so the rings and bonds read in depth; it unwinds to face the
+    // camera as the molecule becomes a graph (wrapping by a full turn is invisible while m = 0)
     if (spin.current) {
-      spin.current.rotation.y = (1 - m) * Math.sin(time * 0.25) * 0.9;
-      spin.current.rotation.x = (1 - m) * Math.sin(time * 0.17) * 0.3;
+      const turn = THREE.MathUtils.euclideanModulo(time * TURN + Math.PI, Math.PI * 2) - Math.PI;
+      spin.current.rotation.y = (1 - m) * turn;
+      spin.current.rotation.x = (1 - m) * Math.sin(time * 0.17) * 0.22;
     }
 
     const { o, a, b, up, cur } = tmp;
@@ -151,7 +161,8 @@ export default function MoleculeLevel({ lite }) {
       o.scale.setScalar(Math.max(0.0001, (at[3] === 'C' ? 0.95 : 1.1) * (1 - 0.55 * m) * (1 - f)));
       o.updateMatrix();
       haloRef.current.setMatrixAt(i, o.matrix);
-      o.scale.setScalar(Math.max(0.0001, (at[3] === 'C' ? 0.75 : 0.85) * (1 - m) * (1 - f)));
+      // one shell per heteroatom (N, O, F: the atoms a chemist reads first); carbons get none
+      o.scale.setScalar(at[3] === 'C' ? 0.0001 : Math.max(0.0001, 0.85 * (1 - m) * (1 - f)));
       o.updateMatrix();
       shellRef.current.setMatrixAt(i, o.matrix);
     });
@@ -172,8 +183,8 @@ export default function MoleculeLevel({ lite }) {
     bondsRef.current.instanceMatrix.needsUpdate = true;
 
     atomMat.opacity = lvl * (1 - f);
-    haloMat.opacity = lvl * 0.13 * (1 - 0.6 * m) * (1 - f) * (0.85 + 0.15 * Math.sin(time * 1.3));
-    shellMat.opacity = lvl * 0.1 * (1 - m);
+    haloMat.opacity = lvl * 0.065 * (1 - 0.6 * m) * (1 - f) * (0.85 + 0.15 * Math.sin(time * 1.3));
+    shellMat.opacity = lvl * 0.06 * (1 - m);
     bondMat.opacity = lvl * (1 - f) * 0.95;
     netMat.opacity = lvl * m * (1 - f) * 0.35;
     if (netRef.current) netRef.current.visible = netMat.opacity > 0.002;
@@ -188,7 +199,8 @@ export default function MoleculeLevel({ lite }) {
           <sphereGeometry args={[1, 24, 16]} />
         </instancedMesh>
         <instancedMesh ref={bondsRef} args={[null, null, bonds.length]} material={bondMat}>
-          <cylinderGeometry args={[0.07, 0.07, 1, 8]} />
+          {/* thin capsules, one unit long, stretched to each bond's length */}
+          <capsuleGeometry args={[0.055, 0.89, 4, 12]} />
         </instancedMesh>
         <lineSegments ref={netRef} geometry={netGeo} material={netMat} />
         <instancedMesh ref={haloRef} args={[null, null, atoms.length]} material={haloMat}>

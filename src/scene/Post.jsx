@@ -5,9 +5,12 @@ import { ToneMappingMode, BlendFunction } from 'postprocessing';
 import { look } from './looks.js';
 import { scrollState } from './store.js';
 import { benchAt, benchFocus } from './levels/BenchLevel.jsx';
+import { moleculeDofAt, moleculeFocus } from './levels/MoleculeLevel.jsx';
 
-// Depth of field for the bench close-up: focus follows the active pipetting channel, blur fades in
-// with the beat. Outside the bench the effect is skipped entirely (no blur passes run), so other
+const MOLECULE_DOF = 0.45; // lighter than the bench: just enough to set the molecule off the quadrupole behind
+
+// Depth of field for the bench close-up (focus follows the active pipetting channel) and, lighter,
+// for the molecule (focus on its centre); blur fades in with each beat. Elsewhere the effect is skipped entirely (no blur passes run), so other
 // beats pay nothing; the skip toggles once on the way in and once on the way out.
 function useBenchDof() {
   const ref = useRef();
@@ -23,14 +26,16 @@ function useBenchDof() {
         if (on.current) update(...a);
       };
     }
-    e.target = benchFocus;
     const b = benchAt(scrollState.t);
-    const next = b > 0.02;
+    const mo = moleculeDofAt(scrollState.t) * MOLECULE_DOF;
+    e.target = mo > b ? moleculeFocus : benchFocus;
+    const w = Math.max(b, mo);
+    const next = w > 0.02;
     if (next !== on.current) {
       on.current = next;
       e.blendMode.blendFunction = next ? BlendFunction.NORMAL : BlendFunction.SKIP;
     }
-    e.bokehScale = look.post.dof.bokeh * b;
+    e.bokehScale = look.post.dof.bokeh * w;
   });
   return ref;
 }
