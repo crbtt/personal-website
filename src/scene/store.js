@@ -10,6 +10,7 @@ export const scrollState = {
   pointerX: 0, // -1..1
   pointerY: 0, // -1..1
   layout: 'desktop', // 'desktop' | 'mobile'
+  quality: 0, // 0 full · 1 no zoom blur or depth of field · 2 also no AO (Stage → AdaptiveDpr)
   dive: 0, // 0..1, camera dive onto the résumé on John's desk (App eases it)
 };
 

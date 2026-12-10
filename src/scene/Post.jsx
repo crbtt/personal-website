@@ -33,7 +33,7 @@ function useBenchDof() {
     const mo = moleculeDofAt(scrollState.t) * MOLECULE_DOF;
     e.target = mo > b ? moleculeFocus : benchFocus;
     const w = Math.max(b, mo);
-    const next = w > 0.02;
+    const next = w > 0.02 && scrollState.quality < 1; // quality ladder: off from rung 1
     if (next !== on.current) {
       on.current = next;
       e.blendMode.blendFunction = next ? BlendFunction.NORMAL : BlendFunction.SKIP;
@@ -67,7 +67,7 @@ function ZoomBlur() {
     effect.uniforms.get('strength').value = s.k;
     s.v.set(...cam.target).project(camera);
     effect.uniforms.get('center').value.set(s.v.x * 0.5 + 0.5, s.v.y * 0.5 + 0.5);
-    const on = ++s.n < 60 || s.k > 0;
+    const on = (++s.n < 60 || s.k > 0) && scrollState.quality < 1; // quality ladder: off from rung 1
     if (on !== s.on) {
       s.on = on;
       effect.blendMode.blendFunction = on ? BlendFunction.NORMAL : BlendFunction.SKIP;
@@ -82,11 +82,16 @@ function ZoomBlur() {
 export default function Post({ lite }) {
   const p = look.post;
   const dof = useBenchDof();
+  const ao = useRef();
+  // quality ladder: AO off from rung 2 (a disabled pass is skipped, nothing rebuilds)
+  useFrame(() => {
+    if (ao.current) ao.current.enabled = scrollState.quality < 2;
+  });
   if (!p) return null;
   return (
     <EffectComposer multisampling={lite ? 0 : 4} enableNormalPass={false}>
       {p.ao && !lite ? (
-        <N8AO aoRadius={p.ao.radius} intensity={p.ao.intensity} distanceFalloff={1} color={p.ao.color} quality="medium" halfRes />
+        <N8AO ref={ao} aoRadius={p.ao.radius} intensity={p.ao.intensity} distanceFalloff={1} color={p.ao.color} quality="medium" halfRes />
       ) : (
         <></>
       )}

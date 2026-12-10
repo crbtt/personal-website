@@ -405,6 +405,12 @@ function ShadowThrottle() {
 
 // Drops the pixel ratio in 0.25 steps when frames run slow, and creeps it back up when there is
 // headroom. Skips the first two seconds (shader compiles).
+// Quality ladder. Every 40 frames (after a 120-frame grace) it averages the frame time: slower than
+// 50 fps steps down, faster than 58 fps for long enough steps back up. Down goes DPR first, 0.25 at a
+// time to 1, then scrollState.quality (Post.jsx reads it): 1 drops zoom blur and depth of field,
+// 2 also drops AO. Up is the reverse, slower for quality (8 good windows, about 5 s) than for DPR
+// (4), so it doesn't flap between rungs. No rebuilds: effects are skipped, not removed.
+const QUALITY_MAX = 2;
 function AdaptiveDpr({ max }) {
   const setDpr = useThree((s) => s.setDpr);
   const st = useRef({ acc: 0, n: 0, frames: 0, dpr: max, good: 0 });
@@ -417,17 +423,55 @@ function AdaptiveDpr({ max }) {
     s.acc = 0;
     s.n = 0;
     let next = s.dpr;
+    const q = scrollState.quality;
     if (avg > 1 / 50) {
-      next = Math.max(1, s.dpr - 0.25);
+      if (s.dpr > 1) next = Math.max(1, s.dpr - 0.25);
+      else if (q < QUALITY_MAX) scrollState.quality = q + 1;
       s.good = 0;
-    } else if (avg < 1 / 58 && ++s.good >= 4) {
-      next = Math.min(max, s.dpr + 0.125);
-      s.good = 0;
+    } else if (avg < 1 / 58) {
+      s.good++;
+      if (q > 0 && s.good >= 8) {
+        scrollState.quality = q - 1;
+        s.good = 0;
+      } else if (q === 0 && s.good >= 4 && s.dpr < max) {
+        next = Math.min(max, s.dpr + 0.125);
+        s.good = 0;
+      }
     }
     if (next !== s.dpr) {
       s.dpr = next;
       setDpr(next);
     }
+  });
+  return null;
+}
+
+// ?debug: a small corner readout of frame rate, DPR, quality rung and scene t. (No draw-call count:
+// with the composer, renderer.info only sees its last pass.)
+const DEBUG = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('debug');
+function DebugHud() {
+  const gl = useThree((s) => s.gl);
+  const st = useRef({ el: null, acc: 0, n: 0 });
+  useEffect(() => {
+    const el = document.createElement('div');
+    el.setAttribute('aria-hidden', 'true');
+    el.style.cssText =
+      'position:fixed;left:8px;bottom:8px;z-index:9999;padding:4px 8px;font:11px/1.4 ui-monospace,monospace;' +
+      'color:#cfe;background:rgba(0,0,0,.7);border-radius:4px;pointer-events:none;white-space:pre';
+    document.body.appendChild(el);
+    st.current.el = el;
+    return () => el.remove();
+  }, []);
+  useFrame((_, dt) => {
+    const s = st.current;
+    s.acc += dt;
+    if (++s.n < 20 || !s.el) return;
+    const fps = s.n / s.acc;
+    s.acc = 0;
+    s.n = 0;
+    s.el.textContent =
+      `${fps.toFixed(0)} fps · dpr ${gl.getPixelRatio().toFixed(2)} · q${scrollState.quality}` +
+      ` · t ${scrollState.t.toFixed(2)}`;
   });
   return null;
 }
@@ -615,6 +659,7 @@ export default function Stage({ lite = false, tagEls, labelEls, onWarm, onWarmPr
       <ShadowThrottle />
       <Warmup onDone={onWarm} onProgress={onWarmProgress} />
       {!lite && <AdaptiveDpr max={maxDpr} />}
+      {DEBUG && <DebugHud />}
       <Level depth={1} offset={labOffset}>
         <LabModel glow={() => glowAt(scrollState.t)} amber={() => amberAt(scrollState.t)} lights={false} />
       </Level>
