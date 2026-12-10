@@ -28,6 +28,9 @@ const tripAt = (t) => smooth((t - 2.6) / 0.6) * (1 - smooth((t - 5.0) / 0.8));
 // Status tags float over the 7b opening; LIMS labels over the system beat.
 export const tagsAt = (t) => 1 - smooth(t / 0.3);
 export const limsLabelsAt = (t) => smooth((t - 5.65) / 0.3) * (1 - smooth((t - 6.35) / 0.3));
+// the LIMS server label on the data core: in as the data beat settles, until the system labels take over
+const coreLabelAt = (t) => smooth((t - 4.72) / 0.2) * (1 - smooth((t - 6.35) / 0.3));
+const CORE_LABEL_LIFT = 34; // px above the core's centre
 // The QTOF interior appears only once the camera has turned to the inlet, and stays around the
 // molecule (which sits in its quadrupole) until the molecule turns into data.
 const msGate = (t) => smooth((t - 2.3) / 0.25) * (1 - smooth((t - 4.2) / 0.45));
@@ -194,11 +197,16 @@ function TagProjector({ tagEls, labelEls }) {
       [tagEls, tagsAt(t), true],
       [labelEls, limsLabelsAt(t), false],
     ];
-    for (const [els, show, isTag] of sets) {
+    // The LIMS server's label first names the data core: it rides the core through the pull-back
+    // (the core *is* the server, pullback.js) and settles onto the server's anchor.
+    const core = coreLabelAt(t);
+    for (const [els, setShow, isTag] of sets) {
       const items = [];
       for (const key of Object.keys(tagAnchors)) {
         const el = els.current?.[key];
         if (!el) continue;
+        const onCore = !isTag && key === 'rack' && core > 0.01;
+        const show = onCore ? Math.max(setShow, core) : setShow;
         if (show < 0.01) {
           el.style.opacity = '0';
           L.vis.delete(el);
@@ -206,14 +214,22 @@ function TagProjector({ tagEls, labelEls }) {
         }
         v.set(...tagAnchors[key]).multiplyScalar(s).add(pullbackAt(t).lab);
         v.project(camera);
-        const x = (v.x * 0.5 + 0.5) * size.width;
-        const y = (-v.y * 0.5 + 0.5) * size.height;
+        let x = (v.x * 0.5 + 0.5) * size.width;
+        let y = (-v.y * 0.5 + 0.5) * size.height;
+        if (onCore) {
+          // the core (the data level's origin; pullbackAt(t).core from t = 5), with the label
+          // lifted clear of its glow, handing over to the server's anchor as the lab arrives
+          v.copy(pullbackAt(t).core).project(camera);
+          const k = smooth((t - 5.55) / 0.3);
+          x += ((v.x * 0.5 + 0.5) * size.width - x) * (1 - k);
+          y += ((-v.y * 0.5 + 0.5) * size.height - CORE_LABEL_LIFT - y) * (1 - k);
+        }
         el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
         if (v.z >= 1) {
           el.style.opacity = '0';
           continue;
         }
-        items.push({ el, x, y });
+        items.push({ el, x, y, show });
       }
       // Each tag hangs its box right or left of its leader. With at most seven, every assignment
       // is tried (128 greedy layouts, left to right, lowest clear leader each); the best hides
@@ -278,7 +294,7 @@ function TagProjector({ tagEls, labelEls }) {
         const prev = L.vis.get(it.el) ?? want;
         const vis = prev + (want - prev) * 0.2;
         L.vis.set(it.el, vis);
-        it.el.style.opacity = (show * vis).toFixed(3);
+        it.el.style.opacity = (it.show * vis).toFixed(3);
       }
     }
   });

@@ -6,6 +6,7 @@ import { scrollState, smooth } from '../store.js';
 import { levelOpacityOf } from '../levelOpacity.js';
 import { cameraAt } from '../keyframes.js';
 import { pullbackAt } from '../pullback.js';
+import { stations } from '../lab/layout.js';
 
 // The data beat: the molecule's atoms break into shells of binary digits, which spill out into a
 // flattened vortex of byte-strings that all spiral into one bright core ("every instrument writes
@@ -36,6 +37,35 @@ function makeAtlas() {
   draw();
   // redraw once the web font is in, so the digits match the UI type
   document.fonts?.load('500 112px "IBM Plex Mono"').then(draw).catch(() => {});
+  return tex;
+}
+
+// Stream names: the instruments that write to the LIMS, as on the status tags. Each rides the head
+// of one stream (the first streams are laid out for it) and fades as it nears the core.
+const NAMED = ['qtof', 'lcms', 'liquidHandler', 'intake', 'qc', 'lcms2'].map((k) => stations[k].label);
+function makeLabel(text) {
+  const cv = document.createElement('canvas');
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const font = '500 44px "IBM Plex Mono", ui-monospace, monospace';
+  const draw = () => {
+    const g = cv.getContext('2d');
+    g.font = font;
+    const w = Math.ceil(g.measureText(text.toUpperCase()).width + 40);
+    cv.width = w;
+    cv.height = 72;
+    g.font = font;
+    g.textBaseline = 'middle';
+    g.fillStyle = 'rgba(4, 8, 7, 0.72)';
+    g.fillRect(0, 6, w, 60);
+    g.fillStyle = C.signal;
+    g.fillText(text.toUpperCase(), 20, 38);
+    tex.userData.aspect = w / 72;
+    tex.needsUpdate = true;
+  };
+  draw();
+  document.fonts?.load(font).then(draw).catch(() => {});
   return tex;
 }
 
@@ -148,8 +178,29 @@ function coreLook(t, time) {
   return look;
 }
 
+const _p = new THREE.Vector3();
+const sstep = (a, b, x) => {
+  const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+};
+// A stream head's position and how readable its label is: the vertex shader's maths for slot 0.
+function headAt(st, time, t, out) {
+  const u = (((time * st.speed + st.seed * 7) % 1) + 1) % 1;
+  const r = st.R * Math.pow(1 - u, 1.35);
+  const a = (2.4 + st.seed) * u;
+  const c = Math.cos(a), sn = Math.sin(a);
+  const collapse = sstep(5.02, 5.45, t);
+  out.set(c * st.dir.x + sn * st.dir.z, st.dir.y, -sn * st.dir.x + c * st.dir.z).multiplyScalar(r * (1 - 0.92 * collapse));
+  const d = st.seed * 0.16;
+  const join = sstep(4.66 + d, 5.0 + d * 0.5, t);
+  // readable from just after it enters to well before the core; all gone before the collapse
+  return join * sstep(0.04, 0.12, u) * (1 - sstep(0.5, 0.7, u)) * (1 - sstep(5.04, 5.2, t));
+}
+
 export default function DataField({ anchors, lite }) {
   const ref = useRef();
+  const labelRefs = useRef([]);
+  const named = useMemo(() => [], []);
   const coreRef = useRef();
   const haloRef = useRef();
   const STREAMS = lite ? 30 : 72;
@@ -162,15 +213,20 @@ export default function DataField({ anchors, lite }) {
     g.setAttribute('uv', base.attributes.uv);
     const stream = [], digit = [], anchor = [];
     let n = 0;
+    named.length = 0;
     for (let s = 0; s < STREAMS; s++) {
-      // directions on a flattened shell: mostly a disc, some streams arriving from above and below
-      const th = Math.random() * Math.PI * 2;
-      const y = (Math.random() * 2 - 1) * (Math.random() < 0.25 ? 0.75 : 0.28);
+      // directions on a flattened shell: mostly a disc, some streams arriving from above and below.
+      // The first few carry a name: in the disc, on the outside, slower, spread around and in phase
+      // (seed · 7) so about half are readable at once, and early seeds so they've joined by t = 5.
+      const isNamed = s < NAMED.length;
+      const th = isNamed ? (s / NAMED.length) * Math.PI * 2 + 0.4 : Math.random() * Math.PI * 2;
+      const y = isNamed ? (s % 2 ? 0.08 : -0.06) : (Math.random() * 2 - 1) * (Math.random() < 0.25 ? 0.75 : 0.28);
       const rr = Math.sqrt(1 - y * y);
-      const R = 2.6 + Math.pow(Math.random(), 0.8) * 4.4;
-      const len = 6 + Math.floor(Math.random() * (lite ? 6 : 11));
-      const seed = Math.random();
-      const speed = 0.045 + Math.random() * 0.05;
+      const R = isNamed ? 5.6 + (s % 3) * 0.5 : 2.6 + Math.pow(Math.random(), 0.8) * 4.4;
+      const len = isNamed ? 12 : 6 + Math.floor(Math.random() * (lite ? 6 : 11));
+      const seed = isNamed ? s * 0.05 : Math.random();
+      const speed = isNamed ? 0.036 + s * 0.002 : 0.045 + Math.random() * 0.05;
+      if (isNamed) named.push({ dir: new THREE.Vector3(Math.cos(th) * rr, y, Math.sin(th) * rr), R, seed, speed });
       for (let k = 0; k < len; k++) {
         stream.push(Math.cos(th) * rr, y, Math.sin(th) * rr, R);
         digit.push(k, len, seed, speed);
@@ -212,7 +268,16 @@ export default function DataField({ anchors, lite }) {
     m.userData.dynamic = true;
     return m;
   }, [glow]);
-  useEffect(() => () => { geo.dispose(); mat.dispose(); atlas.dispose(); glow.dispose(); coreMat.dispose(); haloMat.dispose(); }, [geo, mat, atlas, glow, coreMat, haloMat]);
+  const labelMats = useMemo(
+    () =>
+      NAMED.map((text) => {
+        const m = new THREE.SpriteMaterial({ map: makeLabel(text), transparent: true, opacity: 0, depthWrite: false, depthTest: false });
+        m.userData.dynamic = true;
+        return m;
+      }),
+    []
+  );
+  useEffect(() => () => { geo.dispose(); mat.dispose(); atlas.dispose(); glow.dispose(); coreMat.dispose(); haloMat.dispose(); labelMats.forEach((m) => (m.map.dispose(), m.dispose())); }, [geo, mat, atlas, glow, coreMat, haloMat, labelMats]);
 
   useFrame(({ clock }) => {
     const t = scrollState.t;
@@ -231,6 +296,19 @@ export default function DataField({ anchors, lite }) {
     haloRef.current.scale.setScalar(halo.size);
     haloMat.opacity = o * halo.opacity * mine;
     haloRef.current.visible = haloMat.opacity > 0.002;
+    // stream names ride their heads, a little above, at a fixed size in the level's units
+    labelMats.forEach((m, i) => {
+      const sp = labelRefs.current[i];
+      const st = named[i];
+      if (!sp || !st) return;
+      const k = ref.current.visible ? headAt(st, clock.elapsedTime, t, _p) : 0;
+      m.opacity = o * k;
+      sp.visible = m.opacity > 0.01;
+      if (!sp.visible) return;
+      sp.position.set(_p.x, _p.y + 0.34, _p.z);
+      const h = 0.38;
+      sp.scale.set(h * (m.map.userData.aspect || 4), h, 1);
+    });
   });
 
   return (
@@ -238,6 +316,9 @@ export default function DataField({ anchors, lite }) {
       <mesh ref={ref} geometry={geo} material={mat} frustumCulled={false} />
       <sprite ref={haloRef} material={haloMat} />
       <sprite ref={coreRef} material={coreMat} />
+      {labelMats.map((m, i) => (
+        <sprite key={i} ref={(el) => (labelRefs.current[i] = el)} material={m} visible={false} renderOrder={12} center={[0, 0.5]} />
+      ))}
     </group>
   );
 }
