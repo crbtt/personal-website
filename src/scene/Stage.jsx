@@ -254,13 +254,18 @@ function AdaptiveDpr({ max }) {
 // a level fades (a second shader variant), so without this the first visit stalls for a few hundred
 // ms mid-zoom. Runs once, after LookApplier has re-skinned materials (frames 2 and 40), then the
 // shadow map once, then reports ready.
-function Warmup({ onDone }) {
+const WARM_FRAMES = 44;
+function Warmup({ onDone, onProgress }) {
   const { gl, scene, camera } = useThree();
   const st = useRef({ n: 0, done: false });
   useFrame(() => {
     const s = st.current;
     if (s.done) return;
-    if (++s.n < 44) return;
+    // the loader's "Warming up" bar: frames before the compile count for 80%, the compile the rest
+    if (++s.n < WARM_FRAMES) {
+      onProgress?.((s.n / WARM_FRAMES) * 0.8);
+      return;
+    }
     s.done = true;
     const shown = [];
     scene.traverse((o) => {
@@ -315,6 +320,7 @@ function Warmup({ onDone }) {
       if (look.shadows) gl.shadowMap.needsUpdate = true;
     }
     // one more frame so the restored state has rendered before the loading screen lifts
+    onProgress?.(1);
     requestAnimationFrame(() => onDone && onDone());
   });
   return null;
@@ -401,7 +407,7 @@ function Lights() {
   );
 }
 
-export default function Stage({ lite = false, tagEls, labelEls, onWarm }) {
+export default function Stage({ lite = false, tagEls, labelEls, onWarm, onWarmProgress }) {
   const maxDpr = lite ? 1 : Math.min(1.75, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
   return (
     <Canvas
@@ -422,7 +428,7 @@ export default function Stage({ lite = false, tagEls, labelEls, onWarm }) {
       <VialRig lite={lite} />
       <MassSpecRig lite={lite} gate={msGate} />
       <ShadowThrottle />
-      <Warmup onDone={onWarm} />
+      <Warmup onDone={onWarm} onProgress={onWarmProgress} />
       {!lite && <AdaptiveDpr max={maxDpr} />}
       <Level depth={1} offset={labOffset}>
         <LabModel glow={() => glowAt(scrollState.t)} amber={() => amberAt(scrollState.t)} lights={false} />

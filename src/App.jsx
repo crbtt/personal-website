@@ -14,7 +14,17 @@ import { look, lookId } from './scene/looks.js';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 
-const Stage = lazy(() => import('./scene/Stage.jsx'));
+// Announces when the Stage chunk has arrived, so the loader can move on from "Loading".
+const Stage = lazy(() =>
+  import('./scene/Stage.jsx').then((m) => {
+    window.dispatchEvent(new Event('stage:loaded'));
+    return m;
+  })
+);
+
+// The loader's three honest steps: the Stage chunk downloading, the scene and its canvas textures
+// being built (the first frame), then Warmup compiling shaders (Stage → Warmup reports progress).
+const LOAD_STEPS = { loading: 'Loading', building: 'Building the lab', warming: 'Warming up' };
 
 // Status tags over the opening view: staggered leader heights so neighbours don't collide.
 const TAG_LIFT = { qtof: 34, lcms: 96, lcms2: 34, qc: 150, liquidHandler: 44, intake: 40, rack: 40 };
@@ -321,6 +331,18 @@ export default function App() {
   );
   const jumpTo = useCallback((stepId) => jumpToBeat(beats.find((b) => b.step === stepId).id), [jumpToBeat]);
   const markReady = useCallback(() => setReady(true), []);
+  const [loadStep, setLoadStep] = useState('loading');
+  const loadBar = useRef(null);
+  useEffect(() => {
+    const on = () => setLoadStep((p) => (p === 'loading' ? 'building' : p));
+    window.addEventListener('stage:loaded', on);
+    return () => window.removeEventListener('stage:loaded', on);
+  }, []);
+  // Warmup progress, 0 → 1: written straight to the bar so it doesn't re-render the page each frame
+  const onWarmProgress = useCallback((k) => {
+    setLoadStep('warming');
+    if (loadBar.current) loadBar.current.style.setProperty('--k', k.toFixed(3));
+  }, []);
 
 
   return (
@@ -355,11 +377,15 @@ export default function App() {
       {immersive && (
         <div className="stage" aria-hidden="true">
           <Suspense fallback={null}>
-            <StageReady lite={mobile} labelEls={labelEls} tagEls={tagEls} onReady={markReady} />
+            <StageReady lite={mobile} labelEls={labelEls} tagEls={tagEls} onReady={markReady} onProgress={onWarmProgress} />
           </Suspense>
-          <div className={`loading${ready ? ' is-done' : ''}`}>
-            <span className="label">Equilibrating the column</span>
-            <span className="loading__bar">
+          {/* first paint: the lab drawn as a still, framed like the opening shot, until the scene draws */}
+          <div className={`loading-still${ready || loadStep === 'warming' ? ' is-done' : ''}`}>
+            <Still step="lab" />
+          </div>
+          <div className={`loading${ready ? ' is-done' : ''}`} data-step={loadStep}>
+            <span className="label">{LOAD_STEPS[loadStep]}</span>
+            <span className="loading__bar" ref={loadBar}>
               <span />
             </span>
           </div>
@@ -420,12 +446,12 @@ export default function App() {
 
 // The loading screen stays up until the stage has compiled every shader (see Stage → Warmup), so the
 // one-time compile stalls happen behind it rather than mid-zoom. Fallback after 5 s.
-function StageReady({ onReady, ...props }) {
+function StageReady({ onReady, onProgress, ...props }) {
   useEffect(() => {
     const id = setTimeout(onReady, 5000);
     return () => clearTimeout(id);
   }, [onReady]);
-  return <Stage {...props} onWarm={onReady} />;
+  return <Stage {...props} onWarm={onReady} onWarmProgress={onProgress} />;
 }
 
 export { scaleSteps };

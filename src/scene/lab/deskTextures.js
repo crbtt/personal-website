@@ -35,6 +35,9 @@ function whenFonts(draw, t) {
     })
     .catch(() => {});
 }
+// Canvases that grain() reads back: tells the browser to keep them on the CPU (and stops the
+// "getImageData ... willReadFrequently" console warning).
+const READ = { willReadFrequently: true };
 function grain(g, w, h, amt) {
   const d = g.getImageData(0, 0, w, h);
   for (let i = 0; i < d.data.length; i += 4) {
@@ -83,7 +86,7 @@ export function photoTexture() {
 export function diplomaTexture({ degree, field, honors }) {
   const W = 900, H = 700;
   const c = canvas(W, H);
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', READ);
   const t = tex(c);
   const draw = () => {
     g.fillStyle = '#efe6d2';
@@ -177,7 +180,7 @@ export const RESUME_PAPER = '#f3f0e8';
 export function resumeTexture() {
   const W = 1020, H = 1320;
   const c = canvas(W, H);
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', READ);
   const t = tex(c, { aniso: 8 });
   const draw = () => {
     g.fillStyle = RESUME_PAPER;
@@ -292,7 +295,7 @@ const LAND = [
 export function globeTexture() {
   const W = 1024, H = 512;
   const c = canvas(W, H);
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', READ);
   const px = (lon, lat) => [((lon + 180) / 360) * W, ((90 - lat) / 180) * H];
   const sea = g.createLinearGradient(0, 0, 0, H);
   sea.addColorStop(0, '#2c5566');
@@ -341,7 +344,7 @@ export const CZECH = { lon: 15.5, lat: 49.8 };
 export function coverTexture(bg, ink, title, sub) {
   const W = 360, H = 500;
   const c = canvas(W, H);
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', READ);
   const t = tex(c);
   const draw = () => {
     g.fillStyle = bg;

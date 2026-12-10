@@ -124,6 +124,11 @@ a:hover { color: #d6ff8a; }
 .loading.is-done { opacity: 0; pointer-events: none; }
 .loading__bar { display: block; width: 180px; height: 2px; background: var(--line); overflow: hidden; }
 .loading__bar span { display: block; height: 100%; width: 40%; background: var(--signal); animation: load 1.1s steps(12) infinite; }
+.loading[data-step='warming'] .loading__bar span { width: 100%; animation: none; transform-origin: left; transform: scaleX(var(--k, 0)); transition: transform 200ms linear; }
+/* First paint: the lab still (Stills.jsx) where the opening shot will be, until the scene is ready. */
+.loading-still { position: absolute; top: calc(var(--topbar-h) + 10vh); bottom: 16vh; left: 40vw; right: 8vw; display: grid; place-items: center; opacity: 0.55; transition: opacity 700ms var(--ease); pointer-events: none; }
+.loading-still .still { width: 100%; height: 100%; max-width: 100%; }
+.loading-still.is-done { opacity: 0; }
 @keyframes load { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
 .lims-labels { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 /* text-safe shade: darkens the scene behind the panel column on desktop. Strength (--scrim) is set
@@ -322,7 +327,8 @@ a:hover { color: #d6ff8a; }
   .panel--compact.panel--contact .panel__body { gap: 8px; }
   .panel--compact.panel--contact :is(.kicker, .panel__headline) { padding-right: 70px; }
   .panel--compact .contact { gap: 10px; }
-  .loading { right: 50%; transform: translateX(50%); bottom: auto; top: 40%; }
+  .loading { right: 50%; transform: translateX(50%); bottom: auto; top: calc(var(--topbar-h) + 72px + 32vh); }
+  .loading-still { top: calc(var(--topbar-h) + 60px); bottom: auto; height: 32vh; left: 16px; right: 16px; }
 
   .is-static .beats { padding: calc(var(--topbar-h) + 56px) 12px 0; }
   .is-static .beat { grid-template-columns: 1fr; gap: 16px; display: grid; padding: 24px 0; }
