@@ -551,6 +551,7 @@ export function BenchLights({ lite, gate }) {
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.02}
+        shadow-radius={5}
       />
       <spotLight ref={rim} target={rimT} color={RIM.color} angle={RIM.angle} penumbra={RIM.penumbra} decay={2} intensity={0} />
     </>

@@ -531,7 +531,8 @@ export default function Stage({ lite = false, tagEls, labelEls, onWarm, onWarmPr
       dpr={lite ? 1 : [1, 1.75]}
       gl={{ antialias: !lite, powerPreference: 'high-performance', alpha: false }}
       camera={{ fov: 13, near: 0.01, far: 260, position: [30, 25, 30] }}
-      shadows={look.shadows ? 'soft' : false}
+      // PCF: three r187 filters it by each light's shadow.radius ('soft' no longer exists and warned)
+      shadows={look.shadows ? 'percentage' : false}
       aria-hidden="true"
       tabIndex={-1}
       data-look={lookId}

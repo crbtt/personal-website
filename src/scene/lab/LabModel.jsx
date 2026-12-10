@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { C } from '../palette.js';
@@ -10,6 +10,7 @@ import { boxGeo } from '../geo.js';
 import { look } from '../looks.js';
 import LabDetails from './LabDetails.jsx';
 import Desk from './Desk.jsx';
+import { contactTex } from '../levels/benchTextures.js';
 
 // The lab in the "7b" look: dark floor and walls, light-grey instruments with crisp edges,
 // lit screens, and LIMS links drawn as glowing traces on the floor (a circuit board in the lab).
@@ -385,6 +386,42 @@ function Traces({ glow }) {
   );
 }
 
+// Contact shadows: a soft dark footprint where each bench meets the floor and each instrument
+// meets its bench, one draw call. The key light's PCF shadow is soft but evenly so; these darken
+// the shadow right at the contact and fade with distance from it, which reads as shadows hardening
+// toward the caster. (On phones, where AO is off, they're the only grounding.)
+const contactPlane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+let contactMat;
+function LabContactShadows() {
+  const ref = useRef();
+  const mat = useMemo(() => {
+    contactMat ??= new THREE.MeshBasicMaterial({ color: '#000000', map: contactTex(), transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    contactMat.userData.lookDone = true; // LookApplier leaves it alone
+    return contactMat;
+  }, []);
+  const items = useMemo(() => {
+    const top = 0.003; // bench tops are at y = 0
+    const floor = FLOOR_Y + 0.003;
+    const at = (k) => stations[k].pos;
+    // [x, y, z, w, d]: the footprint grown so the blurred edge falls just outside it
+    return [
+      ...benches.map((b) => [b.x, floor, b.z, b.w + 0.35, b.d + 0.35]),
+      [at('qtof')[0], top, at('qtof')[2], 1.7, 1.05],
+      [at('lcms')[0], top, at('lcms')[2], 1.0, 1.05],
+      [at('lcms2')[0], top, at('lcms2')[2], 1.0, 1.05],
+      [at('qc')[0], top, at('qc')[2] - 0.1, 0.9, 0.45],
+      [at('intake')[0], top, at('intake')[2], 0.95, 0.6],
+      [at('rack')[0], floor, at('rack')[2], 1.05, 1.25],
+    ];
+  }, []);
+  useLayoutEffect(() => {
+    const m = new THREE.Matrix4();
+    items.forEach(([x, y, z, w, d], i) => ref.current.setMatrixAt(i, m.makeScale(w, 1, d).setPosition(x, y, z)));
+    ref.current.instanceMatrix.needsUpdate = true;
+  }, [items]);
+  return <instancedMesh ref={ref} args={[contactPlane, mat, items.length]} frustumCulled={false} renderOrder={1} />;
+}
+
 export default function LabModel({ glow = () => 0.5, amber = () => 0, lights = true }) {
   const mats = useMats();
   return (
@@ -402,6 +439,7 @@ export default function LabModel({ glow = () => 0.5, amber = () => 0, lights = t
       <Desk />
       <Intake mats={mats} />
       <Rack mats={mats} />
+      {look.shadows && <LabContactShadows />}
       <Traces glow={glow} />
       {look.detail && <LabDetails lights={lights} />}
     </group>
