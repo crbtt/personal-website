@@ -112,7 +112,7 @@ a:hover { color: #d6ff8a; }
 .beat--lab { padding-top: 20vh; height: 95vh; }
 .beat--transition { height: 95vh; }
 .beat--contact { height: 120vh; }
-.beat__panel { position: sticky; top: 20vh; width: min(460px, 38vw); opacity: var(--o, 1); }
+.beat__panel { position: sticky; top: 20vh; width: min(460px, 38vw); opacity: var(--o, 1); translate: 0 var(--y, 0px); }
 .panel {
   background: rgba(13, 23, 20, 0.92); border: 1px solid var(--line-strong); padding: 26px 28px 24px;
   display: grid; gap: 12px;
@@ -194,7 +194,7 @@ a:hover { color: #d6ff8a; }
 /* ---------- static mode: reduced motion or no WebGL ---------- */
 .is-static .beats { padding-top: calc(var(--topbar-h) + 24px); padding-right: clamp(20px, 19vw, 260px); }
 .is-static .beat { height: auto; padding-top: 32px; padding-bottom: 32px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 32px; align-items: center; border-bottom: 1px solid var(--line); }
-.is-static .beat__panel { position: static; width: auto; opacity: 1; }
+.is-static .beat__panel { position: static; width: auto; opacity: 1; translate: none; }
 .is-static .beat__still { order: 0; }
 .is-static .still { width: 100%; height: auto; display: block; border: 1px solid var(--line); }
 .is-static .panel--transition { padding: 0; }

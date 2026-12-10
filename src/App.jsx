@@ -55,6 +55,14 @@ function readoutFor(t) {
 const ENTER = 0.95;
 const SETTLE = 0.2;
 
+// Panel i fades in over t ∈ [i − 0.55, i − 0.3] and out over [i + 0.3, i + 0.5], so it is gone
+// before panel i + 1 is past ~0.1 opacity. The first panel starts shown; the last never leaves.
+function panelFade(t, i, n) {
+  const fin = i === 0 ? 1 : smooth((t - (i - 0.55)) / 0.25);
+  const fout = i < n - 1 ? 1 - smooth((t - (i + 0.3)) / 0.2) : 1;
+  return { fin, fout };
+}
+
 export default function App() {
   const reduced = useMedia('(prefers-reduced-motion: reduce)');
   const mobile = useMedia('(max-width: 767px)');
@@ -117,12 +125,15 @@ export default function App() {
       scrollState.t = t;
       const tagWrap = document.querySelector('.status-tags');
       if (tagWrap) tagWrap.style.setProperty('--tags-o', (1 - smooth(t / 0.3)).toFixed(3));
-      // panel visibility: fade in on entry, fade out as the next beat arrives
+      // panel visibility from the beat position, so only one panel is ever on screen
       panelEls.current.forEach((p, i) => {
         if (!p) return;
-        const fin = i === 0 ? 1 : smooth((vh * ENTER - tops[i]) / (vh * 0.45));
-        const fout = i < secs.length - 1 ? 1 - smooth((vh * ENTER - tops[i + 1]) / (vh * 0.3)) : 1;
-        p.style.setProperty('--o', (fin * fout).toFixed(3));
+        const { fin, fout } = panelFade(t, i, secs.length);
+        const o = fin * fout;
+        p.style.setProperty('--o', o.toFixed(3));
+        // rise 12px into place on entry, lift 12px away on exit
+        p.style.setProperty('--y', `${((1 - fin) * 12 - (1 - fout) * 12).toFixed(1)}px`);
+        p.style.pointerEvents = o < 0.05 ? 'none' : '';
       });
       const idx = Math.round(clamp(t, 0, beats.length - 1));
       setActiveStep(beats[idx].step);
