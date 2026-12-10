@@ -53,6 +53,9 @@ function readoutFor(t) {
 
 // Beat sections: transition while a section's top travels from 95% to 20% of the viewport,
 // then hold (camera at rest, panel pinned) for the rest of the section.
+// The shade behind the panel column (.stage::after): full on bright beats, lighter elsewhere.
+const SCRIM_BASE = 0.5;
+
 const ENTER = 0.95;
 const SETTLE = 0.2;
 
@@ -208,6 +211,7 @@ export default function App() {
       const tagWrap = document.querySelector('.status-tags');
       if (tagWrap) tagWrap.style.setProperty('--tags-o', (1 - smooth(t / 0.3)).toFixed(3));
       // panel visibility from the beat position, so only one panel is ever on screen
+      let scrim = 0;
       panelEls.current.forEach((p, i) => {
         if (!p) return;
         const { fin, fout } = panelFade(t, i, secs.length);
@@ -216,7 +220,10 @@ export default function App() {
         // rise 12px into place on entry, lift 12px away on exit
         p.style.setProperty('--y', `${((1 - fin) * 12 - (1 - fout) * 12).toFixed(1)}px`);
         p.style.pointerEvents = o < 0.05 ? 'none' : '';
+        scrim += o * (beats[i].bright ? 1 : SCRIM_BASE);
       });
+      const stage = document.querySelector('.stage');
+      if (stage) stage.style.setProperty('--scrim', Math.min(1, scrim).toFixed(3));
       const idx = Math.round(clamp(t, 0, beats.length - 1));
       setActiveStep(beats[idx].step);
       setReadout(readoutFor(t));
@@ -378,7 +385,7 @@ export default function App() {
             key={b.id}
             id={`beat-${b.id}`}
             ref={(el) => (sectionEls.current[i] = el)}
-            className={`beat beat--${b.id}${b.transition ? ' beat--transition' : ''}${b.warm ? ' beat--warm' : ''}`}
+            className={`beat beat--${b.id}${b.transition ? ' beat--transition' : ''}${b.warm ? ' beat--warm' : ''}${b.bright ? ' beat--bright' : ''}`}
             aria-labelledby={`beat-${b.id}-h`}
           >
             {!immersive && (

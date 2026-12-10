@@ -3,6 +3,9 @@
   --void: #05090a;
   --panel: #0d1714;
   --panel-2: #15231f;
+  /* Night shift panel glass: how much of the scene shows through, denser over bright scenes */
+  --glass: 0.72;
+  --glass-bright: 0.8;
   --line: #1f3a34;
   --line-strong: #4b7a70;
   --ink: #e4eeea;
@@ -97,7 +100,16 @@ a:hover { color: #d6ff8a; }
 .loading__bar { display: block; width: 180px; height: 2px; background: var(--line); overflow: hidden; }
 .loading__bar span { display: block; height: 100%; width: 40%; background: var(--signal); animation: load 1.1s steps(12) infinite; }
 @keyframes load { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
-.lims-labels { position: absolute; inset: 0; pointer-events: none; }
+.lims-labels { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+/* text-safe shade: darkens the scene behind the panel column on desktop. Strength (--scrim) is set
+   per beat by App: full where the beat is flagged bright in content.js. */
+@media (min-width: 768px) {
+  .app[data-look='nightshift'] .stage::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, rgba(4, 6, 7, 0.55), rgba(4, 6, 7, 0) 46%);
+    opacity: var(--scrim, 0);
+  }
+}
 .lims-label {
   position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap;
   font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--signal);
@@ -319,7 +331,7 @@ a:hover { color: #d6ff8a; }
 .panel--bare .stats .label { font-family: var(--font-body); font-size: 12.5px; letter-spacing: 0; text-transform: none; }
 
 /* status tags over the opening view */
-.status-tags { position: absolute; inset: 0; pointer-events: none; }
+.status-tags { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 .status-tag { position: absolute; left: 0; top: 0; opacity: 0; }
 .status-tag::after { content: ''; position: absolute; left: 0; bottom: 0; width: 1px; height: var(--lift); background: var(--c); opacity: 0.7; }
 .status-tag__box {
@@ -350,7 +362,8 @@ a:hover { color: #d6ff8a; }
 .look-switcher a[aria-current] { background: var(--signal); color: var(--on-signal); }
 
 /* Night shift: panels become glass so the lit room shows through. */
-.app[data-ui='dark'][data-look='nightshift'] .panel { background: rgba(8, 11, 13, 0.72); backdrop-filter: blur(12px); border-color: rgba(159, 231, 216, 0.18); }
+.beat--bright { --glass: var(--glass-bright); }
+.app[data-ui='dark'][data-look='nightshift'] .panel { background: rgba(8, 11, 13, var(--glass)); backdrop-filter: blur(12px); border-color: rgba(159, 231, 216, 0.18); }
 .app[data-ui='dark'][data-look='nightshift'] .scalebar,
 .app[data-ui='dark'][data-look='nightshift'] .topbar { background: rgba(4, 6, 7, 0.7); backdrop-filter: blur(12px); }
 

@@ -320,6 +320,34 @@ function Warmup({ onDone }) {
   return null;
 }
 
+// Dev only: reads the finished frame (after Post, which renders at priority 1) under a screen rect,
+// so panel text contrast can be measured against the real scene. Call window.__probeCanvas(rect)
+// at rest; it resolves with { w, h, data } (RGBA rows, bottom-up) on the next frame.
+function ContrastProbe() {
+  const gl = useThree((s) => s.gl);
+  const req = useRef(null);
+  useEffect(() => {
+    window.__probeCanvas = (rect) => new Promise((res) => (req.current = { rect, res }));
+    return () => delete window.__probeCanvas;
+  }, []);
+  useFrame(() => {
+    const r = req.current;
+    if (!r) return;
+    req.current = null;
+    const c = gl.domElement;
+    const k = c.width / c.clientWidth;
+    const x = Math.max(0, Math.round(r.rect.x * k));
+    const w = Math.min(c.width - x, Math.round(r.rect.width * k));
+    const h = Math.round(r.rect.height * k);
+    const y = Math.max(0, c.height - Math.round((r.rect.y + r.rect.height) * k));
+    const ctx = gl.getContext();
+    const data = new Uint8Array(w * h * 4);
+    ctx.readPixels(x, y, w, h, ctx.RGBA, ctx.UNSIGNED_BYTE, data);
+    r.res({ w, h, k, data });
+  }, 2);
+  return null;
+}
+
 function Lights() {
   const fill = useRef();
   const key = useRef();
@@ -413,6 +441,7 @@ export default function Stage({ lite = false, tagEls, labelEls, onWarm }) {
       </Level>
       <DataBeacon />
       <TagProjector tagEls={tagEls} labelEls={labelEls} />
+      {import.meta.env.DEV && <ContrastProbe />}
       {lookId !== 'current' && <LookApplier />}
       {lookId !== 'current' && <Post lite={lite} />}
     </Canvas>

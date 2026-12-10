@@ -55,6 +55,8 @@ export const scrollCue = {
 /*
  * Beats, in scroll order. Every beat's text is rendered in the DOM.
  * Keep each to: kicker, headline, 1–3 short lines, one key readout. Detail lives in `more`.
+ * `bright`: the scene behind the panel is bright (white deck, gold rods, halos), so the panel gets a
+ * denser glass and a stronger shade behind it (app.css → --glass, .stage::after).
  */
 export const beats = [
   {
@@ -80,6 +82,7 @@ export const beats = [
       'Redesigned a Hamilton Scorpion for the lab’s workflow: 3D-printed fixtures and an operator UI for bench scientists.',
       'The LIMS plans each extraction batch and writes the instrument files.',
     ],
+    bright: true,
     readout: { before: '4 hours', after: '13 min', label: 'sample prep' },
     more: [
       'Loads spanning more than 2 plates: 35% → 0 of 194.',
@@ -95,6 +98,7 @@ export const beats = [
       'Claude reads scanned client submission forms into draft LIMS records for staff review.',
       'Locally hosted document AI keeps sensitive client data on the lab network.',
     ],
+    bright: true,
     readout: { value: '0', unit: 'of 3,243', label: 'wrong values reaching review unflagged (36 real scans)' },
     more: [
       'Built around evaluation against ground truth, human-in-the-loop review, structured JSON output and model sandboxing.',
@@ -110,6 +114,7 @@ export const beats = [
       'Brought the new SCIEX ZenoTOF 8600 into routine use with no established playbook.',
       'Designed the workflow from primary literature and defended it in a technical review with a top-10 pharma client’s leadership. They adopted it: a new service line.',
     ],
+    bright: true,
     readout: { value: '2', unit: 'weeks', label: 'from new instrument to routine use' },
     more: [
       'Deconvolution and top-down proteomics; worked through methods with specialists at ASMS 2026 (San Diego).',
@@ -125,6 +130,7 @@ export const beats = [
       'Co-author of the Goldilocks paper, comparing classical ML, LLMs and few-shot learning for drug discovery.',
       'ML internship: generative molecular models (GANs, VAEs, transformers) in PyTorch for antiviral design. Before that, DFT on HPC clusters.',
     ],
+    bright: true,
     readout: { value: '2024', unit: '', label: 'Communications Chemistry 7, 134' },
     link: { label: 'doi.org/10.1038/s42004-024-01220-4', href: 'https://doi.org/10.1038/s42004-024-01220-4' },
   },
