@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { person, contact, resume } from "../content.js";
-import { Pending } from "./Panel.jsx";
+import { Pending, Featured } from "./Panel.jsx";
 
 // The quick-read path: a plain, printable résumé. It opens as a page under the site's top bar
 // (a non-modal <dialog>, so the nav stays usable; the rest of the page is made inert by App),
@@ -47,7 +47,7 @@ export default function ResumeView({ open, onClose }) {
             </button>
             <a
               className="btn btn--ghost"
-              href={contact.resumePdf.value}
+              href={(import.meta.env.BASE_URL || "/") + contact.resumePdf.value}
               download
             >
               PDF{contact.resumePdf.confirm && <Pending />}
@@ -157,6 +157,8 @@ export default function ResumeView({ open, onClose }) {
               </div>
             </dl>
           </section>
+
+          <Featured className="featured--resume" />
 
           <section aria-labelledby="r-edu">
             <h3 id="r-edu">Education</h3>

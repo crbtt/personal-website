@@ -362,7 +362,7 @@ export default function App() {
           Work
         </button>
         <button type="button" className="topbar__link" onClick={() => jumpToBeat('molecule')}>
-          Publications
+          Research
         </button>
         <button type="button" className="topbar__link" onClick={() => jumpToBeat('contact')}>
           Contact

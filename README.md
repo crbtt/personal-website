@@ -50,8 +50,17 @@ Config lives in `src/scene/looks.js`.
 - Mobile (< 768 px): lighter scene, panels docked at the bottom, horizontal scale bar.
 - No JavaScript: the full content and résumé are injected into `index.html` at build time.
 
+## Résumé PDF
+
+`public/john-corbett-resume.pdf` is printed from `resume/john-corbett-resume.html`. After editing the
+HTML, rebuild it with headless Chrome and check it is still one page:
+
+```bash
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --no-pdf-header-footer --virtual-time-budget=8000 --print-to-pdf=public/john-corbett-resume.pdf "file://$PWD/resume/john-corbett-resume.html"
+```
+
 ## Before going public
 
-- Resolve every `// TODO confirm` in `src/content.js` (email, job title, GitHub, résumé PDF, naming SafeBridge),
-  then set `SHOW_CONFIRM_MARKERS = false` in `src/ui/Panel.jsx`.
-- Add the résumé PDF at `public/john-corbett-resume.pdf`.
+- Resolve the remaining `// TODO confirm` items in `src/content.js` (DFT method detail on the molecule
+  beat, the safety line on the door beat), then set `SHOW_CONFIRM_MARKERS = false` in `src/ui/Panel.jsx`.
+- Set the production domain in `index.html` (og:url, og:image).

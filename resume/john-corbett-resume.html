@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- Source of public/john-corbett-resume.pdf. Rebuild: see README ("Résumé PDF"). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>John Corbett · Résumé</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;0,900;1,400;1,700&display=swap">
+<style>
+  @page { size: letter; margin: 0.3in 0.48in 0.26in; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Lato, 'Helvetica Neue', Arial, sans-serif; font-size: 8.9pt; line-height: 1.2; color: #111; }
+  h1 { margin: 0; font-size: 20pt; font-weight: 900; color: #1f3864; letter-spacing: -0.2pt; }
+  .tag { margin: 1pt 0 0; color: #2f5496; font-size: 10.5pt; }
+  .meta { margin: 1pt 0 0; color: #555; }
+  .meta a, .tag a { color: inherit; text-decoration: none; }
+  h2 { margin: 6pt 0 2.5pt; padding-bottom: 1.5pt; border-bottom: 1.2pt solid #1f3864; color: #1f3864; font-size: 10.5pt; font-weight: 900; letter-spacing: 0.2pt; }
+  p { margin: 0; }
+  .org { display: flex; justify-content: space-between; margin-top: 3pt; color: #2f5496; font-weight: 700; }
+  .role { display: flex; justify-content: space-between; font-weight: 700; font-style: italic; }
+  .dates { font-weight: 400; font-style: normal; color: #555; }
+  ul { margin: 1pt 0 0; padding-left: 13pt; }
+  li { margin: 0.5pt 0; }
+  b { font-weight: 700; }
+  .skills p { margin: 0.6pt 0; }
+</style>
+</head>
+<body>
+  <h1>John Corbett</h1>
+  <p class="tag">Applied AI for Life Sciences &nbsp;|&nbsp; Scientific Software &nbsp;|&nbsp; Analytical Chemistry</p>
+  <p class="meta">Mountain View / San Francisco, CA &nbsp;|&nbsp; <a href="mailto:john.corbett@fulbrightmail.org">john.corbett@fulbrightmail.org</a> &nbsp;|&nbsp; <a href="https://www.linkedin.com/in/john--corbett">linkedin.com/in/john--corbett</a> &nbsp;|&nbsp; <a href="https://github.com/crbtt">github.com/crbtt</a></p>
+
+  <h2>SUMMARY</h2>
+  <p>Analytical chemist and software engineer who builds AI systems that scientists trust. Sole developer of the LIMS my entire lab runs on, from sample tracking and client reporting to robotics, billing, and audits, with Claude-powered intake built in. Three years of LC-MS/MS and HRMS work for 40+ pharma and biotech clients, plus generative molecular ML (Commun Chem, 2024).</p>
+
+  <h2>SKILLS</h2>
+  <div class="skills">
+    <p><b>LLM applications:</b> Claude (headless Claude Code, structured JSON output), prompt and context design, evaluation against ground truth, human-in-the-loop review, model sandboxing, LoRA fine-tuning, local vision models (Llama 3.2 Vision, Docling, OCR)</p>
+    <p><b>Software:</b> Python (NumPy, SciPy, pandas, Flask), JavaScript, React, Node.js, SQL, PostgreSQL, REST APIs, Git, automated testing</p>
+    <p><b>Regulated lab data:</b> Audit trails, electronic signatures, chain of custody, 21 CFR Part 11, ISO/IEC 17025, AIHA LAP</p>
+    <p><b>Science:</b> LC-MS/MS, HRMS (SCIEX ZenoTOF 8600), ADC and intact-protein characterization, method development and validation, RDKit, PyTorch, DFT (Gaussian) on HPC</p>
+  </div>
+
+  <h2>EXPERIENCE</h2>
+  <p class="org"><span>SafeBridge Consultants (Trinity Consultants), Sunnyvale, CA</span></p>
+  <p class="role"><span>Lab Systems Analyst</span><span class="dates">Mar 2025 – Present</span></p>
+  <ul>
+    <li><b>Single-handedly designed, built, and deployed the LIMS the entire lab runs on</b> (React, Node/Express, Python Flask, PostgreSQL): one system for sample and client tracking, data storage and management, method development, client reporting, audit trails, liquid-handler control, billing and financial tracking, and lab ordering and shipping. System of record for 714 projects and 24,900+ samples in 2026, used in internal and external audits.</li>
+    <li>Built Claude-powered intake that reads scanned client forms into the LIMS; on 36 real scans (3,243 values), <b>no wrong value reached review unflagged</b>.</li>
+    <li>Ran structured interviews with chemists, hygienists, and billing staff, then replaced paper and spreadsheet steps from sample login to report sign-off; validated each release number for number against the old process and trained every user.</li>
+    <li>Designed for auditability: e-signatures bound to a cryptographic hash of the exact content signed, and a database-enforced locked chain of custody with versioned amendments (21 CFR Part 11, ISO/IEC 17025).</li>
+    <li>Recovered the lab's method history from 4,880 legacy files into 61 verified, structured methods; prototyped local vision models with LoRA fine-tuning.</li>
+    <li><b>Redesigned the Hamilton Scorpion liquid handler</b> for the lab's workflow and integrated it with the LIMS, which plans each run and writes its instrument files, <b>cutting sample prep from 4 hours to 13 minutes</b>; piped SCIEX OS results into automated review, with no vendor API for either.</li>
+    <li><b>Opened a new service line:</b> designed an ADC degradation workflow from primary literature on the SCIEX ZenoTOF 8600 (sole operator), adopted by a top-10 pharma client after I defended it to their leadership. Given raw TOF data, Claude worked out the degradation pathway of an ADC reacting with a cleaning agent.</li>
+  </ul>
+  <p class="role"><span>Chemist I</span><span class="dates">Aug 2023 – Mar 2025</span></p>
+  <ul>
+    <li>Primary LC-MS/MS operator: 287 projects in 2024 ($1.24M billed, about 49% of lab output) and 520+ projects since Aug 2023; designed the lab's quality control systems and review analysts' reports and chromatography on my methods.</li>
+  </ul>
+
+  <p class="org"><span>ViralMoment, Menlo Park, CA</span><span class="dates">2022 – 2025</span></p>
+  <p class="role"><span>AI Consultant (part-time, intermittent)</span></p>
+  <ul><li>Advised a venture-backed social video AI startup on optimizing its computer vision pipeline and improving its sentiment analysis tool for video.</li></ul>
+
+  <p class="org"><span>Collaborations Pharmaceuticals, Raleigh, NC</span><span class="dates">May 2022 – Aug 2022</span></p>
+  <p class="role"><span>Machine Learning Intern</span></p>
+  <ul><li>Designed and trained generative molecular models (GANs, VAEs, transformers) in PyTorch for antiviral small-molecule design, with RDKit pipelines for curation; implemented model architectures for the Goldilocks benchmark (below).</li></ul>
+
+  <h2>PUBLICATION</h2>
+  <p>Snyder SH, Vignaux PA, Ozalp MK, Gerlach J, Puhl AC, Lane TR, <b>Corbett J</b>, Urbina F, Ekins S. The Goldilocks paradigm: comparing classical machine learning, large language models, and few-shot learning for drug discovery applications. <i>Commun Chem</i> 7, 134 (2024).</p>
+
+  <h2>EDUCATION</h2>
+  <p class="org"><span>Westmont College, Santa Barbara, CA</span><span class="dates">May 2022</span></p>
+  <p>B.S. Chemistry, B.A. Biology, B.A. Religious Studies &nbsp;|&nbsp; GPA 3.97 &nbsp;|&nbsp; Major Honors in Chemistry: computational chemistry and molecular modeling on supercomputing (HPC) clusters &nbsp;|&nbsp; Outstanding Graduate, Religious Studies</p>
+
+  <h2>ADDITIONAL</h2>
+  <p><b>Stanford Datathon for Social Good</b> (May 2026): designed the challenges and bounties for a datathon and hackathon built on operational data from Hope's Corner, a Mountain View nonprofit where I am a volunteer team lead, and presented the data to Stanford data science students. <b>Fulbright English Teaching Assistant</b>, Czech nursing school (2022 to 2023). <b>Languages:</b> Spanish (advanced), Czech (basic).</p>
+</body>
+</html>

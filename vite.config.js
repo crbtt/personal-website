@@ -2,8 +2,9 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { person, contact, beats, resume } from './src/content.js';
+import { person, contact, beats, resume, press } from './src/content.js';
 
+const txt = (l) => (typeof l === 'string' ? l : l.text);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // Static HTML of every beat and the résumé, injected into #root at build time so crawlers and
@@ -14,7 +15,7 @@ function prerenderContent() {
       const r = b.readout
         ? `<p>${esc(r_(b.readout))}</p>`
         : '';
-      return `<section><h2>${esc(b.headline)}</h2>${b.lines.map((l) => `<p>${esc(l)}</p>`).join('')}${r}${(b.more || []).map((m) => `<p>${esc(m)}</p>`).join('')}${b.credit ? `<p>${esc(b.credit)}</p>` : ''}</section>`;
+      return `<section><h2>${esc(b.headline)}</h2>${b.lines.map((l) => `<p>${esc(txt(l))}</p>`).join('')}${r}${(b.more || []).map((m) => `<p>${esc(txt(m))}</p>`).join('')}${(b.about || []).map((m) => `<p>${esc(txt(m))}</p>`).join('')}${b.credit ? `<p>${esc(b.credit)}</p>` : ''}</section>`;
     })
     .join('');
   const exp = resume.experience
@@ -25,14 +26,23 @@ function prerenderContent() {
   const portrait = person.portrait
     ? `<img src="./${person.portrait.jpg}" alt="${esc(person.portrait.alt)}" width="240" height="300">`
     : '';
-  return `<div class="prerender"><h1>${esc(person.name)}</h1>${portrait}<p>${esc(person.headline)}</p><p>${esc(person.shortBio)}</p>
-<p><a href="mailto:${contact.email.value}">${esc(contact.email.value)}</a> · <a href="${contact.linkedin}">LinkedIn</a></p>
-${beatHtml}<h2>Experience</h2>${exp}<h2>Publications</h2>${pubs}<h2>Skills</h2><ul>${skills}</ul><h2>Education</h2><ul>${resume.education.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></div>`;
+  const featured = press.map((p) => `<li><a href="${p.href}">${esc(p.title)}</a> (${esc(p.source)}): ${esc(p.note)}</li>`).join('');
+  return `<div class="prerender"><h1>${esc(person.name)}</h1>${portrait}<p>${esc(person.headline)}</p><p>${esc(person.currentRole.title)} · ${esc(person.currentRole.org)} · ${esc(person.location)}</p><p>${esc(person.seeking)}</p><p>${esc(person.shortBio)}</p>
+<p><a href="mailto:${contact.email.value}">${esc(contact.email.value)}</a> · <a href="${contact.linkedin}">LinkedIn</a> · <a href="${contact.github.value}">GitHub</a> · <a href="./${contact.resumePdf.value}">Résumé (PDF)</a></p>
+${beatHtml}<h2>Experience</h2>${exp}<h2>Publications</h2>${pubs}<h2>Featured in</h2><ul>${featured}</ul><h2>Skills</h2><ul>${skills}</ul><h2>Education</h2><ul>${resume.education.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></div>`;
 }
-// JSON-LD Person for search engines, from content.js so no fact is typed twice. No job title until
-// the role is confirmed (content.js marks it TODO confirm).
+// JSON-LD Person for search engines, from content.js so no fact is typed twice.
 function jsonLd() {
-  const data = { '@context': 'https://schema.org', '@type': 'Person', name: person.name, sameAs: [contact.linkedin] };
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: person.name,
+    jobTitle: person.currentRole.title,
+    worksFor: { '@type': 'Organization', name: person.currentRole.org },
+    email: `mailto:${contact.email.value}`,
+    alumniOf: { '@type': 'CollegeOrUniversity', name: 'Westmont College' },
+    sameAs: [contact.linkedin, contact.github.value],
+  };
   return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 }
 function r_(r) {

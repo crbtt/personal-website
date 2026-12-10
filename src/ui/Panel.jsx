@@ -1,8 +1,11 @@
-import { person, contact, handoff } from '../content.js';
+import { person, contact, handoff, press } from '../content.js';
 import { countable, formatCount } from './countUp.js';
 
 // Set to false once every [confirm] item has been checked.
 export const SHOW_CONFIRM_MARKERS = true;
+
+// A line is a string, or { text, confirm } for wording still waiting on John.
+const Line = ({ l }) => (typeof l === 'string' ? l : <>{l.text}{l.confirm && <Pending />}</>);
 
 export function Pending() {
   if (!SHOW_CONFIRM_MARKERS) return null;
@@ -104,6 +107,29 @@ export function ContactBlock({ onOpenResume }) {
   );
 }
 
+// Public write-ups about John, shown as link cards on the desk (contact) card and in the résumé view.
+export function Featured({ className = '' }) {
+  return (
+    <section className={`featured ${className}`} aria-label="Featured in">
+      <p className="label featured__label">Featured in</p>
+      <ul className="featured__list">
+        {press.map((p) => (
+          <li key={p.href}>
+            <a href={p.href} target="_blank" rel="noreferrer">
+              <span className="featured__title">
+                {p.title} <span aria-hidden="true">↗</span>
+              </span>
+              <span className="featured__note">
+                {p.note} · <span className="featured__source">{p.source}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 // The contact card leads with a photo: the last frame of the run is a person, not a room.
 function Portrait() {
   const base = import.meta.env.BASE_URL || '/';
@@ -125,12 +151,32 @@ function Portrait() {
 // kicker, headline and readout, with the rest behind a "Details" toggle, so the scene keeps most of
 // the screen. Beats without a readout (the opening) keep their stats in view instead. The static page
 // and the no-JS prerender always show everything.
-function parts(beat) {
+function parts(beat, compact) {
   const lines = beat.lines.map((l, i) => (
     <p key={i} className="panel__line">
-      {l}
+      <Line l={l} />
     </p>
   ));
+  const aboutList = beat.about ? (
+    <ul className="panel__about">
+      {beat.about.map((a, i) => (
+        <li key={i}>
+          <Line l={a} />
+        </li>
+      ))}
+    </ul>
+  ) : null;
+  // the desk card: a short bio behind its own toggle (the desk props show it too)
+  const about = aboutList ? (
+    compact ? (
+      aboutList
+    ) : (
+      <details className="more more--about">
+        <summary>About John</summary>
+        {aboutList}
+      </details>
+    )
+  ) : null;
   const detail =
     lines.length > 0 || beat.showRole ? (
       <>
@@ -154,8 +200,9 @@ function parts(beat) {
     </ul>
   ) : null;
   const rest =
-    beat.link || beat.credit || beat.more ? (
+    beat.link || beat.credit || beat.more || (compact && about) ? (
       <>
+        {compact && about}
         {beat.link && (
           <p className="panel__link">
             <a href={beat.link.href} target="_blank" rel="noreferrer">
@@ -169,20 +216,22 @@ function parts(beat) {
             <summary>More</summary>
             <ul>
               {beat.more.map((m, i) => (
-                <li key={i}>{m}</li>
+                <li key={i}>
+                  <Line l={m} />
+                </li>
               ))}
             </ul>
           </details>
         )}
       </>
     ) : null;
-  return { detail, stats, rest };
+  return { detail, stats, rest, about: compact ? null : about };
 }
 
 export default function Panel({ beat, onOpenResume, headingLevel = 2, compact = false, animate = false }) {
   const H = `h${headingLevel}`;
   const cls = `panel${beat.warm ? ' panel--warm' : ''}${beat.transition ? ' panel--transition' : ''}${beat.bare ? ' panel--bare' : ''}${beat.contact ? ' panel--contact' : ''}${compact ? ' panel--compact' : ''}`;
-  const { detail, stats, rest } = parts(beat);
+  const { detail, stats, rest, about } = parts(beat, compact);
   const statsInView = !compact || !beat.readout;
   const hidden = compact && (detail || (!statsInView && stats) || rest);
   const body = (
@@ -208,11 +257,13 @@ export default function Panel({ beat, onOpenResume, headingLevel = 2, compact = 
           </div>
         </details>
       )}
+      {beat.featured && <Featured />}
       {beat.contact && <ContactBlock onOpenResume={onOpenResume} />}
+      {about}
     </>
   );
   return (
-    <article className={cls} aria-labelledby={`beat-${beat.id}-h`} data-lenis-prevent={compact ? '' : undefined}>
+    <article className={cls} aria-labelledby={`beat-${beat.id}-h`} data-lenis-prevent={compact || beat.contact ? '' : undefined}>
       {beat.contact ? (
         <>
           <Portrait />
