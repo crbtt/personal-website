@@ -27,7 +27,6 @@ const Stage = lazy(() =>
 const LOAD_STEPS = { loading: 'Loading', building: 'Building the lab', warming: 'Warming up' };
 
 // Status tags over the opening view: staggered leader heights so neighbours don't collide.
-const TAG_LIFT = { qtof: 34, lcms: 96, lcms2: 34, qc: 150, liquidHandler: 44, intake: 40, rack: 40 };
 const STATUS_COLOR = { running: '#b6ff3b', online: '#b6ff3b', scanning: '#b6ff3b', 'batch 3 of 4': '#ffb347', idle: '#9db0ab', review: '#9db0ab' };
 
 function hasWebGL() {
@@ -398,7 +397,7 @@ export default function App() {
           </div>
           <div className="status-tags">
             {Object.keys(tagAnchors).map((k) => (
-              <span key={k} ref={(el) => (tagEls.current[k] = el)} className="status-tag" style={{ '--lift': `${TAG_LIFT[k] ?? 36}px`, '--c': STATUS_COLOR[stations[k].status] || '#9db0ab' }}>
+              <span key={k} ref={(el) => (tagEls.current[k] = el)} className="status-tag" style={{ '--lift': '34px', '--c': STATUS_COLOR[stations[k].status] || '#9db0ab' }}>
                 <span className="status-tag__box">
                   <i />
                   <b>{stations[k].label.replace(' · HRMS', '')}</b> · {stations[k].status}

@@ -408,11 +408,12 @@ a:hover { color: #d6ff8a; }
   background: rgba(8, 14, 16, 0.92); border: 1px solid #2c4146;
   font-family: var(--font-body); font-size: 12px; color: #9db0ab;
 }
+.status-tag[data-flip='true'] .status-tag__box { left: auto; right: -12px; } /* hangs left of its leader (TagProjector) */
 .status-tag__box b { color: var(--ink); font-weight: 600; }
 .status-tag__box i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
 .status-tags__note { position: absolute; right: clamp(120px, 14vw, 220px); bottom: 28px; opacity: var(--tags-o, 1); }
 .lims-label { transform-origin: 0 0; }
-.lims-label { translate: -50% -130%; }
+.lims-label { translate: -50% calc(-130% - var(--dy, 0px)); } /* --dy: TagProjector slides a label up off its neighbour */
 @media (max-width: 767px) { .status-tags { display: none; } }
 
 @media (max-width: 600px) {

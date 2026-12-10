@@ -138,23 +138,70 @@ function CameraRig() {
 }
 
 // Projects lab anchors to the screen and moves the DOM tags (status tags and LIMS labels).
+// Projects the status tags (opening shot) and LIMS labels (system beat) onto their anchors, then
+// lays them out so none collide. Box sizes, the panels' resting rects and the scale rail are read
+// once (after fonts load, and on resize); per frame there are only projections and writes.
+// Tags: sorted by screen x, each takes the lowest leader (34 px, then 8 px steps up to +200 px) where its box, hanging right of the leader or else left, clears the tags before it, the
+// active panel, the scale rail and the topbar. Labels do the same by sliding up. A tag whose anchor
+// or leader is under the panel or rail, or that finds no clear spot, fades out. Lifts and fades are
+// eased so nothing jumps.
+const TAG_GAP = 6;
+const TAG_MIN_LIFT = 34; // every leader starts this short and grows only as far as it must
+const TAG_MAX_RISE = 200;
+const hit = (a, b, g = 0) => a && b && a.l < b.r + g && a.r + g > b.l && a.t < b.b + g && a.b + g > b.t;
+
 function TagProjector({ tagEls, labelEls }) {
   const { camera, size } = useThree();
   const v = useMemo(() => new THREE.Vector3(), []);
+  const lay = useRef({ sizes: new Map(), base: new Map(), off: new Map(), vis: new Map(), panels: [], rail: null, ceil: 0 });
+
+  useEffect(() => {
+    const L = lay.current;
+    const measure = () => {
+      for (const els of [tagEls, labelEls]) {
+        for (const k of Object.keys(tagAnchors)) {
+          const el = els.current?.[k];
+          if (!el) continue;
+          const box = el.querySelector('.status-tag__box') || el;
+          L.sizes.set(el, { w: box.offsetWidth, h: box.offsetHeight });
+          if (!L.base.has(el)) L.base.set(el, el.classList.contains('status-tag') ? TAG_MIN_LIFT : 0);
+        }
+      }
+      // each panel's rect when pinned at rest (its sticky top), so it doesn't matter where the page is now
+      L.panels = [...document.querySelectorAll('.beat__panel')].map((wrap) => {
+        const r = (wrap.firstElementChild || wrap).getBoundingClientRect();
+        const top = parseFloat(getComputedStyle(wrap).top);
+        const t = Number.isFinite(top) ? top : r.top;
+        return { l: r.left, r: r.right, t, b: t + r.height };
+      });
+      const rail = document.querySelector('.scalebar')?.getBoundingClientRect();
+      L.rail = rail ? { l: rail.left, r: rail.right, t: rail.top, b: rail.bottom } : null;
+      L.ceil = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0;
+    };
+    measure();
+    document.fonts?.ready.then(measure);
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [tagEls, labelEls]);
+
   useFrame(() => {
+    const L = lay.current;
     const t = scrollState.t;
     const { d } = cameraAt(t);
     const s = Math.pow(10, 1 - d);
+    const panel = L.panels[Math.round(Math.max(0, Math.min(L.panels.length - 1, t)))];
     const sets = [
-      [tagEls, tagsAt(t)],
-      [labelEls, limsLabelsAt(t)],
+      [tagEls, tagsAt(t), true],
+      [labelEls, limsLabelsAt(t), false],
     ];
-    for (const [els, show] of sets) {
+    for (const [els, show, isTag] of sets) {
+      const items = [];
       for (const key of Object.keys(tagAnchors)) {
         const el = els.current?.[key];
         if (!el) continue;
         if (show < 0.01) {
           el.style.opacity = '0';
+          L.vis.delete(el);
           continue;
         }
         v.set(...tagAnchors[key]).multiplyScalar(s).add(pullbackAt(t).lab);
@@ -162,7 +209,76 @@ function TagProjector({ tagEls, labelEls }) {
         const x = (v.x * 0.5 + 0.5) * size.width;
         const y = (-v.y * 0.5 + 0.5) * size.height;
         el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-        el.style.opacity = v.z < 1 ? show.toFixed(3) : '0';
+        if (v.z >= 1) {
+          el.style.opacity = '0';
+          continue;
+        }
+        items.push({ el, x, y });
+      }
+      // Each tag hangs its box right or left of its leader. With at most seven, every assignment
+      // is tried (128 greedy layouts, left to right, lowest clear leader each); the best hides
+      // fewest, then rises least, and last frame's wins ties so boxes don't flip back and forth.
+      // Solved again only when an anchor moves more than 4 px, so at rest it costs nothing.
+      items.sort((a, b) => a.x - b.x);
+      const solve = (mask) => {
+        const placed = [];
+        const out = new Map();
+        let score = 0;
+        items.forEach((it, i) => {
+          const flip = isTag && !!(mask & (1 << i));
+          const { w = 0, h = 0 } = L.sizes.get(it.el) || {};
+          const base = L.base.get(it.el) || 0;
+          // tag: box 12 px past the leader, bottom at the leader's top; label: centred, 30% of its height up
+          const rect = (o) =>
+            isTag
+              ? { l: flip ? it.x + 12 - w : it.x - 12, r: flip ? it.x + 12 : it.x - 12 + w, b: it.y - base - o, t: it.y - base - o - h }
+              : { l: it.x - w / 2, r: it.x + w / 2, b: it.y - 0.3 * h - o, t: it.y - 1.3 * h - o };
+          const stem = (o) => ({ l: it.x - 1, r: it.x + 1, t: it.y - base - o, b: it.y });
+          let res = { o: 0, flip, blocked: true };
+          for (let k = 0; k <= TAG_MAX_RISE; k += 8) {
+            if (isTag && (hit(stem(k), panel) || hit(stem(k), L.rail))) break;
+            const r = rect(k);
+            if (r.t > L.ceil + TAG_GAP && !hit(r, panel, TAG_GAP) && !hit(r, L.rail, TAG_GAP) && !placed.some((p) => hit(p, r, TAG_GAP))) {
+              placed.push(r);
+              res = { o: k, flip, blocked: false };
+              break;
+            }
+          }
+          score += res.blocked ? 1e4 : res.o;
+          out.set(it.el, res);
+        });
+        return { out, score, mask };
+      };
+      const key = isTag ? 'tagSolve' : 'labelSolve';
+      const prev = L[key];
+      const moved = !prev || prev.items.length !== items.length || items.some((it) => {
+        const p = prev.pos.get(it.el);
+        return !p || Math.abs(p[0] - it.x) > 4 || Math.abs(p[1] - it.y) > 4;
+      });
+      if (moved || prev.panel !== panel) {
+        let best = prev ? solve(prev.best.mask) : null;
+        const n = isTag ? 1 << items.length : 1;
+        for (let m = 0; m < n; m++) {
+          const r = solve(m);
+          if (!best || r.score < best.score) best = r;
+        }
+        L[key] = { best, items, panel, pos: new Map(items.map((it) => [it.el, [it.x, it.y]])) };
+      }
+      const chosen = L[key].best.out;
+      for (const it of items) {
+        const { o, flip, blocked } = chosen.get(it.el) || { o: 0, flip: false, blocked: true };
+        const base = L.base.get(it.el) || 0;
+        if (isTag && it.el.dataset.flip !== String(flip)) it.el.dataset.flip = String(flip);
+        const cur = L.off.get(it.el) ?? o;
+        const next = cur + (o - cur) * 0.2;
+        L.off.set(it.el, next);
+        if (isTag) it.el.style.setProperty('--lift', `${(base + next).toFixed(1)}px`);
+        else it.el.style.setProperty('--dy', `${next.toFixed(1)}px`);
+        const want = blocked ? 0 : 1;
+        const prev = L.vis.get(it.el) ?? want;
+        const vis = prev + (want - prev) * 0.2;
+        L.vis.set(it.el, vis);
+        it.el.style.opacity = (show * vis).toFixed(3);
       }
     }
   });
