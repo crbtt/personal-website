@@ -59,5 +59,19 @@ export default defineConfig({
   build: {
     target: 'es2020',
     chunkSizeWarningLimit: 900,
+    // Vendor code in its own chunks, so a change to the scene doesn't bust the cached three.js and
+    // post-processing downloads. All three load only with the stage (behind the lazy import).
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          // only the matched modules: by default a group also drags in their dependencies (React)
+          includeDependenciesRecursively: false,
+          groups: [
+            { name: 'three', test: /node_modules[\\/]three[\\/]/, priority: 30 },
+            { name: 'post', test: /node_modules[\\/](postprocessing|n8ao|@react-three[\\/]postprocessing)[\\/]/, priority: 20 },
+          ],
+        },
+      },
+    },
   },
 });
