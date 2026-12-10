@@ -13,8 +13,8 @@ about one beat's look, follow `prompt.md`'s process for that beat as well.
 
 | | Items |
 |---|---|
-| Done, on `main` | 1, 2, 6, 9, 13 (each item below says what was built and what's still unchecked) |
-| Open | 3, 4, 5, 7, 8, 11, 12, 14, 15, 16, 17, 18, 19, 20 |
+| Done, on `main` | 1, 2, 3, 4, 5, 6, 9, 13, 17 (each item below says what was built and what's still unchecked) |
+| Open | 7, 8, 11, 12, 14, 15, 16, 18, 19, 20 |
 | Removed | 10 (end card and "Replay"): the end of the run and the "Explore lab →" button wait on Phase 2 (`/lab`) and where the site goes after it. John is returning to Phase 2 before the site goes live, so don't redesign the contact beat's actions or the footer here. |
 
 ### Notes for the next agent
@@ -34,7 +34,13 @@ about one beat's look, follow `prompt.md`'s process for that beat as well.
 - **Data → system now has its own machinery** (`pullback.js`, `DataBeacon`, `pullGate`). Anything
   that positions lab-scale things during `t` 5 → 6 must add `pullbackAt(t).lab`, as the practical
   lights and LIMS labels do.
-- **Panels.** Opacity and lift come from `--o` / `--y` (item 1). On phones in the 3D run, panels are
+- **Hidden pane.** When `document.visibilityState` is `hidden`, the browser runs no animation
+  frames and no smooth scrolls: Warmup never starts (the 5 s fallback lifts the loader) and
+  `scrollTo({ behavior: 'smooth' })` doesn't move. Show the pane, or check with instant scrolls.
+- **Scale bar.** Desktop is a 52 px rail (item 4); the subject-framing check is "no hero object
+  under x > innerWidth − 2vw − 52". Hover chips can't use `backdrop-filter` (nested inside the
+  rail's, Chromium drops them).
+- **Panels.** Opacity and lift come from `--o` / `--y` (item 1), the parts' stagger from `--reveal` (item 3). On phones in the 3D run, panels are
   `compact` (item 6), and the content splits into `parts(beat)` in `Panel.jsx`.
 
 ---
@@ -94,7 +100,22 @@ snaps with the résumé open, during the dive, or with reduced motion (no Lenis)
 1 s, so a `scrollTo` that replaces it (a topbar jump) can't leave it stuck.
 Not yet checked by hand: cancelling mid-snap with the wheel, and touch momentum on a real phone.
 
-### 3. Panel entrance choreography, with readouts that count up
+### 3. Panel entrance choreography, with readouts that count up ✅ done (`f7d5b80`)
+
+**Done.** App sets `--reveal` (the panel's fade-in, `fin`) next to `--o`. In `app.css` the direct
+children of `.panel` / `.panel__body` get `--i` by class (kicker 0, headline 1, lines 2, readout 3,
+stats/contact 4, link/credit/More/Details 5) and follow `--reveal` 0.08 apart, so parts inside a
+closed Details toggle don't animate. `src/ui/countUp.js`: readouts with a plain number count up over
+900 ms the first time the panel's opacity passes 0.9 (`data-counted` on the panel, once per visit);
+`2024` and `0` don't count. Before → after strikes `4 hours` (a scaled line) for 320 ms, then
+counts `13 min`. The real value stays in the DOM (transparent while counting) and the counting copy
+is `aria-hidden`. Panel takes `animate` (App passes `immersive`), so the static page, reduced motion
+and the prerender are unchanged. The stagger is scroll-driven, not timed, so a fast scroll shows it
+quickly and the snap's 0.9 s glide sets the pace at rest.
+Not yet checked by hand: how the count reads at 60 fps (the pane ran it at a few fps).
+
+<details><summary>Original brief</summary>
+
 
 **What's wrong.** Panels only fade. Award-level scroll sites stagger the type in: kicker, headline,
 body, then the number. The readout wells (`2 weeks`, `0 of 3,243`, `~165,000`) are the strongest proof
@@ -115,7 +136,20 @@ the lines and stats may be inside the closed "Details" toggle, so only the visib
 **Done when.** Each panel's arrival reads as one short sequence (about 600 ms) at rest, and scrolling back
 up and down again doesn't replay the count-up more than once per visit.
 
-### 4. Desktop scale bar: a slim rail that doesn't cover the subject
+</details>
+
+### 4. Desktop scale bar: a slim rail that doesn't cover the subject ✅ done (`6e6e444`)
+
+**Done.** At 1024 px and up (`@media (min-width: 1024px)` in `app.css`) the scale bar is a 52 px
+rail: "Scale" and the live readout (12 px, wraps for "the system") on top, ticks below. Only the
+active step's caption shows, as a chip left of the rail; hover or focus shows every step's label and
+caption. `data · system · door` sit after a short hairline with squarer ticks (`is-chapter`, the
+first label without a digit). The header still says "Scale" (renaming waits for John). No keyframes
+changed: at 1440 × 900 and 1280 × 800 every beat's subject is clear of the rail. The active chip
+can touch the edge of the scene (the vial rack's right vial, the contact monitor's lower right).
+
+<details><summary>Original brief</summary>
+
 
 **What's wrong.** The scale bar is about 150 px wide, mid-right. The camera's view offset
 (`setViewOffset(−0.17w)` in `Stage.jsx`) pushes every subject right, straight under it: it covers the
@@ -132,7 +166,18 @@ molecule, the system board's right edge and the monitor on John's desk. The last
 
 **Done when.** At 1440 × 900 and 1280 × 800, no beat's hero object is behind the rail.
 
-### 5. Mobile scale bar: keep the active step in view
+</details>
+
+### 5. Mobile scale bar: keep the active step in view ✅ done (`c84cf58`)
+
+**Done.** The strip's overflow moved from `.scalebar` to `.scalebar__steps`. `ScaleBar.jsx` centres
+the active step when it changes and when the strip resizes, scrolling only the strip (`scrollTo` on
+the list rather than `scrollIntoView`, which can scroll the page too); smooth unless reduced motion.
+`data-more="start end"` marks the edges hiding steps and the mask fades only those. At 375 px,
+`door` is fully visible at its beat. Not yet checked by hand: the smooth scroll on a real phone.
+
+<details><summary>Original brief</summary>
+
 
 **What's wrong.** Below 1024 px the scale bar is a horizontally scrolling strip. At 390 px, `door` is
 cut off at the right edge, and the active step can scroll out of view with no sign that there's more.
@@ -144,6 +189,8 @@ cut off at the right edge, and the active step can scroll out of view with no si
   on `.scalebar__steps`, only while it overflows.
 
 **Done when.** At 390 px the active step is always fully visible and the strip clearly scrolls.
+
+</details>
 
 ### 6. Mobile panels: a compact sheet, and stats that fit ✅ done (`3cae1c7`)
 
@@ -309,7 +356,19 @@ can touch at narrow desktop widths.
 
 ## D. Speed and loading
 
-### 17. A first frame that isn't black
+### 17. A first frame that isn't black ✅ done (`c8318a6`)
+
+**Done.** `.loading-still` shows `<Still step="lab" />` at 55% opacity where the opening shot will
+sit (right of the panel on desktop, under the topbar on phones) and fades out once Warmup starts,
+when the real scene is drawing. The loader reads "Loading" (the Stage chunk; `lazy()` fires
+`stage:loaded`), "Building the lab", then "Warming up" with a filling bar (`onWarmProgress` from
+`Warmup`, written to `--k` on the bar, no React re-render per frame). `deskTextures.js` makes the
+canvases `grain()` reads back with `willReadFrequently`; the console warnings are gone.
+Not done: timing at 4× CPU slowdown (the pane can't throttle). The still is the schematic SVG,
+not a render; a real still of the opening shot would pair with item 20's `og.jpg`.
+
+<details><summary>Original brief</summary>
+
 
 **What's wrong.** The loader ("Equilibrating the column") sits on a black screen for the 1.35 MB Stage chunk,
 the canvas-texture generation and the shader warm-up. The console shows repeated
@@ -325,6 +384,8 @@ the canvas-texture generation and the shader warm-up. The console shows repeated
 
 **Done when.** The first paint shows the lab, not black; the warnings are gone; time to ready is the same or
 better (measure with the Performance panel at 4× CPU slowdown).
+
+</details>
 
 ### 18. Split the Stage chunk and warm up in the background
 
@@ -383,6 +444,6 @@ no-JS prerender is unchanged.
 
 ## Suggested order
 
-1, 2, 6, 9 and 13 are done. Next: 4 and 5 (the scale bar covers the subject on desktop and hides the active
-step on phones), then 3. Items 11, 12, 14 and 15 are per-beat look passes (14 pairs well with 9's dark
-stretch). Items 17, 18 and 19 are speed. Item 20 waits for a domain, and launch waits on Phase 2.
+1–6, 9, 13 and 17 are done. Next: 16 (tags vs the new rail and panel), then the per-beat look passes
+11, 12, 14 and 15 (14 pairs well with 9's dark stretch; 12 can now drop its "move left of the rail"
+step if the molecule reads well). Items 18 and 19 are speed. Item 20 waits for a domain, and launch waits on Phase 2.
