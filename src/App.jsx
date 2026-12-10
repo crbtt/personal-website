@@ -44,8 +44,9 @@ const sup = (n) => String(n).split('').map((c) => SUPERSCRIPT[c] ?? c).join('');
 
 function readoutFor(t) {
   const beat = beats[Math.round(clamp(t, 0, beats.length - 1))];
-  if (t > 5.5) return beat.step === 'system' ? 'the system' : 'outside';
-  if (t > 4.5) return 'data';
+  if (t >= 5.9) return beat.step === 'system' ? 'the system' : 'outside';
+  // the data beat, then the pull-back to the lab: track the real depth on the way out (10⁻⁹ … 10¹ m)
+  if (t > 4.5 && t <= 5.1) return 'data';
   const p = Math.round(depthToPower(cameraAt(t).d));
   return `10${sup(p)} m`;
 }

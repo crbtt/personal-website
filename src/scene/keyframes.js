@@ -32,7 +32,13 @@ export const keyframes = [
   // the data: a vortex of binary streaming into one core, seen just above the plane of the disc
   { beat: 'data', d: -3.7, yaw: 98, pitch: 15, dist: 17, fov: 40, target: [0, 0.2, 0] },
   // the system: straight down onto the lab, traces lit like a circuit board
-  { beat: 'system', d: 1, yaw: 45, pitch: 70, dist: 52, fov: 16, target: [0.8, -0.9, 0.0] },
+  // The pull-back from the data is centred on the LIMS server (pullback.js): the camera turns to this
+  // top-down angle while it is still dark (via), then pulls straight out as the lab assembles around
+  // the core. d changes linearly, so the decades pass at a steady rate.
+  {
+    beat: 'system', d: 1, yaw: 45, pitch: 70, dist: 52, fov: 16, target: [0.8, -0.9, 0.0],
+    via: [{ at: 0.45, yaw: 45, pitch: 70, dist: 47, fov: 16, target: [0.8, -0.9, 0.0] }],
+  },
   { beat: 'door', d: 1, yaw: -10, pitch: 10, dist: 6, fov: 40, target: [3.3, 0.1, -3.0] },
   // contact: John's desk at the QC station: photo, diplomas, résumé, Fulbright award, globe
   { beat: 'contact', d: 1, yaw: 8, pitch: 17, dist: 1.8, fov: 40, target: [2.0, 0.37, -2.8] },

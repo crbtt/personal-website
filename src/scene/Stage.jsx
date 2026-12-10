@@ -13,6 +13,8 @@ import BenchLevel, { BenchLights, benchAt } from './levels/BenchLevel.jsx';
 import VialLevel, { VialRig } from './levels/VialLevel.jsx';
 import MassSpecLevel, { MassSpecRig, MS_ZOOM } from './levels/MassSpecLevel.jsx';
 import MoleculeLevel from './levels/MoleculeLevel.jsx';
+import { DataBeacon } from './levels/DataField.jsx';
+import { pullbackAt } from './pullback.js';
 import { look, lookId } from './looks.js';
 import LookApplier from './LookApplier.jsx';
 import Post from './Post.jsx';
@@ -31,13 +33,18 @@ export const limsLabelsAt = (t) => smooth((t - 5.65) / 0.3) * (1 - smooth((t - 6
 const msGate = (t) => smooth((t - 2.3) / 0.25) * (1 - smooth((t - 4.2) / 0.45));
 // The molecule shows only once the camera is heading down the quadrupole towards it.
 const moleculeGate = (t) => smooth((t - 3.08) / 0.3);
+// The pull-back from the data (t 5 → 6) passes through dark: the bench and vial levels, which would
+// otherwise sweep past at giant scale, stay off until the lab has assembled around the server.
+const pullGate = (t) => 1 - smooth((t - 5.0) / 0.04) * (1 - smooth((t - 5.85) / 0.15));
+const labOffset = (t) => pullbackAt(t).lab;
+const coreOffset = (t) => pullbackAt(t).core;
 
 const BG_BASE = new THREE.Color(look.bg?.base ?? '#05090a');
 const BG_TRIP = new THREE.Color(look.bg?.trip ?? '#0a0710');
 const BG_WARM = new THREE.Color(look.bg?.warm ?? '#0e0a05');
 
-function Level({ depth, gate, zoom, children }) {
-  const ref = useLevel(depth, { gate, ...zoom });
+function Level({ depth, gate, zoom, offset, children }) {
+  const ref = useLevel(depth, { gate, offset, ...zoom });
   return <group ref={ref}>{children}</group>;
 }
 
@@ -146,7 +153,7 @@ function TagProjector({ tagEls, labelEls }) {
           el.style.opacity = '0';
           continue;
         }
-        v.set(...tagAnchors[key]).multiplyScalar(s);
+        v.set(...tagAnchors[key]).multiplyScalar(s).add(pullbackAt(t).lab);
         v.project(camera);
         const x = (v.x * 0.5 + 0.5) * size.width;
         const y = (-v.y * 0.5 + 0.5) * size.height;
@@ -171,10 +178,11 @@ function PracticalLights() {
     const s = Math.pow(10, 1 - d);
     const o = levelOpacity(1, d);
     const a = amberAt(t);
+    const off = pullbackAt(t).lab;
     list.forEach((p, i) => {
       const l = refs.current[i];
       if (!l) return;
-      l.position.set(p.pos[0] * s, p.pos[1] * s, p.pos[2] * s);
+      l.position.set(p.pos[0] * s, p.pos[1] * s, p.pos[2] * s).add(off);
       l.distance = p.distance * s;
       const base = p.door ? (0.3 + 8 * a) * (look.ui === 'light' ? 0.3 : 1) : p.intensity;
       l.intensity = base * o * Math.pow(s, p.decay); // keep the same pools as the room scales
@@ -384,21 +392,22 @@ export default function Stage({ lite = false, tagEls, labelEls, onWarm }) {
       <ShadowThrottle />
       <Warmup onDone={onWarm} />
       {!lite && <AdaptiveDpr max={maxDpr} />}
-      <Level depth={1}>
+      <Level depth={1} offset={labOffset}>
         <LabModel glow={() => glowAt(scrollState.t)} amber={() => amberAt(scrollState.t)} lights={false} />
       </Level>
-      <Level depth={0}>
+      <Level depth={0} gate={pullGate} offset={labOffset}>
         <BenchLevel lite={lite} />
       </Level>
-      <Level depth={-1}>
+      <Level depth={-1} gate={pullGate} offset={labOffset}>
         <VialLevel lite={lite} />
       </Level>
       <Level depth={-2} gate={msGate} zoom={MS_ZOOM}>
         <MassSpecLevel lite={lite} />
       </Level>
-      <Level depth={-3.5} gate={moleculeGate}>
+      <Level depth={-3.5} gate={moleculeGate} offset={coreOffset}>
         <MoleculeLevel lite={lite} />
       </Level>
+      <DataBeacon />
       <TagProjector tagEls={tagEls} labelEls={labelEls} />
       {lookId !== 'current' && <LookApplier />}
       {lookId !== 'current' && <Post lite={lite} />}

@@ -1,14 +1,16 @@
 import { useMemo, useRef, useEffect } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { C } from '../palette.js';
-import { scrollState } from '../store.js';
+import { scrollState, smooth } from '../store.js';
 import { levelOpacityOf } from '../levelOpacity.js';
+import { cameraAt } from '../keyframes.js';
+import { pullbackAt } from '../pullback.js';
 
 // The data beat: the molecule's atoms break into shells of binary digits, which spill out into a
 // flattened vortex of byte-strings that all spiral into one bright core ("every instrument writes
-// to one place"). Leaving the beat, the vortex collapses into the core and the zoom pulls back to
-// the lab from that point.
+// to one place"). Leaving the beat, the vortex collapses into the core, and the core (DataBeacon,
+// from t = 5) rides the pull-back to the lab, where it lands on the LIMS server (pullback.js).
 // Everything is driven on the GPU from per-instance attributes plus three uniforms (time, scroll,
 // opacity), so the CPU cost per frame is a few uniform writes.
 
@@ -132,6 +134,20 @@ const frag = /* glsl */ `
   }
 `;
 
+// Size (in the data level's units) and opacity of the core and its halo at beat position t. It
+// swells as the vortex collapses into it.
+const look = { core: { size: 1, opacity: 0 }, halo: { size: 1, opacity: 0 } };
+function coreLook(t, time) {
+  const on = smooth((t - 4.7) / 0.3);
+  const swell = smooth((t - 5.05) / 0.35);
+  const pulse = 1 + 0.06 * Math.sin(time * 2.2);
+  look.core.size = (0.85 + 0.5 * swell) * pulse;
+  look.core.opacity = on;
+  look.halo.size = (3.0 + 1.4 * swell) * (2 - pulse);
+  look.halo.opacity = on * (0.28 + 0.2 * swell);
+  return look;
+}
+
 export default function DataField({ anchors, lite }) {
   const ref = useRef();
   const coreRef = useRef();
@@ -205,16 +221,15 @@ export default function DataField({ anchors, lite }) {
     mat.uniforms.uT.value = t;
     mat.uniforms.uOpacity.value = o;
     ref.current.visible = o > 0.002 && t > 4.4;
-    // the core: where everything is written; it swells as the vortex collapses into it
-    const on = THREE.MathUtils.smoothstep(t, 4.7, 5.0);
-    const swell = THREE.MathUtils.smoothstep(t, 5.05, 5.4);
-    const pulse = 1 + 0.06 * Math.sin(clock.elapsedTime * 2.2);
-    const out = 1 - THREE.MathUtils.smoothstep(t, 5.45, 5.7);
-    coreRef.current.scale.setScalar((0.85 + 0.5 * swell) * pulse);
-    coreMat.opacity = o * on * out;
+    // the core: where everything is written. From t = 5 DataBeacon draws it instead, outside this
+    // level, so it can outlive the level's fade on the way out.
+    const { core, halo } = coreLook(t, clock.elapsedTime);
+    const mine = t <= 5 ? 1 : 0;
+    coreRef.current.scale.setScalar(core.size);
+    coreMat.opacity = o * core.opacity * mine;
     coreRef.current.visible = coreMat.opacity > 0.002;
-    haloRef.current.scale.setScalar((3.0 + 1.4 * swell) * (2 - pulse));
-    haloMat.opacity = o * on * out * (0.28 + 0.2 * swell);
+    haloRef.current.scale.setScalar(halo.size);
+    haloMat.opacity = o * halo.opacity * mine;
     haloRef.current.visible = haloMat.opacity > 0.002;
   });
 
@@ -223,6 +238,55 @@ export default function DataField({ anchors, lite }) {
       <mesh ref={ref} geometry={geo} material={mat} frustumCulled={false} />
       <sprite ref={haloRef} material={haloMat} />
       <sprite ref={coreRef} material={coreMat} />
+    </group>
+  );
+}
+
+// The core during the pull-back (t 5 → 6), drawn at stage level so the data level's fade can't take
+// it. It follows the data level's scale until that would make it smaller than a small fixed size on
+// screen, then holds that size as a point of light, sitting where the LIMS server will be. It fades as
+// the lab finishes assembling, so the server's own light is what's left.
+const DOT = 0.022; // core size floor, as a fraction of the frame's half-height
+export function DataBeacon() {
+  const camera = useThree((s) => s.camera);
+  const coreRef = useRef();
+  const haloRef = useRef();
+  const glow = useMemo(makeGlow, []);
+  const coreMat = useMemo(() => {
+    const m = new THREE.SpriteMaterial({ map: glow, color: '#efffd6', transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
+    m.userData.dynamic = true;
+    return m;
+  }, [glow]);
+  const haloMat = useMemo(() => {
+    const m = new THREE.SpriteMaterial({ map: glow, color: C.signal, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
+    m.userData.dynamic = true;
+    return m;
+  }, [glow]);
+  useEffect(() => () => { glow.dispose(); coreMat.dispose(); haloMat.dispose(); }, [glow, coreMat, haloMat]);
+
+  useFrame(({ clock }) => {
+    const t = scrollState.t;
+    const on = t > 5 && t < 6;
+    coreRef.current.visible = haloRef.current.visible = on;
+    if (!on) return;
+    const pos = pullbackAt(t).core;
+    const { d } = cameraAt(t);
+    const lvl = Math.pow(10, -3.5 - d); // the data level's scale
+    const frame = camera.position.distanceTo(pos) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const { core, halo } = coreLook(t, clock.elapsedTime);
+    const out = 1 - smooth((t - 5.86) / 0.13);
+    coreRef.current.position.copy(pos);
+    haloRef.current.position.copy(pos);
+    coreRef.current.scale.setScalar(Math.max(core.size * lvl, frame * DOT));
+    haloRef.current.scale.setScalar(Math.max(halo.size * lvl, frame * DOT * 3.2));
+    coreMat.opacity = core.opacity * out;
+    haloMat.opacity = halo.opacity * out;
+  });
+
+  return (
+    <group>
+      <sprite ref={haloRef} material={haloMat} visible={false} renderOrder={10} />
+      <sprite ref={coreRef} material={coreMat} visible={false} renderOrder={11} />
     </group>
   );
 }

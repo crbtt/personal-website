@@ -10,6 +10,8 @@ import { scrollState, smooth } from './store.js';
 //   rate:  once zoomed in past the level (scale > 1), it grows at `rate` decades per decade, so
 //          the next level grows faster than its surroundings, like a near object in a real fly-in
 //   reach: extra decades it stays visible when zoomed in past it
+// And for any level:
+//   offset: (t) => Vector3, a world translation for the group (the data → system pull-back)
 export const levelLog = (depth, d, rate = 1) => {
   const lg = depth - d; // log10 of the display scale
   return lg > 0 ? lg * rate : lg;
@@ -25,7 +27,7 @@ export function levelOpacity(depth, d, { rate = 1, reach = 0 } = {}) {
 // render in the opaque pass: no back-to-front sorting pops as the camera drifts, and early-z
 // instead of full overdraw. Materials that were transparent to begin with (glass, halos) stay so.
 // The switch changes the shader variant, so each material compiles twice, once.
-export function useLevel(depth, { minOpacity = 0, gate, rate = 1, reach = 0 } = {}) {
+export function useLevel(depth, { minOpacity = 0, gate, rate = 1, reach = 0, offset } = {}) {
   const group = useRef();
   const mats = useRef([]);
   const fading = useRef(null);
@@ -52,6 +54,7 @@ export function useLevel(depth, { minOpacity = 0, gate, rate = 1, reach = 0 } = 
     const s = Math.pow(10, levelLog(depth, d, rate));
     const o = Math.max(minOpacity, levelOpacity(depth, d, { rate, reach })) * (gate ? gate(scrollState.t) : 1);
     g.scale.setScalar(s);
+    if (offset) g.position.copy(offset(scrollState.t));
     g.visible = o > 0.01;
     g.userData.opacity = o;
     const f = o < 0.995;
