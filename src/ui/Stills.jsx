@@ -130,6 +130,57 @@ const stills = {
       <rect x="390" y="120" width="40" height="60" fill={S.panel} stroke={S.sig} strokeWidth="2" />
     </Frame>
   ),
+  // John's desk (the contact beat): pinboard with clippings, a printout, a map and a card; three
+  // framed diplomas; the monitor; books, award, medal, molecule, a framed photo and the résumé.
+  contact: (
+    <Frame label="John's desk at night: a pinboard of press clippings, three framed diplomas, a monitor, books, an award, a medal, a molecule model and a framed photo">
+      <rect x="150" y="16" width="330" height="40" fill={S.panel} />
+      <rect x="150" y="56" width="330" height="3" fill="#fff1d6" opacity="0.8" />
+      {/* pinboard */}
+      <rect x="168" y="68" width="190" height="112" fill="#7a5a3a" stroke="#a07a4c" strokeWidth="5" />
+      {[[178, 78], [212, 78], [246, 78]].map(([x, y]) => (
+        <g key={x}>
+          <rect x={x} y={y} width="30" height="40" fill="#ece6d6" />
+          <rect x={x + 3} y={y + 3} width="24" height="13" fill="#a59d8b" />
+          <circle cx={x + 15} cy={y + 2} r="2" fill="#c92a26" />
+        </g>
+      ))}
+      <rect x="282" y="78" width="34" height="27" fill="#ece6d6" />
+      <path d="M287 92 l6 -6 l10 2 l8 -3 l3 5 l-6 6 l-12 1 z" fill="#cfdde6" stroke="#3c5a7a" />
+      <rect x="284" y="112" width="31" height="34" fill="#eceeea" />
+      <rect x="178" y="130" width="54" height="22" fill="#efece3" />
+      <path d="M182 148 q6 -2 9 -10 q3 10 7 -1 q4 13 9 3 q4 8 21 8" fill="none" stroke="#2348a6" strokeWidth="1.2" />
+      {/* diplomas */}
+      {[68, 112, 156].map((y) => (
+        <rect key={y} x="378" y={y} width="48" height="38" fill="#efe7d3" stroke="#4f1112" strokeWidth="4" />
+      ))}
+      {/* monitor and keyboard */}
+      <rect x="222" y="152" width="112" height="66" fill="#0a110f" stroke="#1b282b" strokeWidth="4" />
+      {[0, 1, 2].map((i) => (
+        <rect key={i} x={230 + i * 33} y="168" width="28" height="36" fill="none" stroke={i < 2 ? S.sig : S.line} strokeWidth="1.5" />
+      ))}
+      <rect x="274" y="218" width="8" height="16" fill="#1b282b" />
+      <rect x="0" y="234" width="480" height="66" fill="#0e1113" />
+      <rect x="250" y="246" width="70" height="10" fill="#1b282b" />
+      <rect x="250" y="246" width="70" height="10" fill={S.sig} opacity="0.12" />
+      {/* books, award, medal, molecule */}
+      <rect x="340" y="222" width="44" height="12" fill="#c48f2c" />
+      <rect x="344" y="212" width="38" height="10" fill="#a3262a" />
+      <rect x="390" y="196" width="16" height="32" fill="#cfeff2" opacity="0.5" stroke="#d6fbff" />
+      <rect x="388" y="228" width="20" height="6" fill="#0e0d0c" />
+      <path d="M414 232 v-34 h16 v34" fill="none" stroke="#4a3221" strokeWidth="2" />
+      <rect x="419" y="200" width="6" height="12" fill="#efeee8" />
+      <circle cx="422" cy="217" r="3" fill="#d0d4d7" />
+      <polygon points="446,196 453,200 453,208 446,212 439,208 439,200" fill="none" stroke="#c6cacb" strokeWidth="1.5" />
+      <circle cx="434" cy="198" r="3" fill="#2c52d0" />
+      <circle cx="459" cy="211" r="3" fill="#d0281f" />
+      <line x1="446" y1="212" x2="446" y2="232" stroke="#b9bec0" />
+      {/* photo and résumé */}
+      <rect x="392" y="244" width="30" height="38" fill="#ece3d0" stroke="#4a3221" strokeWidth="3" />
+      <rect x="399" y="251" width="16" height="20" fill="#5b6a52" />
+      <polygon points="186,252 230,248 236,296 190,300" fill="#f3f0e8" opacity="0.85" />
+    </Frame>
+  ),
   door: (
     <Frame label="An open door with warm light outside">
       <rect x="200" y="50" width="90" height="220" fill={S.amber} opacity="0.85" />
@@ -139,6 +190,7 @@ const stills = {
   ),
 };
 
-export default function Still({ step }) {
-  return stills[step] || null;
+// `beat` picks a still of its own where one exists (the contact desk shares the door's scale step).
+export default function Still({ step, beat }) {
+  return stills[beat] || stills[step] || null;
 }

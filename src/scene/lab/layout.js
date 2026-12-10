@@ -16,7 +16,7 @@ export const stations = {
   qtof: { label: 'QTOF · HRMS', pos: [-3.1, 0, -2.75], status: 'running', beat: 'ms' },
   lcms: { label: 'LC-MS/MS', pos: [-1.35, 0, -2.75], status: 'running', beat: 'ms' },
   lcms2: { label: 'LC-MS/MS', pos: [0.75, 0, -2.75], status: 'idle', beat: 'ms' },
-  qc: { label: 'Methods & QC', pos: [2.35, 0, -2.75], status: 'review', beat: 'molecule' },
+  qc: { label: 'Methods & QC', pos: [2.2, 0, -2.75], status: 'review', beat: 'molecule' },
   liquidHandler: { label: 'Liquid handler', pos: [0, 0, 0], status: 'batch 3 of 4', beat: 'bench' },
   intake: { label: 'Sample intake', pos: [-3.6, 0, 1.6], status: 'scanning', beat: 'vial' },
   rack: { label: 'LIMS server', pos: [4.1, FLOOR_Y, 2.2], status: 'online', beat: 'system' },
@@ -28,7 +28,7 @@ export const tagAnchors = {
   qtof: [-3.1, 0.85, -2.75],
   lcms: [-1.35, 1.0, -2.75],
   lcms2: [0.75, 0.9, -2.75],
-  qc: [2.35, 0.55, -2.75],
+  qc: [2.2, 0.6, -2.75],
   liquidHandler: [0, 0.85, 0],
   intake: [-3.6, 0.6, 1.6],
   rack: [4.1, 1.25, 2.2],
@@ -37,7 +37,9 @@ export const tagAnchors = {
 // between beats (Stage.jsx → PracticalLights); each sits under its visible source in LabDetails.
 export const practicals = [
   { id: 'cabinetL', pos: [-3.2, 1.1, -3.07], color: '#ffd9a3', intensity: 1.6, distance: 2.2, decay: 2 }, // under-cabinet strip
-  { id: 'cabinetR', pos: [1.6, 1.1, -3.07], color: '#ffd9a3', intensity: 1.6, distance: 2.2, decay: 2 },
+  // over John's desk: a spot aimed down from the strip, so the desk, pinboard and diplomas take its
+  // light (falling off down the wall) and every object casts a shadow away from it
+  { id: 'cabinetR', pos: [2.15, 1.21, -3.1], color: '#ffd9a3', intensity: 2.0, distance: 2.8, decay: 2, spot: { target: [2.3, 0, -2.85], angle: 1.12, penumbra: 0.85 }, shadow: true },
   { id: 'hood', pos: [-4.45, 1.3, -0.5], color: '#e6f3ff', intensity: 1.4, distance: 2, decay: 2 }, // fume-hood lamp
   { id: 'fridge', pos: [-4.44, 0.2, 2.95], color: '#d8f0ff', intensity: 0.8, distance: 1.4, decay: 2 }, // fridge interior
   { id: 'overhead', pos: [0, 2.4, 0.2], color: '#ffe2b8', intensity: 2.2, distance: 4, decay: 2 },

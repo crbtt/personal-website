@@ -423,7 +423,7 @@ export default function App() {
           >
             {!immersive && (
               <div className="beat__still">
-                <Still step={b.step} />
+                <Still step={b.step} beat={b.id} />
               </div>
             )}
             <div className="beat__panel" ref={(el) => (panelEls.current[i] = el)}>

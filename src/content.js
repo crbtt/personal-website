@@ -257,6 +257,7 @@ export const beats = [
     featured: true,
     contact: true,
     warm: true,
+    bright: true, // full text-safe shade: darkens the idle LC-MS/MS stack at the frame's left edge
   },
 ];
 

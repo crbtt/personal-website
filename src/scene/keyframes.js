@@ -40,8 +40,9 @@ export const keyframes = [
     via: [{ at: 0.45, yaw: 45, pitch: 70, dist: 47, fov: 16, target: [0.8, -0.9, 0.0] }],
   },
   { beat: 'door', d: 1, yaw: -10, pitch: 10, dist: 6, fov: 40, target: [3.3, 0.1, -3.0] },
-  // contact: John's desk at the QC station: photo, diplomas, résumé, Fulbright award, globe
-  { beat: 'contact', d: 1, yaw: 8, pitch: 17, dist: 1.8, fov: 40, target: [2.0, 0.37, -2.8] },
+  // contact: John's desk at the QC station, nearly square-on with a longer lens: pinboard, diplomas,
+  // the desk row and the résumé fill the right of the frame; the idle LC-MS/MS stack sits behind the card
+  { beat: 'contact', d: 1, yaw: 17, pitch: 16, dist: 4.0, fov: 24, target: [2.6, 0.6, -3.0] },
 ];
 
 const DEPTH_TO_POWER = [

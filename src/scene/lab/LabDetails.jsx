@@ -44,11 +44,9 @@ function useMats() {
       pipette: std('#e4e6e2', { roughness: 0.38 }),
       pipetteGrey: std('#8c9294', { roughness: 0.45 }),
       steel: std('#aeb6b8', { metalness: 0.9, roughness: 0.22 }),
-      basin: std('#3a4144', { metalness: 0.7, roughness: 0.3 }),
       granite: std('#2a2e30', { roughness: 0.3 }),
       rubber: std('#0c0e0f', { roughness: 0.9 }),
       cylinder: std('#3d4547', { roughness: 0.45, metalness: 0.3 }),
-      safety: std('#e8c21e', { roughness: 0.5 }),
       tipBlue: std('#2f6fd6', { roughness: 0.3, transparent: true, opacity: 0.85 }),
       tipYellow: std('#e3b23c', { roughness: 0.3, transparent: true, opacity: 0.85 }),
       tipsBlue: new THREE.MeshStandardMaterial({ map: tipBoxTex('#c9dcf2', 3), roughness: 0.4 }),
@@ -78,10 +76,10 @@ function Baseboards({ m }) {
       <B s={[l, 0.1, 0.02]} p={[ROOM.minX + l / 2, F + 0.05, ROOM.minZ + 0.01]} m={m.dark} />
       <B s={[ROOM.maxX - dx - 0.55, 0.1, 0.02]} p={[(dx + 0.55 + ROOM.maxX) / 2, F + 0.05, ROOM.minZ + 0.01]} m={m.dark} />
       <B s={[0.02, 0.1, ROOM.maxZ - ROOM.minZ]} p={[ROOM.minX + 0.01, F + 0.05, 0]} m={m.dark} />
-      {/* outlet strip above the back bench */}
-      <B s={[7.4, 0.06, 0.03]} p={[-0.6, 0.32, ROOM.minZ + 0.02]} m={m.shellMid} />
-      {Array.from({ length: 12 }).map((_, i) => (
-        <B key={i} s={[0.05, 0.035, 0.01]} p={[-4.1 + i * 0.62, 0.32, ROOM.minZ + 0.038]} m={m.dark} />
+      {/* outlet strip above the back bench (it stops short of John's pinboard and diplomas) */}
+      <B s={[5.72, 0.06, 0.03]} p={[-1.44, 0.32, ROOM.minZ + 0.02]} m={m.shellMid} />
+      {[...Array.from({ length: 9 }, (_, i) => -4.1 + i * 0.62), 1.3].map((x) => (
+        <B key={x} s={[0.05, 0.035, 0.01]} p={[x, 0.32, ROOM.minZ + 0.038]} m={m.dark} />
       ))}
     </group>
   );
@@ -391,35 +389,6 @@ function Balance({ p, m }) {
   );
 }
 
-// Sink at the end of the back bench: steel basin, gooseneck tap, eyewash, towel dispenser.
-function Sink({ x, m }) {
-  const z = -2.75;
-  const tap = useMemo(() => [[x, 0.0, -3.08], [x, 0.3, -3.08], [x, 0.4, -3.0], [x, 0.38, -2.9], [x, 0.3, -2.88]], [x]);
-  return (
-    <group>
-      <B s={[0.42, 0.008, 0.44]} p={[x, 0.004, z]} m={m.steel} />
-      <mesh position={[x, 0.0085, z]} rotation={[-Math.PI / 2, 0, 0]} material={m.basin}><planeGeometry args={[0.34, 0.34]} /></mesh>
-      <Cyl rt={0.02} h={0.002} p={[x, 0.01, z]} m={m.dark} seg={16} />
-      <Tube pts={tap} r={0.011} m={m.steel} />
-      <Cyl rt={0.014} h={0.03} p={[x - 0.07, 0.02, -3.08]} m={m.steel} seg={12} />
-      <B s={[0.06, 0.008, 0.012]} p={[x - 0.07, 0.04, -3.08]} m={m.steel} />
-      {/* eyewash: two heads on a yellow body, push flag in front */}
-      <group position={[x + 0.12, 0, -3.02]}>
-        <Cyl rt={0.016} h={0.12} p={[0, 0.06, 0]} m={m.safety} seg={12} />
-        <B s={[0.14, 0.02, 0.025]} p={[0, 0.12, 0]} m={m.safety} />
-        {[-0.055, 0.055].map((dx) => (
-          <Cyl key={dx} rt={0.026} rb={0.016} h={0.03} p={[dx, 0.145, 0]} m={m.safety} seg={16} />
-        ))}
-        <B s={[0.1, 0.05, 0.006]} p={[0, 0.1, 0.05]} r={[0.3, 0, 0]} m={m.safety} />
-      </group>
-      <group position={[x, 0.72, ROOM.minZ + 0.06]}>
-        <B s={[0.28, 0.34, 0.12]} p={[0, 0, 0]} m={m.shellMid} />
-        <B s={[0.24, 0.012, 0.004]} p={[0, -0.16, 0.061]} m={m.white} />
-      </group>
-    </group>
-  );
-}
-
 // Nitrogen supply for the QTOF source: cylinder strapped in the corner, two-gauge regulator,
 // line along the wall to the source housing.
 function GasCylinder({ m }) {
@@ -456,7 +425,7 @@ function PowerCords({ m }) {
         [-1.45, -1.62, 0.12, -3.12], // LC-MS/MS
         [0.8, 0.86, 0.12, -3.12], // LC-MS/MS (idle)
         [-0.05, -0.38, 0.05, -2.95], // balance
-        [2.3, 2.1, 0.1, -2.9], // QC monitor
+        [2.15, 1.3, 0.1, -2.9], // QC monitor
       ].map(([sx, ox, sy, sz]) => [[sx, sy, sz], [(sx + ox) / 2, -0.06, -3.3], [ox, 0.18, -3.43], [ox, 0.31, -3.46]]),
     []
   );
@@ -479,13 +448,12 @@ export default function LabDetails({ lights = true }) {
       <Stool p={[-0.55, 0.98]} m={m} />
       <Stool p={[qc.pos[0], -1.85]} m={m} />
       <Stool p={[-3.25, 2.45]} m={m} />
-      <Keyboard p={[qc.pos[0], 0.02, -2.5]} m={m} />
+      <Keyboard p={[qc.pos[0] + 0.15, 0.02, -2.5]} m={m} />
       <Keyboard p={[-3.1, 0, 1.78]} rot={-0.15} m={m} />
       <LcTubing x={lcms.pos[0]} m={m} />
       <LcTubing x={lcms2.pos[0]} m={m} />
       <Clutter m={m} />
       <Balance p={[-0.05, 0, -2.72]} m={m} />
-      <Sink x={2.97} m={m} />
       <GasCylinder m={m} />
       <PowerCords m={m} />
       {lights && look.practicals && <pointLight position={[0, 2.4, 0.2]} color="#ffe2b8" intensity={2.2} distance={4} decay={2} />}

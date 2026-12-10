@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { person, contact, resume } from '../../content.js';
+import { person, contact, resume, press } from '../../content.js';
 
 // Canvas textures for John's desk (Desk.jsx). Every word drawn here comes from content.js or from
-// facts John supplied for the desk (three Westmont degrees, Fulbright, the Czech Republic).
+// facts John supplied for the desk (three Westmont degrees, Fulbright, the Czech Republic, the
+// Stanford Datathon). Photos for the pinboard come only from public/desk/, if John adds them.
 
 const SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif';
 const SANS = '"IBM Plex Sans", "Helvetica Neue", Arial, sans-serif';
@@ -20,20 +21,43 @@ function tex(c, { srgb = true, aniso = 4 } = {}) {
   t.anisotropy = aniso;
   return t;
 }
-// Redraw once the web fonts are in, so captions don't stay in the fallback face.
+// Diploma faces (Google Fonts, index.html): blackletter for the college, name and degree, a
+// copperplate script for the small lines.
+const BLACK = '"UnifrakturMaguntia", "Old English Text MT", "Goudy Text MT", serif';
+const SCRIPT = '"Pinyon Script", "Snell Roundhand", "Apple Chancery", cursive';
+
+// Redraw once the web fonts are in, so captions don't stay in the fallback face. The sample text
+// pulls in the latin-ext subsets too (Čeština, Español, ČESKÁ REPUBLIKA).
+const EXT = 'AaČčŠšÁáÉéñ’';
+let fontsReady;
 function whenFonts(draw, t) {
   draw();
   if (!document.fonts) return;
-  Promise.all([
-    document.fonts.load(`600 40px ${SANS}`),
-    document.fonts.load(`400 20px ${SANS}`),
-    document.fonts.load(`500 20px ${MONO}`),
-  ])
-    .then(() => {
-      draw();
-      t.needsUpdate = true;
-    })
-    .catch(() => {});
+  fontsReady ??= Promise.all(
+    [`600 40px ${SANS}`, `400 20px ${SANS}`, `500 20px ${MONO}`, `400 40px ${BLACK}`, `400 30px ${SCRIPT}`].map((f) =>
+      document.fonts.load(f, EXT).catch(() => {})
+    )
+  );
+  fontsReady.then(() => {
+    draw();
+    t.needsUpdate = true;
+  });
+}
+
+// An optional photo from public/desk/: drawn when the file exists, otherwise the placeholder stays.
+// Never fetched from anywhere else.
+function optionalImage(file, onload) {
+  const img = new Image();
+  img.decoding = 'async';
+  img.onload = () => img.naturalWidth > 0 && onload(img);
+  img.onerror = () => {};
+  img.src = `${import.meta.env.BASE_URL || '/'}desk/${file}`;
+}
+// Draw an image to fill a rect, cropped to cover.
+function cover(g, img, x, y, w, h) {
+  const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+  const sw = w / s, sh = h / s;
+  g.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, x, y, w, h);
 }
 // Canvases that grain() reads back: tells the browser to keep them on the CPU (and stops the
 // "getImageData ... willReadFrequently" console warning).
@@ -81,94 +105,134 @@ export function photoTexture() {
   return t;
 }
 
-// A diploma: cream stock, a ruled border, the college, John's name, the degree and a gold seal.
-// Not a copy of the real document's design: a generic diploma layout.
+// A Westmont diploma (layout after design/desk/diploma-detail.png): cream stock with no mat, the
+// college arched across the top in blackletter, small script lines, the name, degree and major in
+// blackletter, a script date line, a blind-embossed seal lower left and two unsigned squiggles.
+export const DIPLOMA_ASPECT = 1024 / 820;
 export function diplomaTexture({ degree, field, honors }) {
-  const W = 900, H = 700;
+  const W = 1024, H = 820;
   const c = canvas(W, H);
   const g = c.getContext('2d', READ);
-  const t = tex(c);
+  const t = tex(c, { aniso: 8 });
+  const ink = '#0e0b07', soft = '#2a2219';
+  const centred = (text, y, font, color = ink, maxW = W - 150) => {
+    g.font = font;
+    const w = g.measureText(text).width;
+    if (w > maxW) {
+      // shrink the size in the font string to fit
+      const px = parseFloat(font.match(/(\d+(?:\.\d+)?)px/)[1]);
+      g.font = font.replace(/\d+(?:\.\d+)?px/, `${Math.floor((px * maxW) / w)}px`);
+    }
+    g.fillStyle = color;
+    g.fillText(text, W / 2, y);
+    if (font.includes('Unifraktur')) {
+      g.strokeStyle = color;
+      g.lineWidth = 1.6;
+      g.strokeText(text, W / 2, y);
+    }
+  };
   const draw = () => {
-    g.fillStyle = '#efe6d2';
+    g.textAlign = 'center';
+    g.textBaseline = 'alphabetic';
+    g.fillStyle = '#f0e8d4';
     g.fillRect(0, 0, W, H);
-    const v = g.createRadialGradient(W / 2, H / 2, 100, W / 2, H / 2, W * 0.7);
-    v.addColorStop(0, 'rgba(255,255,255,0)');
-    v.addColorStop(1, 'rgba(120,90,40,0.18)');
+    // paper: warm toward the edges, faint fibres
+    const v = g.createRadialGradient(W / 2, H * 0.45, 120, W / 2, H / 2, W * 0.72);
+    v.addColorStop(0, 'rgba(255,252,240,0.35)');
+    v.addColorStop(1, 'rgba(150,115,60,0.20)');
     g.fillStyle = v;
     g.fillRect(0, 0, W, H);
-    g.strokeStyle = '#6b5532';
-    g.lineWidth = 6;
-    g.strokeRect(34, 34, W - 68, H - 68);
-    g.lineWidth = 1.5;
-    g.strokeRect(48, 48, W - 96, H - 96);
-    g.textAlign = 'center';
-    g.fillStyle = '#2a2116';
-    g.font = `600 64px ${SERIF}`;
-    g.fillText('Westmont College', W / 2, 150);
-    g.font = `italic 26px ${SERIF}`;
-    g.fillStyle = '#4a3c28';
-    g.fillText('has conferred upon', W / 2, 212);
-    g.fillStyle = '#1d170f';
-    g.font = `600 58px ${SERIF}`;
-    g.fillText(person.name, W / 2, 290);
-    g.font = `italic 26px ${SERIF}`;
-    g.fillStyle = '#4a3c28';
-    g.fillText('the degree of', W / 2, 345);
-    g.fillStyle = '#2a2116';
-    g.font = `600 40px ${SERIF}`;
-    g.fillText(degree, W / 2, 405);
-    g.font = `34px ${SERIF}`;
-    g.fillText(field, W / 2, 455);
-    if (honors) {
-      g.font = `italic 26px ${SERIF}`;
-      g.fillText(honors, W / 2, 500);
-    }
-    g.font = `24px ${SERIF}`;
-    g.fillStyle = '#4a3c28';
-    g.fillText('May 2022', W / 2, 560);
-    // signature lines
-    g.strokeStyle = '#5a4a32';
-    g.lineWidth = 1.5;
-    [[110, 300], [600, 790]].forEach(([a, b]) => {
+    g.strokeStyle = 'rgba(120,95,55,0.06)';
+    g.lineWidth = 1;
+    for (let i = 0; i < 140; i++) {
+      const x = (i * 211.7) % W, y = (i * 97.3) % H, a = (i * 1.37) % Math.PI;
       g.beginPath();
-      g.moveTo(a, 610);
-      g.lineTo(b, 610);
+      g.moveTo(x, y);
+      g.lineTo(x + Math.cos(a) * 18, y + Math.sin(a) * 18);
+      g.stroke();
+    }
+    // the college, arched (letters set along a wide circle)
+    g.font = `400 88px ${BLACK}`;
+    g.fillStyle = ink;
+    const title = 'Westmont College';
+    const R = 1500, base = 138;
+    const total = g.measureText(title).width;
+    let off = -total / 2;
+    for (const ch of title) {
+      const cw = g.measureText(ch).width;
+      const a = (off + cw / 2) / R;
+      g.save();
+      g.translate(W / 2 + R * Math.sin(a), base + R - R * Math.cos(a));
+      g.rotate(a);
+      g.fillText(ch, 0, 0);
+      g.lineWidth = 1.8;
+      g.strokeStyle = ink;
+      g.strokeText(ch, 0, 0);
+      g.restore();
+      off += cw;
+    }
+    // TODO confirm diploma wording: the two script lines and the date line are placeholder wording,
+    // not copied from John's diploma.
+    centred('The Board of Trustees, upon the recommendation of the Faculty,', 196, `400 27px ${SCRIPT}`, soft);
+    centred('has conferred upon', 230, `400 27px ${SCRIPT}`, soft);
+    centred(person.name, 300, `400 64px ${BLACK}`);
+    centred('the degree of', 342, `400 28px ${SCRIPT}`, soft);
+    centred(degree, 404, `400 52px ${BLACK}`);
+    centred('in', 446, `400 28px ${SCRIPT}`, soft);
+    centred(field, 532, `400 82px ${BLACK}`, ink, W - 190);
+    if (honors) centred(honors, 584, `400 34px ${SCRIPT}`, soft);
+    centred('Given at Santa Barbara, California, in May of 2022', honors ? 630 : 606, `400 25px ${SCRIPT}`, soft); // TODO confirm diploma wording
+    // blind-embossed seal, lower left: raised rings and lettering, no ink
+    const sx = 190, sy = 706, sr = 74;
+    const emboss = (dx, dy, color) => {
+      g.save();
+      g.translate(sx + dx, sy + dy);
+      g.strokeStyle = color;
+      g.fillStyle = color;
+      g.lineWidth = 2.2;
+      [sr, sr - 6, sr - 30].forEach((r) => {
+        g.beginPath();
+        g.arc(0, 0, r, 0, Math.PI * 2);
+        g.stroke();
+      });
+      for (let i = 0; i < 60; i++) {
+        const a = (i / 60) * Math.PI * 2;
+        g.beginPath();
+        g.moveTo(Math.cos(a) * (sr - 6), Math.sin(a) * (sr - 6));
+        g.lineTo(Math.cos(a) * (sr - 2), Math.sin(a) * (sr - 2));
+        g.stroke();
+      }
+      g.font = `600 15px ${SERIF}`;
+      const word = 'WESTMONT COLLEGE · ';
+      const step = (Math.PI * 2) / word.length;
+      [...word].forEach((ch, i) => {
+        g.save();
+        g.rotate(-Math.PI / 2 + i * step);
+        g.translate(0, -(sr - 20));
+        g.fillText(ch, 0, 5);
+        g.restore();
+      });
+      g.restore();
+    };
+    g.textAlign = 'center';
+    emboss(-1.5, -1.5, 'rgba(255,255,248,0.75)');
+    emboss(1.5, 1.5, 'rgba(110,86,50,0.38)');
+    emboss(0, 0, 'rgba(200,180,140,0.25)');
+    // two signatures: pen squiggles, no names
+    g.strokeStyle = '#1e1a2c';
+    g.lineWidth = 2.4;
+    g.lineCap = 'round';
+    [[560, 0.7], [790, 1.9]].forEach(([x0, ph]) => {
+      g.beginPath();
+      for (let i = 0; i <= 90; i++) {
+        const k = i / 90;
+        const x = x0 + k * 150;
+        const y = 712 - Math.sin(k * 15 + ph) * 13 * (1 - k * 0.5) - Math.sin(k * 41 + ph) * 4 + k * 6;
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
       g.stroke();
     });
-    // gold seal with a ribbon
-    const sx = W / 2, sy = 610;
-    g.fillStyle = '#8e2b2b';
-    g.beginPath();
-    g.moveTo(sx - 30, sy + 10);
-    g.lineTo(sx - 46, sy + 76);
-    g.lineTo(sx - 22, sy + 62);
-    g.lineTo(sx - 8, sy + 84);
-    g.lineTo(sx + 4, sy + 14);
-    g.fill();
-    g.beginPath();
-    g.moveTo(sx + 30, sy + 10);
-    g.lineTo(sx + 46, sy + 76);
-    g.lineTo(sx + 22, sy + 62);
-    g.lineTo(sx + 8, sy + 84);
-    g.lineTo(sx - 4, sy + 14);
-    g.fill();
-    const sg = g.createRadialGradient(sx - 12, sy - 14, 4, sx, sy, 46);
-    sg.addColorStop(0, '#f6dd8a');
-    sg.addColorStop(0.6, '#c99a3a');
-    sg.addColorStop(1, '#8a6420');
-    g.fillStyle = sg;
-    g.beginPath();
-    for (let i = 0; i < 48; i++) {
-      const a = (i / 48) * Math.PI * 2;
-      const r = i % 2 ? 40 : 46;
-      g.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r);
-    }
-    g.fill();
-    g.strokeStyle = 'rgba(90,60,10,0.6)';
-    g.beginPath();
-    g.arc(sx, sy, 30, 0, Math.PI * 2);
-    g.stroke();
-    grain(g, W, H, 10);
+    grain(g, W, H, 9);
   };
   whenFonts(draw, t);
   return t;
@@ -278,88 +342,384 @@ export function awardTexture() {
   return t;
 }
 
-// Coarse continents (lon, lat) for the desk globe: recognisable at 15 cm, no more.
-const LAND = [
-  [[-168, 65], [-140, 70], [-95, 72], [-80, 63], [-60, 55], [-55, 48], [-70, 43], [-76, 35], [-81, 25], [-97, 26], [-97, 18], [-87, 15], [-83, 9], [-79, 8], [-92, 15], [-105, 20], [-112, 30], [-118, 34], [-124, 40], [-124, 48], [-135, 58], [-150, 60], [-165, 60]],
-  [[-50, 60], [-42, 60], [-20, 70], [-20, 80], [-60, 82], [-70, 77], [-55, 68]],
-  [[-79, 8], [-72, 12], [-60, 10], [-50, 0], [-35, -5], [-38, -13], [-48, -25], [-58, -35], [-65, -42], [-68, -54], [-74, -50], [-72, -35], [-71, -18], [-77, -10], [-81, -3]],
-  [[-10, 36], [-9, 43], [-2, 44], [-4, 48], [2, 51], [8, 54], [10, 58], [5, 62], [15, 69], [28, 71], [40, 67], [30, 60], [28, 56], [40, 55], [45, 45], [38, 44], [28, 41], [25, 37], [22, 40], [18, 40], [16, 38], [12, 44], [8, 44], [3, 43], [0, 38], [-5, 36]],
-  [[-5, 50], [1, 51], [2, 53], [-2, 57], [-5, 58], [-6, 55], [-3, 54]],
-  [[40, 67], [60, 70], [80, 73], [105, 78], [140, 72], [170, 70], [180, 66], [160, 60], [140, 55], [135, 45], [128, 38], [122, 30], [120, 22], [108, 20], [105, 10], [100, 13], [98, 8], [94, 16], [88, 22], [80, 15], [77, 8], [72, 20], [66, 25], [57, 25], [52, 30], [48, 30], [56, 24], [58, 20], [52, 16], [44, 12], [38, 20], [34, 28], [35, 36], [28, 41], [38, 44], [45, 45], [40, 55], [28, 56], [30, 60]],
-  [[-17, 15], [-17, 21], [-10, 30], [-6, 36], [10, 37], [20, 32], [32, 31], [35, 28], [43, 12], [51, 12], [42, -2], [40, -15], [35, -25], [20, -35], [17, -29], [12, -17], [13, -5], [9, 4], [-8, 4], [-15, 10]],
-  [[114, -22], [122, -18], [131, -12], [137, -12], [142, -11], [146, -19], [153, -28], [150, -37], [140, -38], [132, -32], [115, -34]],
-  [[130, 31], [135, 34], [141, 37], [142, 42], [140, 41], [136, 36], [131, 34]],
-  [[95, 5], [105, -6], [115, -8], [120, -9], [110, -3], [100, 2]],
-  [[-180, -70], [180, -70], [180, -90], [-180, -90]],
-];
-export function globeTexture() {
-  const W = 1024, H = 512;
+// A book in cloth: `spine: false` draws the front board (title, a rule, a subtitle), `spine: true`
+// the spine seen end-on, title set along it between head and tail bands.
+export function coverTexture(bg, ink, title, sub, { spine = false, italic = false } = {}) {
+  const W = spine ? 512 : 360, H = spine ? 72 : 500;
   const c = canvas(W, H);
   const g = c.getContext('2d', READ);
-  const px = (lon, lat) => [((lon + 180) / 360) * W, ((90 - lat) / 180) * H];
-  const sea = g.createLinearGradient(0, 0, 0, H);
-  sea.addColorStop(0, '#2c5566');
-  sea.addColorStop(0.5, '#3b6f80');
-  sea.addColorStop(1, '#2c5566');
-  g.fillStyle = sea;
-  g.fillRect(0, 0, W, H);
-  g.fillStyle = '#d9c99a';
-  g.strokeStyle = '#7d6a42';
-  g.lineWidth = 1.5;
-  for (const poly of LAND) {
-    g.beginPath();
-    poly.forEach(([lo, la], i) => {
-      const [x, y] = px(lo, la);
-      if (i) g.lineTo(x, y);
-      else g.moveTo(x, y);
-    });
-    g.closePath();
-    g.fill();
-    g.stroke();
-  }
-  // graticule
-  g.strokeStyle = 'rgba(240,230,200,0.28)';
-  g.lineWidth = 1;
-  for (let lo = -180; lo <= 180; lo += 30) {
-    const [x] = px(lo, 0);
-    g.beginPath();
-    g.moveTo(x, 0);
-    g.lineTo(x, H);
-    g.stroke();
-  }
-  for (let la = -60; la <= 60; la += 30) {
-    const [, y] = px(0, la);
-    g.beginPath();
-    g.moveTo(0, y);
-    g.lineTo(W, y);
-    g.stroke();
-  }
-  grain(g, W, H, 14);
-  return tex(c);
-}
-// Czech Republic, for the pin.
-export const CZECH = { lon: 15.5, lat: 49.8 };
-
-// A book cover: coloured cloth, a title, a rule.
-export function coverTexture(bg, ink, title, sub) {
-  const W = 360, H = 500;
-  const c = canvas(W, H);
-  const g = c.getContext('2d', READ);
-  const t = tex(c);
+  const t = tex(c, { aniso: 8 });
   const draw = () => {
     g.fillStyle = bg;
     g.fillRect(0, 0, W, H);
-    g.fillStyle = 'rgba(0,0,0,0.18)';
-    g.fillRect(0, 0, 22, H);
     g.fillStyle = ink;
     g.textAlign = 'center';
-    g.font = `600 44px ${SANS}`;
-    g.fillText(title, W / 2 + 10, 150);
-    g.fillRect(W / 2 - 50, 178, 120, 3);
-    g.font = `400 22px ${SANS}`;
-    g.fillText(sub, W / 2 + 10, 222);
+    if (spine) {
+      // rounded spine: lighter in the middle, darker toward both edges
+      const sh = g.createLinearGradient(0, 0, 0, H);
+      sh.addColorStop(0, 'rgba(0,0,0,0.35)');
+      sh.addColorStop(0.45, 'rgba(255,255,255,0.10)');
+      sh.addColorStop(1, 'rgba(0,0,0,0.4)');
+      g.fillStyle = sh;
+      g.fillRect(0, 0, W, H);
+      g.fillStyle = ink;
+      g.globalAlpha = 0.85;
+      [30, 40, W - 44, W - 34].forEach((x) => g.fillRect(x, 10, 3, H - 20));
+      g.globalAlpha = 1;
+      g.textBaseline = 'middle';
+      g.font = `${italic ? 'italic 500' : '700'} 38px ${SERIF}`;
+      g.fillText(title, W / 2, H / 2 + 2);
+    } else {
+      g.fillStyle = 'rgba(0,0,0,0.18)';
+      g.fillRect(0, 0, 22, H);
+      g.fillStyle = ink;
+      g.font = `600 44px ${SANS}`;
+      g.fillText(title, W / 2 + 10, 150);
+      g.fillRect(W / 2 - 50, 178, 120, 3);
+      g.font = `400 22px ${SANS}`;
+      g.fillText(sub, W / 2 + 10, 222);
+    }
     grain(g, W, H, 16);
   };
   whenFonts(draw, t);
   return t;
+}
+
+// ---- The pinboard ------------------------------------------------------------------------------
+
+const PAPER = '#ece6d6';
+const PHOTO_BLOCK = '#a59d8b'; // neutral grey-beige where a photo will go
+function paper(g, W, H, tone = PAPER) {
+  g.fillStyle = tone;
+  g.fillRect(0, 0, W, H);
+  const v = g.createLinearGradient(0, 0, W, H);
+  v.addColorStop(0, 'rgba(255,255,255,0.10)');
+  v.addColorStop(1, 'rgba(120,100,60,0.12)');
+  g.fillStyle = v;
+  g.fillRect(0, 0, W, H);
+}
+
+// A press clipping for press[i] (content.js): photo area, headline, grey body lines, source line.
+// The photo is public/desk/press-<i+1>.jpg if John has added it.
+export const CLIP_ASPECT = 400 / 500;
+export function clippingTexture(i) {
+  const p = press[i];
+  const W = 400, H = 500;
+  const c = canvas(W, H);
+  const g = c.getContext('2d', READ);
+  const t = tex(c);
+  let photo = null;
+  const draw = () => {
+    paper(g, W, H);
+    const px = 22, py = 22, pw = W - 44, ph = 178;
+    g.fillStyle = PHOTO_BLOCK;
+    g.fillRect(px, py, pw, ph);
+    if (photo) cover(g, photo, px, py, pw, ph);
+    g.fillStyle = '#16120d';
+    g.textAlign = 'left';
+    g.font = `700 31px ${SERIF}`;
+    let y = wrap(g, p.title, px, py + ph + 44, pw, 35);
+    g.fillStyle = 'rgba(70,64,54,0.55)';
+    for (let k = 0; k < 4 && y < H - 70; k++) {
+      g.fillRect(px, y - 8, pw * (k === 3 ? 0.62 : 0.96 - (k % 2) * 0.05), 5);
+      y += 16;
+    }
+    g.fillStyle = '#4a4438';
+    g.font = `500 17px ${MONO}`;
+    wrap(g, p.source.replace(', ', ' · '), px, H - 46, pw, 22);
+    grain(g, W, H, 8);
+  };
+  whenFonts(draw, t);
+  optionalImage(`press-${i + 1}.jpg`, (img) => {
+    photo = img;
+    draw();
+    t.needsUpdate = true;
+  });
+  return t;
+}
+
+// A printout from a DFT run: axes, ticks and a blue trace with three peaks.
+export const DFT_ASPECT = 640 / 260;
+export function dftTexture() {
+  const W = 640, H = 260;
+  const c = canvas(W, H);
+  const g = c.getContext('2d', READ);
+  const t = tex(c);
+  const draw = () => {
+    paper(g, W, H, '#efece3');
+    g.fillStyle = '#26231d';
+    g.textAlign = 'left';
+    g.font = `500 21px ${MONO}`;
+    g.fillText('DFT · orbital energies', 24, 38);
+    const x0 = 44, y0 = H - 34, x1 = W - 24, y1 = 64;
+    g.strokeStyle = '#2b2a26';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(x0, y1);
+    g.lineTo(x0, y0);
+    g.lineTo(x1, y0);
+    g.stroke();
+    g.lineWidth = 1.5;
+    for (let k = 0; k <= 10; k++) {
+      const x = x0 + ((x1 - x0) * k) / 10;
+      g.beginPath();
+      g.moveTo(x, y0);
+      g.lineTo(x, y0 + (k % 5 ? 5 : 9));
+      g.stroke();
+    }
+    for (let k = 0; k <= 4; k++) {
+      const y = y0 - ((y0 - y1) * k) / 4;
+      g.beginPath();
+      g.moveTo(x0 - 6, y);
+      g.lineTo(x0, y);
+      g.stroke();
+    }
+    const peaks = [[0.62, 0.24, 0.025], [1.0, 0.46, 0.03], [0.35, 0.74, 0.022]];
+    g.strokeStyle = '#2348a6';
+    g.lineWidth = 2.6;
+    g.beginPath();
+    for (let k = 0; k <= 320; k++) {
+      const u = k / 320;
+      const v = peaks.reduce((s, [a, m, w]) => s + a * Math.exp(-(((u - m) / w) ** 2)), 0) + 0.03 * Math.sin(u * 90) * Math.sin(u * 13) ** 2;
+      const x = x0 + u * (x1 - x0), y = y0 - 6 - v * (y0 - y1 - 14);
+      k ? g.lineTo(x, y) : g.moveTo(x, y);
+    }
+    g.stroke();
+    grain(g, W, H, 7);
+  };
+  whenFonts(draw, t);
+  return t;
+}
+
+// The Czech Republic, simplified by hand (lon, lat): no map data is fetched.
+const CZ = [
+  [12.09, 50.25], [12.5, 50.4], [13.0, 50.45], [13.5, 50.65], [14.3, 50.88], [14.6, 51.02], [14.83, 50.87],
+  [15.0, 51.02], [15.3, 50.95], [15.8, 50.75], [16.05, 50.62], [16.3, 50.66], [16.45, 50.55], [16.2, 50.42],
+  [16.65, 50.2], [16.9, 50.45], [17.2, 50.35], [17.7, 50.32], [17.6, 50.15], [18.0, 50.05], [18.55, 49.92],
+  [18.85, 49.52], [18.55, 49.47], [18.2, 49.3], [17.9, 49.0], [17.6, 48.85], [17.2, 48.86], [16.95, 48.62],
+  [16.55, 48.8], [16.1, 48.75], [15.5, 48.95], [15.0, 49.0], [14.95, 48.75], [14.7, 48.58], [14.3, 48.56],
+  [13.85, 48.77], [13.4, 48.95], [12.9, 49.35], [12.55, 49.6], [12.4, 49.9], [12.1, 50.1],
+];
+const VLTAVA = [[14.0, 48.75], [14.35, 48.95], [14.45, 49.35], [14.38, 49.75], [14.42, 50.08], [14.47, 50.35]];
+export const MAP_ASPECT = 512 / 400;
+export function czechMapTexture() {
+  const W = 512, H = 400;
+  const c = canvas(W, H);
+  const g = c.getContext('2d', READ);
+  const t = tex(c);
+  const k = 0.645; // cos(49.8°): longitude shrink at this latitude
+  const sc = (W - 70) / ((18.85 - 12.09) * k);
+  const px = ([lo, la]) => [35 + (lo - 12.09) * k * sc, 40 + (51.06 - la) * sc];
+  const draw = () => {
+    paper(g, W, H, '#eeeadf');
+    g.beginPath();
+    CZ.forEach((p, i) => (i ? g.lineTo(...px(p)) : g.moveTo(...px(p))));
+    g.closePath();
+    g.fillStyle = '#cfdde6';
+    g.fill();
+    g.strokeStyle = '#3c5a7a';
+    g.lineWidth = 2.5;
+    g.lineJoin = 'round';
+    g.stroke();
+    g.beginPath();
+    VLTAVA.forEach((p, i) => (i ? g.lineTo(...px(p)) : g.moveTo(...px(p))));
+    g.strokeStyle = 'rgba(60,100,150,0.55)';
+    g.lineWidth = 1.5;
+    g.stroke();
+    const city = (lonlat, r, color, name, dx) => {
+      const [x, y] = px(lonlat);
+      g.fillStyle = color;
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#223042';
+      g.font = `500 19px ${SERIF}`;
+      g.textAlign = 'left';
+      g.fillText(name, x + dx, y - 6);
+    };
+    city([14.42, 50.08], 8, '#c8282a', 'Praha', 12);
+    city([16.61, 49.19], 4.5, '#223042', 'Brno', 8);
+    g.fillStyle = '#26231d';
+    g.textAlign = 'center';
+    g.font = `600 24px ${SERIF}`;
+    if ('letterSpacing' in g) g.letterSpacing = '4px';
+    g.fillText('ČESKÁ REPUBLIKA', W / 2, H - 26);
+    if ('letterSpacing' in g) g.letterSpacing = '0px';
+    grain(g, W, H, 7);
+  };
+  whenFonts(draw, t);
+  return t;
+}
+
+// The Stanford Datathon for Social Good card: John's slide (public/desk/datathon-card.jpg) if he
+// has added it, else a placeholder block, with the caption.
+export const DATATHON_ASPECT = 400 / 430;
+export function datathonTexture() {
+  const W = 400, H = 430;
+  const c = canvas(W, H);
+  const g = c.getContext('2d', READ);
+  const t = tex(c);
+  let photo = null;
+  const draw = () => {
+    paper(g, W, H, '#eceeea');
+    const px = 20, py = 20, pw = W - 40, ph = 210;
+    g.fillStyle = '#b7c0bf';
+    g.fillRect(px, py, pw, ph);
+    if (photo) cover(g, photo, px, py, pw, ph);
+    g.fillStyle = '#141816';
+    g.textAlign = 'left';
+    g.font = `600 29px ${SANS}`;
+    const y = wrap(g, 'Stanford Datathon for Social Good', px, py + ph + 44, pw, 34);
+    g.fillStyle = '#4a514e';
+    g.font = `500 18px ${MONO}`;
+    g.fillText('Hope’s Corner data · 2026', px, y + 10);
+    grain(g, W, H, 7);
+  };
+  whenFonts(draw, t);
+  optionalImage('datathon-card.jpg', (img) => {
+    photo = img;
+    draw();
+    t.needsUpdate = true;
+  });
+  return t;
+}
+
+// ---- Surfaces ----------------------------------------------------------------------------------
+
+// Cork: warm brown with dark and light granules. Tiles.
+export function corkTexture() {
+  const W = 512;
+  const c = canvas(W, W);
+  const g = c.getContext('2d', READ);
+  g.fillStyle = '#8f6a47';
+  g.fillRect(0, 0, W, W);
+  for (let i = 0; i < 9000; i++) {
+    const x = Math.random() * W, y = Math.random() * W, r = 0.6 + Math.random() * 2.2;
+    const l = Math.random();
+    g.fillStyle = l < 0.45 ? `rgba(60,38,20,${0.25 + Math.random() * 0.35})` : l < 0.8 ? `rgba(190,150,105,${0.2 + Math.random() * 0.3})` : `rgba(120,85,50,0.5)`;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  grain(g, W, W, 18);
+  const t = tex(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+// Wood grain running along u. `rot` turns it for vertical stiles (shares the canvas).
+const woodCache = new Map();
+export function woodTexture(base, dark, rot = false) {
+  const key = base + dark;
+  let c = woodCache.get(key);
+  if (!c) {
+    c = canvas(512, 128);
+    const g = c.getContext('2d', READ);
+    g.fillStyle = base;
+    g.fillRect(0, 0, 512, 128);
+    for (let i = 0; i < 70; i++) {
+      const y0 = Math.random() * 128, amp = 1 + Math.random() * 4, f = 0.004 + Math.random() * 0.01, ph = Math.random() * 6;
+      g.strokeStyle = dark;
+      g.globalAlpha = 0.12 + Math.random() * 0.28;
+      g.lineWidth = 0.6 + Math.random() * 1.8;
+      g.beginPath();
+      for (let x = 0; x <= 512; x += 8) {
+        const y = y0 + Math.sin(x * f + ph) * amp + Math.sin(x * f * 3.1 + ph) * amp * 0.3;
+        x ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    grain(g, 512, 128, 10);
+    woodCache.set(key, c);
+  }
+  const t = tex(c);
+  if (rot) {
+    t.center.set(0.5, 0.5);
+    t.rotation = Math.PI / 2;
+  }
+  return t;
+}
+
+// Eagle Scout ribbon: red, white and blue vertical stripes with a fine horizontal rib.
+export function ribbonTexture() {
+  const W = 96, H = 256;
+  const c = canvas(W, H);
+  const g = c.getContext('2d', READ);
+  ['#b3242c', '#efeee8', '#24418f'].forEach((col, i) => {
+    g.fillStyle = col;
+    g.fillRect((i * W) / 3, 0, W / 3 + 1, H);
+  });
+  for (let y = 0; y < H; y += 3) {
+    g.fillStyle = 'rgba(0,0,0,0.16)';
+    g.fillRect(0, y, W, 1);
+    g.fillStyle = 'rgba(255,255,255,0.08)';
+    g.fillRect(0, y + 1, W, 1);
+  }
+  grain(g, W, H, 10);
+  return tex(c);
+}
+
+// "BE PREPARED" set along the smile of the medal's scroll (alpha only: dark engraved letters).
+export function scrollTextTexture(curve, aspect) {
+  const W = 512, H = Math.round(W / aspect);
+  const c = canvas(W, H);
+  const g = c.getContext('2d');
+  const t = tex(c);
+  const draw = () => {
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = '#202326';
+    g.font = `700 ${Math.round(H * 0.3)}px ${SANS}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    const text = 'BE PREPARED';
+    const total = g.measureText(text).width * 1.06;
+    let off = -total / 2;
+    for (const ch of text) {
+      const cw = g.measureText(ch).width * 1.06;
+      const u = (off + cw / 2) / W + 0.5; // 0..1 across the scroll
+      const [x, y, a] = curve(u);
+      g.save();
+      g.translate(x * W, (1 - y) * H);
+      g.rotate(-a);
+      g.fillText(ch, 0, 0);
+      g.restore();
+      off += cw;
+    }
+  };
+  whenFonts(draw, t);
+  return t;
+}
+
+// A soft diagonal reflection band for picture glass (alpha).
+export function glassSheenTexture() {
+  const W = 256;
+  const c = canvas(W, W);
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, W, W);
+  gr.addColorStop(0, 'rgba(255,255,255,0)');
+  gr.addColorStop(0.28, 'rgba(255,255,255,0)');
+  gr.addColorStop(0.36, 'rgba(255,255,255,0.55)');
+  gr.addColorStop(0.46, 'rgba(255,255,255,0.08)');
+  gr.addColorStop(0.54, 'rgba(255,255,255,0)');
+  gr.addColorStop(0.6, 'rgba(255,255,255,0.22)');
+  gr.addColorStop(0.64, 'rgba(255,255,255,0)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, W, W);
+  return tex(c);
+}
+
+// A soft round pool (alpha), for light spill decals.
+export function poolTexture() {
+  const W = 128;
+  const c = canvas(W, W);
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.4, 'rgba(255,255,255,0.45)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, W, W);
+  return tex(c);
 }

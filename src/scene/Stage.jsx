@@ -356,9 +356,12 @@ function TagProjector({ tagEls, labelEls }) {
 // invisible removes its lights, which changes the light count and recompiles every shader (the
 // hitch between the lab and bench beats). Here the count never changes; position, range and
 // intensity follow the lab level's scale and fade.
-function PracticalLights() {
+// A practical with `spot` is a spot light aimed at its target (the desk strip); with `shadow` it
+// casts shadows (not on phones), and its shadow map only re-renders while the lab is near rest scale.
+function PracticalLights({ lite }) {
   const refs = useRef([]);
   const list = useMemo(() => practicals.filter((p) => p.door || look.practicals), []);
+  const targets = useMemo(() => list.map((p) => (p.spot ? new THREE.Object3D() : null)), [list]);
   useFrame(() => {
     const t = scrollState.t;
     const { d } = cameraAt(t);
@@ -373,9 +376,46 @@ function PracticalLights() {
       l.distance = p.distance * s;
       const base = p.door ? (0.3 + 8 * a) * (look.ui === 'light' ? 0.3 : 1) : p.intensity;
       l.intensity = base * o * Math.pow(s, p.decay); // keep the same pools as the room scales
+      const tg = targets[i];
+      if (tg) {
+        tg.position.set(p.spot.target[0] * s, p.spot.target[1] * s, p.spot.target[2] * s).add(off);
+        tg.updateMatrixWorld();
+      }
+      if (l.castShadow) {
+        const live = o > 0.01 && s < 1.6;
+        l.shadow.autoUpdate = live;
+        const near = 0.04 * s;
+        if (live && Math.abs(l.shadow.camera.near - near) > near * 1e-3) {
+          l.shadow.camera.near = near;
+          l.shadow.camera.updateProjectionMatrix();
+        }
+      }
     });
   });
-  return list.map((p, i) => <pointLight key={p.id} ref={(el) => (refs.current[i] = el)} color={p.color} decay={p.decay} distance={p.distance} intensity={0} />);
+  return list.map((p, i) =>
+    p.spot ? (
+      <group key={p.id}>
+        <primitive object={targets[i]} />
+        <spotLight
+          ref={(el) => (refs.current[i] = el)}
+          target={targets[i]}
+          color={p.color}
+          decay={p.decay}
+          distance={p.distance}
+          angle={p.spot.angle}
+          penumbra={p.spot.penumbra}
+          intensity={0}
+          castShadow={!!(p.shadow && look.shadows && !lite)}
+          shadow-mapSize={[1024, 1024]}
+          shadow-bias={-0.0006}
+          shadow-normalBias={0.01}
+          shadow-radius={4}
+        />
+      </group>
+    ) : (
+      <pointLight key={p.id} ref={(el) => (refs.current[i] = el)} color={p.color} decay={p.decay} distance={p.distance} intensity={0} />
+    )
+  );
 }
 
 // Shadows only re-render when the scene moves: every frame while scrolling, otherwise every
@@ -652,7 +692,7 @@ export default function Stage({ lite = false, tagEls, labelEls, onWarm, onWarmPr
       <Environment />
       <CameraRig />
       <Lights />
-      <PracticalLights />
+      <PracticalLights lite={lite} />
       {look.benchRig && <BenchLights lite={lite} gate={benchAt} />}
       <VialRig lite={lite} />
       <MassSpecRig lite={lite} gate={msGate} />

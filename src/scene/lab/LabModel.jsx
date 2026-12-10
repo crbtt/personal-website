@@ -49,6 +49,8 @@ function useMats() {
       scrSpec: new THREE.MeshBasicMaterial({ map: screenTex('spectrum') }),
       scrIdle: new THREE.MeshBasicMaterial({ map: screenTex('idle') }),
       scrCode: new THREE.MeshBasicMaterial({ map: screenTex('code') }),
+      // the QC monitor at John's desk: Provenance, his culture game (unlit, so it glows)
+      scrGame: new THREE.MeshBasicMaterial({ map: screenTex('provenance'), color: new THREE.Color(0.86, 0.86, 0.86) }),
     };
   }, []);
 }
@@ -166,14 +168,16 @@ function LcmsStack({ mats, idle, pos, bottles = true }) {
   );
 }
 
+// John's desk monitor (the contact beat): stand, a 16:9 panel showing Provenance, base.
 function QcStation({ mats }) {
   const [x, , z] = stations.qc.pos;
   return (
     <group position={[x, 0, z]}>
-      <EBox size={[0.7, 0.42, 0.04]} pos={[0, 0.34, -0.1]} mat={mats.dark} mats={mats} />
-      <Panel w={0.64} h={0.36} pos={[0, 0.34, -0.079]} mat={mats.scrCode} />
-      <mesh position={[0, 0.1, -0.1]} material={mats.dark}><boxGeometry args={[0.06, 0.2, 0.06]} /></mesh>
-      <EBox size={[0.5, 0.02, 0.16]} pos={[0, 0.01, 0.16]} mat={mats.dark} mats={mats} />
+      <EBox size={[0.7, 0.42, 0.04]} pos={[0, 0.39, -0.1]} mat={mats.dark} mats={mats} />
+      <Panel w={0.64} h={0.36} pos={[0, 0.39, -0.079]} mat={mats.scrGame} />
+      <mesh position={[0, 0.12, -0.1]} material={mats.dark}><boxGeometry args={[0.06, 0.24, 0.06]} /></mesh>
+      {/* foot under the stand, clear of the résumé on the bench */}
+      <EBox size={[0.42, 0.02, 0.17]} pos={[0, 0.01, -0.04]} mat={mats.dark} mats={mats} />
     </group>
   );
 }

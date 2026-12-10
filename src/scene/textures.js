@@ -17,8 +17,110 @@ function make(key, w, h, draw) {
 
 const peak = (k, peaks) => peaks.reduce((s, [a, c, w]) => s + a * Math.exp(-(((k - c) / w) ** 2)), 0);
 
+// Provenance, the culture game John hasn't built yet, in "order it" mode (design/desk/
+// provenance-order-it.png): on the QC monitor at his desk. The painting areas are tinted
+// placeholders; no artwork is reproduced. Redrawn once the UI fonts are in.
+const SIG = '#b6ff3b';
+function provenanceTex() {
+  const t = make('screen-provenance', 1024, 576, () => {});
+  const g = t.image.getContext('2d');
+  const W = 1024, H = 576;
+  const SANS = '"IBM Plex Sans", "Helvetica Neue", Arial, sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const draw = () => {
+    g.fillStyle = '#0a110f';
+    g.fillRect(0, 0, W, H);
+    // header bar
+    g.fillStyle = '#132220';
+    g.fillRect(0, 0, W, 58);
+    g.fillStyle = '#22362f';
+    g.fillRect(0, 58, W, 2);
+    g.textBaseline = 'middle';
+    g.textAlign = 'left';
+    g.font = `500 23px ${MONO}`;
+    g.fillStyle = '#dfe9e5';
+    g.fillText('PROVENANCE · order it', 32, 30);
+    g.textAlign = 'right';
+    g.fillStyle = SIG;
+    g.fillText('round 3 / 10', W - 32, 30);
+    // question
+    g.textAlign = 'left';
+    g.textBaseline = 'alphabetic';
+    g.fillStyle = '#eef3f0';
+    g.font = `600 33px ${SANS}`;
+    g.fillText('Put these in the order they were painted.', 32, 112);
+    // three cards
+    const cards = [
+      { title: 'The Starry Night', badge: 2 },
+      { title: 'Girl with a Pearl Earring', badge: 1 },
+      { title: 'The Great Wave…' },
+    ];
+    const cw = 300, ch = 316, gap = 22, cy = 140;
+    cards.forEach((c, i) => {
+      const x = 32 + i * (cw + gap);
+      const on = !!c.badge;
+      g.fillStyle = '#0d1715';
+      g.fillRect(x, cy, cw, ch);
+      g.strokeStyle = on ? SIG : '#3a6a62';
+      g.lineWidth = 4;
+      g.strokeRect(x + 2, cy + 2, cw - 4, ch - 4);
+      // painting area: a tinted placeholder only
+      g.fillStyle = ['#18262a', '#1b2522', '#172328'][i];
+      g.fillRect(x + 16, cy + 16, cw - 32, 178);
+      g.fillStyle = '#5e7770';
+      g.font = `400 18px ${MONO}`;
+      g.textAlign = 'center';
+      g.fillText('painting', x + cw / 2, cy + 112);
+      g.textAlign = 'left';
+      g.fillStyle = '#eef3f0';
+      g.font = `600 23px ${SANS}`;
+      let title = c.title;
+      while (g.measureText(title).width > cw - 34 && title.length > 4) title = title.slice(0, -2) + '…';
+      if (title !== c.title) title = title.replace(/\s*…$/, '…');
+      g.fillText(title, x + 16, cy + 236);
+      g.fillStyle = '#7d918b';
+      g.font = `400 18px ${MONO}`;
+      g.fillText('year hidden', x + 16, cy + 278);
+      if (c.badge) {
+        g.fillStyle = SIG;
+        g.beginPath();
+        g.arc(x + cw - 42, cy + 44, 21, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#0a110f';
+        g.font = `600 24px ${SANS}`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(String(c.badge), x + cw - 42, cy + 45);
+        g.textBaseline = 'alphabetic';
+        g.textAlign = 'left';
+      }
+    });
+    // buttons
+    const by = cy + ch + 26;
+    g.fillStyle = SIG;
+    g.fillRect(32, by, 150, 52);
+    g.strokeStyle = '#4d7a72';
+    g.lineWidth = 3;
+    g.strokeRect(200, by + 1.5, 150, 49);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `500 21px ${MONO}`;
+    g.fillStyle = '#0a110f';
+    g.fillText('CHECK', 32 + 75, by + 27);
+    g.fillStyle = '#dfe9e5';
+    g.fillText('RESET', 200 + 75, by + 27);
+    t.needsUpdate = true;
+  };
+  draw();
+  if (typeof document !== 'undefined' && document.fonts) {
+    Promise.all([`500 23px ${MONO}`, `600 33px ${SANS}`, `400 18px ${MONO}`].map((f) => document.fonts.load(f).catch(() => {}))).then(draw);
+  }
+  return t;
+}
+
 // A chromatogram / spectrum on a dark screen.
 export function screenTex(variant = 'trace', color = '#b6ff3b') {
+  if (variant === 'provenance') return cache.get('screen-provenance') ?? provenanceTex();
   return make(`screen-${variant}-${color}`, 256, 160, (g, w, h) => {
     g.fillStyle = '#07100f';
     g.fillRect(0, 0, w, h);
