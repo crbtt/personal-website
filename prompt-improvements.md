@@ -13,8 +13,8 @@ about one beat's look, follow `prompt.md`'s process for that beat as well.
 
 | | Items |
 |---|---|
-| Done, on `main` | 1, 2, 3, 4, 5, 6, 9, 13, 17 (each item below says what was built and what's still unchecked) |
-| Open | 7, 8, 11, 12, 14, 15, 16, 18, 19, 20 |
+| Done, on `main` | 1–9, 11–20 (each item below says what was built and what's still unchecked) |
+| Partly open | 18 (lazy lower levels skipped), 20 (domain and `og.jpg`) |
 | Removed | 10 (end card and "Replay"): the end of the run and the "Explore lab →" button wait on Phase 2 (`/lab`) and where the site goes after it. John is returning to Phase 2 before the site goes live, so don't redesign the contact beat's actions or the footer here. |
 
 ### Notes for the next agent
@@ -206,7 +206,14 @@ Not yet checked by hand: the Details toggle and contact sheet on a real phone.
 
 ## B. Camera and transitions
 
-### 7. A zoom you can feel: radial speed blur on decade changes
+### 7. A zoom you can feel: radial speed blur on decade changes ✅ done (`8e62ba6`)
+
+**Done.** `src/scene/ZoomBlur.js` is a postprocessing `Effect` (8 samples back toward the camera
+target on screen, weighted to the source pixel, `CONVOLUTION` so it gets its own pass). `Post.jsx` →
+`ZoomBlur` sets strength from |Δd|/Δt through `cameraAt()` (0.014 per decade per second, capped at
+0.06) and sets `BlendFunction.SKIP` at rest, which skips the pass. It runs for the first 60 frames so
+its shader compiles behind the loader. Off in lite and from quality rung 1 (item 19). Not checked: how
+it feels at a real 60 fps (the review pane runs ~12).
 
 **What's wrong.** The powers-of-ten moves (lab → bench → vial → ms → molecule) change scale by whole
 decades, but the frame looks the same mid-zoom as at rest. Nothing says "fast".
@@ -222,7 +229,16 @@ decades, but the frame looks the same mid-zoom as at rest. Nothing says "fast".
 **Done when.** A fast scroll through a zoom shows a short radial streak that's gone the moment the
 camera settles; frame time at rest is unchanged.
 
-### 8. Camera weight: a damped follow and a breathing rest
+### 8. Camera weight: a damped follow and a breathing rest ✅ done (`14f6dae`)
+
+**Done.** John: this adds the spring layer the brief said to flag. App now writes
+`scrollState.tScroll`; `Stage.jsx` → `SceneClock` (priority −1, before every other frame callback)
+springs `scrollState.t` toward it with an exact critically damped step (ω = 16, no overshoot at any
+frame rate), so camera, levels, tags and the pull-back all read one t. It snaps on the first frame,
+after a gap over 250 ms and during the résumé dive. The soft snap and the scroll cue read `tScroll`,
+so they don't wait on the spring. `cameraAt()` is untouched. Rest drift is two octaves of value noise
+(~0.35° yaw, 0.25° pitch), faded mid-move; the mass-spec trip keeps its sway. Measured settle to 95%:
+~400 ms in the slow pane (theory ~300 ms). Raise `SPRING_W` to tighten it.
 
 **What's wrong.** The camera pose is a pure function of scroll (smoothed only by Lenis), so it stops
 exactly when the wheel stops, with no settle. At rest the drift is a single sine on yaw and pitch, which
@@ -259,7 +275,13 @@ the origin, so shadows may be a little off in the last 20% while the lab is tran
 
 ## C. Look, per beat (follow `prompt.md`'s process for these)
 
-### 11. Door: a real outside
+### 11. Door: a real outside ✅ done (`ba1daa8`)
+
+**Done.** `src/scene/lab/DoorLight.jsx` replaces the flat amber fill: a blurred evening-sky and
+corridor canvas drawn above 1 so bloom rims the opening, a light shaft cut to the shape the doorway
+casts on the floor (additive sheets fading from the door), and 70 slow dust motes. The floor spill is a
+little stronger. All of it follows `amber()`. Watch for NaN in these shaders: GLSL `smoothstep` with
+edge0 > edge1 and `pow` of a negative base both gave a black frame through bloom.
 
 **What's wrong.** The doorway is a flat, evenly lit beige plane. It's the emotional turn of the story
 ("outside the lab"), and it reads as a cardboard cut-out.
@@ -276,7 +298,11 @@ the origin, so shadows may be a little off in the last 20% while the lab is tran
 **Done when.** The doorway is the brightest, warmest thing in the door frame, and it looks like light
 coming in, not a lit panel.
 
-### 12. Molecule: calmer halos, rendered atoms
+### 12. Molecule: calmer halos, rendered atoms ✅ done (`d1e9d27`)
+
+**Done.** `MoleculeLevel.jsx`: physical atom material, back-face halos at 0.065, shells only on
+heteroatoms, capsule bonds, a slow 4°/s turn, and light depth of field on the molecule
+(`moleculeDofAt`; `Post.jsx` picks bench or molecule focus).
 
 **What's wrong.** The halos and wire shells are dense and bloom green over the atoms. Behind the
 scale bar the molecule reads as a cluster of soft balls. (The earlier work in `MoleculeLevel.jsx`, which
@@ -305,7 +331,11 @@ after Post (left out of production builds). Measured against the worst pixel at 
 text 9.3:1 or better, muted labels 5.2:1 or better, on every beat (body was 6.0:1 at worst before).
 Not measured: contrast on mobile, where there's no scrim, only the denser glass.
 
-### 14. Data: name the streams
+### 14. Data: name the streams ✅ done (`04dfd61`)
+
+**Done.** `DataField.jsx`: the first six streams carry instrument names (canvas sprites riding each
+stream's head; `headAt` mirrors the shader), and the rack label rides the core as "LIMS server"
+(`Stage.jsx` → `coreLabelAt`) through the match cut, landing on the server.
 
 **What's wrong.** The data vortex looks good but carries one line of copy and no information. "Every instrument
 writes to one place" isn't shown: the streams are anonymous.
@@ -323,7 +353,12 @@ writes to one place" isn't shown: the streams are anonymous.
 **Done when.** A visitor can read three or more instrument names spiralling into one labelled core before the
 pull-back.
 
-### 15. Shadows that are actually soft
+### 15. Shadows that are actually soft ✅ done (`186fcae`)
+
+**Done.** The canvas uses `shadows='percentage'` (PCF, which blurs by `shadow.radius` in three r187),
+so the PCFSoft warning is gone; the bench key light has `shadow-radius={5}`. `LabModel.jsx` →
+`LabContactShadows` adds soft contact decals under benches, instruments and the rack. The
+`willReadFrequently` canvas warnings are fixed in `deskTextures.js`.
 
 **What's wrong.** The console warns: `PCFSoftShadowMap has been removed. Using PCFShadowMap instead.` The canvas
 asks for `shadows="soft"`, which three r187 no longer has, so the soft shadows planned in `looks.js` are hard-edged.
@@ -339,7 +374,12 @@ asks for `shadows="soft"`, which three r187 no longer has, so the soft shadows p
 **Done when.** Shadow edges soften with distance from the caster in the lab and bench beats, with no new
 artefacts and no frame-time regression.
 
-### 16. Status tags and labels that never collide
+### 16. Status tags and labels that never collide ✅ done (`4513c1e`)
+
+**Done.** `Stage.jsx` → `TagProjector` caches sizes and the panel, rail and topbar rects, tries every
+left/right combination and picks the lowest lifts (base 34 px, up to 200 px), re-solving only when an
+anchor moves > 4 px. A tag whose anchor or stem is under the panel or rail hides. Checked at 1024,
+1280, 1440 and 1920: no overlaps (Sample intake hides below 1440, its anchor is under the panel).
 
 **What's wrong.** Status tags in the opening shot use fixed leader heights (`TAG_LIFT` in `App.jsx`) tuned for
 one aspect ratio. At other sizes they overlap each other or the opening panel. The LIMS labels in the system beat
@@ -387,7 +427,14 @@ better (measure with the Performance panel at 4× CPU slowdown).
 
 </details>
 
-### 18. Split the Stage chunk and warm up in the background
+### 18. Split the Stage chunk and warm up in the background ✅ done (`23adb47`)
+
+**Partly done.** `vite.config.js` splits `three` (746 kB / 189 gz) and `post` (postprocessing, n8ao,
+@react-three/postprocessing: 304 / 128) from `Stage` (313 / 100), so they cache independently and the
+900 kB warning is gone. `includeDependenciesRecursively: false` matters: without it the post group
+pulls React in and `index.html` preloads everything. Lazy lower levels were measured and skipped:
+MassSpec, Molecule and DataField are ~10 kB gzipped together, nowhere near 40%, and not worth the
+warm-up risk. A real 40% cut would mean loading post-processing after the first frame; not attempted.
 
 **What's wrong.** `Stage-*.js` is about 1,349 KB minified, 411 KB gzipped (as of item 13), over the 900 KB warning, and everything
 (all levels, post-processing) must download and compile before the opening shot can show.
@@ -404,7 +451,12 @@ better (measure with the Performance panel at 4× CPU slowdown).
 **Done when.** The opening shot is interactive with roughly 40% less JavaScript, and a fast scroll to the
 molecule shows no compile hitch on a second visit or after idle warm-up.
 
-### 19. A quality ladder beyond pixel ratio
+### 19. A quality ladder beyond pixel ratio ✅ done (`6e8cd79`)
+
+**Done.** `AdaptiveDpr` steps DPR down to 1, then `scrollState.quality`: rung 1 skips zoom blur and
+depth of field, rung 2 disables AO (no rebuilds). Stepping up is slower for quality (8 good windows)
+than for DPR (4). `?debug` shows fps, DPR, rung and t. Checked that it walks 1.75 → 1 → q1 → q2 in the
+slow pane and the frame stays clean. Not checked: 30 fps under 6× CPU throttle.
 
 **What's wrong.** `AdaptiveDpr` only lowers the pixel ratio (to 1.0). On a weak laptop GPU that still runs
 N8AO, soft shadows, bloom, depth of field and 2,200 ion particles, with nothing else to give.
@@ -423,7 +475,13 @@ overlay shows which tier it settled on.
 
 ## E. Launch
 
-### 20. Link previews and metadata
+### 20. Link previews and metadata ✅ done (`dfda068`)
+
+**Partly done.** `index.html` has `og:type/title/description` and `twitter:card`; `og:url` and
+`og:image` are commented under `TODO confirm: domain`. `og.jpg` isn't rendered: headless Chrome here
+can't draw the scene in time, and the opening shot shows the "confirm" tag on the role, so render it
+once the role is confirmed. A JSON-LD `Person` (name, LinkedIn; no job title yet) is built from
+`content.js` in `vite.config.js`. The prerender is unchanged.
 
 **What's wrong.** `index.html` has a title and description but no Open Graph or Twitter card tags. When the
 link is pasted into LinkedIn, Slack or an email (how recruiters will share it) it shows no image.
@@ -444,6 +502,6 @@ no-JS prerender is unchanged.
 
 ## Suggested order
 
-1–6, 9, 13 and 17 are done. Next: 16 (tags vs the new rail and panel), then the per-beat look passes
-11, 12, 14 and 15 (14 pairs well with 9's dark stretch; 12 can now drop its "move left of the rail"
-step if the molecule reads well). Items 18 and 19 are speed. Item 20 waits for a domain, and launch waits on Phase 2.
+Everything except item 10 (removed) is done. Left: pick a domain and render `og.jpg` (20); check 7, 8
+and 19 at a real 60 fps and under 6× CPU throttle; and, if load time matters, defer post-processing past
+the first frame (18). Launch waits on Phase 2.
