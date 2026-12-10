@@ -29,6 +29,12 @@ function prerenderContent() {
 <p><a href="mailto:${contact.email.value}">${esc(contact.email.value)}</a> · <a href="${contact.linkedin}">LinkedIn</a></p>
 ${beatHtml}<h2>Experience</h2>${exp}<h2>Publications</h2>${pubs}<h2>Skills</h2><ul>${skills}</ul><h2>Education</h2><ul>${resume.education.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></div>`;
 }
+// JSON-LD Person for search engines, from content.js so no fact is typed twice. No job title until
+// the role is confirmed (content.js marks it TODO confirm).
+function jsonLd() {
+  const data = { '@context': 'https://schema.org', '@type': 'Person', name: person.name, sameAs: [contact.linkedin] };
+  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+}
 function r_(r) {
   return r.before ? `${r.label}: ${r.before} → ${r.after}` : `${r.value} ${r.unit || ''} ${r.label}`;
 }
@@ -41,7 +47,7 @@ function staticExtras() {
       outDir = c.build.outDir;
     },
     transformIndexHtml(html) {
-      return html.replace('<!--prerender-->', prerenderContent());
+      return html.replace('<!--prerender-->', prerenderContent()).replace('<!--jsonld-->', jsonLd());
     },
     closeBundle() {
       // /lab placeholder route for static hosting, plus a 404 that falls back to the app.
