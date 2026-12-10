@@ -42,7 +42,7 @@ export const keyframes = [
   { beat: 'door', d: 1, yaw: -10, pitch: 10, dist: 6, fov: 40, target: [3.3, 0.1, -3.0] },
   // contact: John's desk at the QC station, nearly square-on with a longer lens: pinboard, diplomas,
   // the desk row and the résumé fill the right of the frame; the idle LC-MS/MS stack sits behind the card
-  { beat: 'contact', d: 1, yaw: 17, pitch: 16, dist: 4.0, fov: 24, target: [2.6, 0.6, -3.0] },
+  { beat: 'contact', d: 1, yaw: 17, pitch: 18, dist: 4.0, fov: 24, target: [2.6, 0.47, -3.0] },
 ];
 
 const DEPTH_TO_POWER = [

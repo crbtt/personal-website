@@ -135,7 +135,7 @@ function Shadows({ items, wall = false, opacity = 0.6 }) {
 
 // ---- The pinboard -----------------------------------------------------------------------------
 
-const BOARD = { x: 2.05, y: 0.885, w: 1.1, h: 0.65, rail: 0.034, depth: 0.028 };
+const BOARD = { x: 2.05, y: 0.735, w: 1.1, h: 0.65, rail: 0.034, depth: 0.028 };
 const CORK_Z = WALL + 0.014;
 // Items on the cork (board-local centre x, y; width; tilt; pins at item-local x, y; pin colour).
 const ITEMS = [
@@ -215,7 +215,7 @@ function Pinboard({ m }) {
 const DIP = (() => {
   const W = 0.28, b = 0.022, lip = 0.003, D = 0.024;
   const iw = W - 2 * b - 2 * lip, ih = iw / DIPLOMA_ASPECT;
-  return { x: 2.84, ys: [1.065, 0.805, 0.545], W, H: ih + 2 * b + 2 * lip, b, lip, D, iw, ih };
+  return { x: 2.84, ys: [0.945, 0.685, 0.425], W, H: ih + 2 * b + 2 * lip, b, lip, D, iw, ih };
 })();
 
 function Diplomas({ m }) {
