@@ -1,14 +1,19 @@
 // Shared, render-free state between the scroll shell (DOM) and the 3D stage.
-// The DOM writes `t` (continuous beat position: 0 = first beat at rest, 1 = second beat at rest…);
-// the stage reads it every frame. No React re-renders on scroll.
+// The DOM writes `tScroll` (continuous beat position: 0 = first beat at rest, 1 = second beat at
+// rest…). The stage's SceneClock follows it with a critically damped spring into `t`, which every
+// part of the scene reads each frame, so the camera, levels, tags and pull-back all move together
+// with a little weight. No React re-renders on scroll.
 
 export const scrollState = {
-  t: 0, // continuous beat position
+  tScroll: 0, // continuous beat position, from the scroll (DOM)
+  t: 0, // the scene's beat position: tScroll, damped (Stage → SceneClock)
   pointerX: 0, // -1..1
   pointerY: 0, // -1..1
   layout: 'desktop', // 'desktop' | 'mobile'
   dive: 0, // 0..1, camera dive onto the résumé on John's desk (App eases it)
 };
+
+if (import.meta.env.DEV && typeof window !== 'undefined') window.__scrollState = scrollState; // dev only, for tests
 
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const smooth = (x) => {

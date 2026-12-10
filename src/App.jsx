@@ -142,7 +142,7 @@ export default function App() {
       timer = 0;
       if (snapBlocked.current || snapping() || mouseDown || lenis.isTouching || lenis.isStopped) return;
       if (lenis.isScrolling === 'smooth' && Math.abs(lenis.velocity) >= 0.05) return;
-      const t = scrollState.t;
+      const t = scrollState.tScroll;
       const i = Math.floor(t);
       const frac = t - i;
       if (frac < 0.12 || frac > 0.88) return;
@@ -217,7 +217,8 @@ export default function App() {
       for (let i = 1; i < secs.length; i++) {
         t += smooth((vh * ENTER - tops[i]) / (vh * (ENTER - SETTLE)));
       }
-      scrollState.t = t;
+      // the raw position; the stage springs its own scene time toward it (Stage → SceneClock)
+      scrollState.tScroll = t;
       const tagWrap = document.querySelector('.status-tags');
       if (tagWrap) tagWrap.style.setProperty('--tags-o', (1 - smooth(t / 0.3)).toFixed(3));
       // panel visibility from the beat position, so only one panel is ever on screen
@@ -286,7 +287,7 @@ export default function App() {
   }, []);
   const openResume = useCallback(() => {
     clearTimeout(diveTimer.current);
-    if (immersive && scrollState.t > 7.5) {
+    if (immersive && scrollState.tScroll > 7.5) {
       setDiving(true);
       animateDive(1, 1600);
       diveTimer.current = setTimeout(() => setResumeOpen(true), 1250);

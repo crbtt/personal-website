@@ -25,12 +25,12 @@ export default function ScrollCue({ ready, blocked, mobile, onNext }) {
     }
     const start = performance.now();
     let raf = 0;
-    let lastT = scrollState.t;
+    let lastT = scrollState.tScroll;
     let still = start;
     let key = '';
     const tick = (now) => {
       raf = requestAnimationFrame(tick);
-      const t = scrollState.t;
+      const t = scrollState.tScroll;
       if (Math.abs(t - lastT) > 0.001) {
         lastT = t;
         still = now;

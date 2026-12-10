@@ -66,6 +66,53 @@ function Environment() {
   return null;
 }
 
+// Scene time: a critically damped spring from the scroll position (scrollState.tScroll) to the
+// scene's t, so stopping the wheel mid-move gives a short settle (about 250 ms to 95%, no overshoot)
+// instead of a dead stop. Runs before every other frame callback, so the whole scene reads the same
+// t. Snaps instead of springing on the first frame, after a long gap (hidden tab) and during the
+// résumé dive (which has its own easing). cameraAt() is untouched.
+const SPRING_W = 16; // rad/s; critically damped (damping 2ω)
+function SceneClock() {
+  const st = useRef({ v: 0, first: true });
+  useFrame((_, dt) => {
+    const s = st.current;
+    const goal = scrollState.tScroll;
+    if (s.first || dt > 0.25 || scrollState.dive > 0) {
+      s.first = false;
+      s.v = 0;
+      scrollState.t = goal;
+      return;
+    }
+    // exact step of a critically damped spring (stable and overshoot-free at any frame rate):
+    // e(t) = (e0 + (v0 + ω·e0)·t)·e^(−ωt)
+    const w = SPRING_W;
+    const e0 = scrollState.t - goal;
+    const c = s.v + w * e0;
+    const ex = Math.exp(-w * dt);
+    scrollState.t = goal + (e0 + c * dt) * ex;
+    s.v = (s.v - w * c * dt) * ex;
+    if (Math.abs(goal - scrollState.t) < 1e-4 && Math.abs(s.v) < 1e-3) {
+      scrollState.t = goal;
+      s.v = 0;
+    }
+  }, -1);
+  return null;
+}
+
+// Rest drift: two octaves of smooth 1D value noise (about 0.05 and 0.13 Hz), in [-1, 1], so the
+// camera breathes at rest without a loop you can spot.
+const hash1 = (n) => {
+  const x = Math.sin(n * 127.1) * 43758.5453;
+  return x - Math.floor(x);
+};
+const noise1 = (x) => {
+  const i = Math.floor(x), f = x - i;
+  const u = f * f * (3 - 2 * f);
+  return (hash1(i) * (1 - u) + hash1(i + 1) * u) * 2 - 1;
+};
+const drift = (time, seed) => 0.7 * noise1(time * 0.05 + seed) + 0.3 * noise1(time * 0.13 + seed * 3.1);
+const DRIFT_DEG = 0.25;
+
 function CameraRig() {
   const { camera, size, scene } = useThree();
   const target = useMemo(() => new THREE.Vector3(), []);
@@ -92,8 +139,12 @@ function CameraRig() {
     // résumé on John's desk; drift and pointer parallax fade out on the way down.
     const dv = scrollState.dive || 0;
     const still = 1 - dv;
-    let yaw = THREE.MathUtils.degToRad(k.yaw + (px * 3 + Math.sin(time * 0.13) * (0.5 + trip * 2.5)) * still);
-    let pitch = THREE.MathUtils.degToRad(k.pitch + (-py * 2 + Math.sin(time * 0.11) * 0.4) * still);
+    // drift: full at rest, faded mid-move; the mass-spec trip keeps its bigger, slower sway
+    const rest = 1 - smooth((Math.abs(t - Math.round(t)) - 0.1) / 0.25);
+    const dYaw = DRIFT_DEG * 1.4 * drift(time, 1.7) * rest + Math.sin(time * 0.13) * trip * 2.5;
+    const dPitch = DRIFT_DEG * drift(time, 9.3) * rest;
+    let yaw = THREE.MathUtils.degToRad(k.yaw + (px * 3 + dYaw) * still);
+    let pitch = THREE.MathUtils.degToRad(k.pitch + (-py * 2 + dPitch) * still);
     target.set(k.target[0], k.target[1], k.target[2]);
     // narrow screens: pull the long-lens overview shots back so the whole lab fits the width
     const aspect = size.width / size.height;
@@ -553,6 +604,7 @@ export default function Stage({ lite = false, tagEls, labelEls, onWarm, onWarmPr
       tabIndex={-1}
       data-look={lookId}
     >
+      <SceneClock />
       <Environment />
       <CameraRig />
       <Lights />
