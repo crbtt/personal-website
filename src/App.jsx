@@ -5,6 +5,7 @@ import { cameraAt, depthToPower } from './scene/keyframes.js';
 import { tagAnchors, stations } from './scene/lab/layout.js';
 import Panel from './ui/Panel.jsx';
 import ScaleBar from './ui/ScaleBar.jsx';
+import { runCountUp } from './ui/countUp.js';
 import ResumeView from './ui/ResumeView.jsx';
 import Still from './ui/Stills.jsx';
 import LookSwitcher from './ui/LookSwitcher.jsx';
@@ -219,6 +220,12 @@ export default function App() {
         p.style.setProperty('--o', o.toFixed(3));
         // rise 12px into place on entry, lift 12px away on exit
         p.style.setProperty('--y', `${((1 - fin) * 12 - (1 - fout) * 12).toFixed(1)}px`);
+        // the panel's parts stagger in from --reveal (app.css); its readout counts up once per visit
+        p.style.setProperty('--reveal', fin.toFixed(3));
+        if (o > 0.9 && !p.dataset.counted) {
+          p.dataset.counted = '';
+          runCountUp(p);
+        }
         p.style.pointerEvents = o < 0.05 ? 'none' : '';
         scrim += o * (beats[i].bright ? 1 : SCRIM_BASE);
       });
@@ -394,7 +401,7 @@ export default function App() {
               </div>
             )}
             <div className="beat__panel" ref={(el) => (panelEls.current[i] = el)}>
-              <Panel beat={b} onOpenResume={openResume} compact={immersive && mobile} />
+              <Panel beat={b} onOpenResume={openResume} compact={immersive && mobile} animate={immersive} />
             </div>
           </section>
         ))}

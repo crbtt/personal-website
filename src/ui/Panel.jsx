@@ -1,4 +1,5 @@
 import { person, contact, handoff } from '../content.js';
+import { countable, formatCount } from './countUp.js';
 
 // Set to false once every [confirm] item has been checked.
 export const SHOW_CONFIRM_MARKERS = true;
@@ -12,11 +13,32 @@ export function Pending() {
   );
 }
 
-function Readout({ r }) {
+// The value of a readout. With `animate` (the 3D run, motion allowed) and a plain number, the real
+// value stays in the DOM for screen readers and an aria-hidden copy counts up over it (countUp.js).
+function Value({ text, animate, children }) {
+  const c = animate ? countable(text) : null;
+  if (!c) return <span className="readout__value">{children}{text}</span>;
+  return (
+    <span className="readout__value">
+      <span className="readout__real">
+        {children}
+        {text}
+      </span>
+      <span className="readout__count" aria-hidden="true">
+        {formatCount(c, 0)}
+      </span>
+    </span>
+  );
+}
+
+function Readout({ r, animate }) {
   if (!r) return null;
+  const text = r.before ? r.after : r.value;
+  const counts = animate && countable(text);
+  const cls = `readout${counts ? ' readout--count' : ''}`;
   if (r.before) {
     return (
-      <figure className="readout">
+      <figure className={cls} data-value={counts ? text : undefined}>
         <div className="readout__well readout__well--ba">
           <span className="readout__before">
             <span className="sr-only">Before: </span>
@@ -25,19 +47,18 @@ function Readout({ r }) {
           <span className="readout__arrow" aria-hidden="true">
             →
           </span>
-          <span className="readout__value">
+          <Value text={text} animate={animate}>
             <span className="sr-only">After: </span>
-            {r.after}
-          </span>
+          </Value>
         </div>
         <figcaption className="label">{r.label}</figcaption>
       </figure>
     );
   }
   return (
-    <figure className="readout">
+    <figure className={cls} data-value={counts ? text : undefined}>
       <div className="readout__well">
-        <span className="readout__value">{r.value}</span>
+        <Value text={text} animate={animate} />
         {r.unit ? <span className="readout__unit">{r.unit}</span> : null}
       </div>
       <figcaption className="label">{r.label}</figcaption>
@@ -158,7 +179,7 @@ function parts(beat) {
   return { detail, stats, rest };
 }
 
-export default function Panel({ beat, onOpenResume, headingLevel = 2, compact = false }) {
+export default function Panel({ beat, onOpenResume, headingLevel = 2, compact = false, animate = false }) {
   const H = `h${headingLevel}`;
   const cls = `panel${beat.warm ? ' panel--warm' : ''}${beat.transition ? ' panel--transition' : ''}${beat.bare ? ' panel--bare' : ''}${beat.contact ? ' panel--contact' : ''}${compact ? ' panel--compact' : ''}`;
   const { detail, stats, rest } = parts(beat);
@@ -174,7 +195,7 @@ export default function Panel({ beat, onOpenResume, headingLevel = 2, compact = 
         {beat.headline}
       </H>
       {!compact && detail}
-      <Readout r={beat.readout} />
+      <Readout r={beat.readout} animate={animate} />
       {statsInView && stats}
       {!compact && rest}
       {hidden && (

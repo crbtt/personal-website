@@ -172,6 +172,33 @@ a:hover { color: #d6ff8a; }
 .readout__before { font-size: 22px; color: var(--ink-muted); text-decoration: line-through; text-decoration-color: var(--line-strong); }
 .readout__arrow { color: var(--ink-muted); font-size: 20px; }
 
+/* Panel entrance (3D run). App sets --reveal (0 → 1) on each .beat__panel beside --o; the panel's
+   visible parts follow it in order (kicker, headline, lines, readout, stats, the rest), each starting
+   0.08 later. Parts inside a closed "Details" toggle aren't direct children, so they don't animate. */
+.is-immersive :is(.panel, .panel__body) > * {
+  --p: clamp(0, calc((var(--reveal, 1) - var(--i, 0) * 0.08) / 0.6), 1);
+  opacity: var(--p); translate: 0 calc((1 - var(--p)) * 8px);
+}
+:is(.panel, .panel__body) > .panel__headline { --i: 1; }
+:is(.panel, .panel__body) > :is(.panel__line, .panel__role) { --i: 2; }
+:is(.panel, .panel__body) > .readout { --i: 3; }
+:is(.panel, .panel__body) > :is(.stats, .contact) { --i: 4; }
+:is(.panel, .panel__body) > :is(.panel__link, .panel__credit, .more, .panel__details) { --i: 5; }
+
+/* Readout count-up (countUp.js): the real value holds the space and stays readable to screen
+   readers; the aria-hidden copy counts over it, then gives way. */
+.readout--count .readout__value { position: relative; }
+.readout--count .readout__count { position: absolute; left: 0; top: 0; white-space: nowrap; }
+.readout--count:not([data-state='done']) .readout__real { color: transparent; text-shadow: none; }
+.readout--count[data-state='done'] .readout__count { display: none; }
+/* before → after: the old value is struck through first, then the new one counts */
+.readout--count .readout__before { position: relative; text-decoration: none; }
+.readout--count .readout__before::after {
+  content: ''; position: absolute; left: -2px; right: -2px; top: 54%; height: 1.5px; background: var(--line-strong);
+  transform: scaleX(0); transform-origin: left; transition: transform 300ms var(--ease);
+}
+.readout--count[data-struck] .readout__before::after { transform: scaleX(1); }
+
 .stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .stats li { display: grid; gap: 2px; }
 .stats__v { font-family: var(--font-mono); font-size: 20px; font-weight: 500; color: var(--ink); }
