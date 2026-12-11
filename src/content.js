@@ -187,13 +187,13 @@ export const beats = [
     recent: {
       label: 'Recently:',
       items: [
-        'Built the software a mass-spec lab wholly runs on',
+        'Built the software a mass-spec lab runs on',
         'Redesigned a liquid-handling robot to lab specs',
         'Self-taught an instrument, opening an entire new service line',
       ],
     },
     stats: [
-      { value: '$2.2M', label: 'billed across 520+ projects for 40+ pharma and biotech clients' },
+      { value: 'Millions', label: 'billed across 520+ projects for 40+ pharma and biotech clients' },
       { value: '~24,900', label: 'samples tracked in 2026 on software I sole-authored' },
       { value: '18×', label: 'faster sample prep on our rebuilt liquid handler' },
     ],
@@ -208,7 +208,7 @@ export const beats = [
     kicker: '1 m · The bench',
     headline: 'I rebuilt a liquid-handling robot around our workflow.',
     lines: [
-      'Redesigned a Hamilton Scorpion to lab specs and 3D-printed the prototype fixtures. Result: faster extractions, fewer contamination questions.',
+      'Redesigned a Hamilton Scorpion to lab specs and 3D-printed the prototype fixtures. Result: faster extractions, no contamination.',
       'Integrated it with no vendor API: my LIMS writes the instrument files itself, and results come straight back for automated review.',
     ],
     bright: true,
@@ -216,7 +216,7 @@ export const beats = [
     more: [
       'Built an operator screen for bench scientists, and reworked rack placement so no load spills past two plates.',
       'Results review applies the lab’s own dilution-factor rules.',
-      'Co-designed a fully robotic sample-to-mass-spec workflow with Hamilton Company (designed, pending budget approval).',
+      'Co-designed a fully robotic sample-to-mass-spec workflow with Hamilton Company.',
     ],
   },
   {
@@ -229,7 +229,7 @@ export const beats = [
     lines: [
       'It scans client forms into draft LIMS records, flagging doubtful values for staff review.',
       { text: 'Tested on 3,243 values checked by hand, it flagged every value it got wrong.'},
-      'Built two versions: one on a frontier model, and a fully local open-source pipeline (Docling, Llama 3.2 Vision) that keeps client data on the lab network.',
+      'Built two versions: one on a frontier model, tested on de-identified forms, and a fully local open-source pipeline (Docling, Llama 3.2 Vision) that keeps client data on the lab network.',
     ],
     bright: true,
     readout: { value: '49,235', unit: 'samples', label: 'reviewed by the local AI pipeline I built, with client data kept on site' },
@@ -253,7 +253,7 @@ export const beats = [
     bright: true,
     readout: { value: 'Proteomics', unit: 'top-down & bottom-up', label: 'complex protein breakdowns worked out from raw TOF data' },
     more: [
-      'Behind it, three years of trace-level LC-MS/MS: primary operator on about 49% of the lab’s output in 2024.',
+      'Behind it, three years of trace-level LC-MS/MS as the lab’s primary operator.',
       'In 2026, alongside the software: preparing chemist on 164 projects and 3,322 samples, across 46 analytes and 42 methods.',
     ],
   },
@@ -309,16 +309,17 @@ export const beats = [
     lines: [
       'Built one LIMS (laboratory information management system) to run the lab from sample sign-in to signed report, all of billing from pricing to collections, and industrial hygiene’s submissions and statistics.',
       'Interviewed chemists, hygienists and billing staff, replaced one paper or spreadsheet workflow at a time, and validated each release number for number against the old way.',
-      'Designed for locked custody with database triggers, and report signatures bound to a hash of the exact content signed. Used in internal and external audits.',
+      'Designed for a locked chain of custody and tamper-evident signed reports. Used in internal and external audits.',
     ],
+    // TODO (Needs John): one sentence crediting the lab's chemists and leadership — the LIMS as a win
+    // built *with* the lab. John to write the wording; don't draft it.
     readout: { value: '714', unit: 'projects in 2026', label: 'sign-in to signed report and invoice, on one system' },
     stats: [
-      { value: '1', label: 'author' },
       { value: '3', label: 'Business branches: lab, IH, billing' },
       { value: '80+', label: 'screens, from sample sign-in to invoicing' },
     ],
     more: [
-      'React, Node/Express, PostgreSQL, Python Flask microservices, Playwright PDF generation. 144 tables, 512 API endpoints.',
+      'React, Node/Express, PostgreSQL, Python Flask microservices, Playwright PDF generation.',
     ],
   },
   {
@@ -369,19 +370,19 @@ export const resume = {
           dates: 'Mar 2025 – present',
           highlights: [
             'Sole architect and developer of the LIMS (React, Node/Express, Python Flask, PostgreSQL) that runs the lab, all of billing and industrial hygiene’s submissions and reporting: system of record for 714 projects and about 24,900 samples in 2026, used in internal and external audits.',
-            'Built AI sample intake that scans client forms into draft LIMS records, flagging doubtful values for staff review; tested on 3,243 values checked by hand, it flagged every value it got wrong. Built and compared a frontier-model version and a fully local open-source document-AI pipeline, which has reviewed 49,235 samples.',
+            'Built AI sample intake that scans client forms into draft LIMS records, flagging doubtful values for staff review; tested on 3,243 values checked by hand, it flagged every value it got wrong. Built and compared a frontier-model version, tested on de-identified forms, and a fully local open-source document-AI pipeline, which has reviewed 49,235 samples.',
             'Rebuilt the lab’s method library from 4,880 legacy files and 7,460 scanned pages: nearly 1,000 structured methods with full LC-MS and bottom-up proteomics steps, plus 61 more verified against known-good values.',
             'Redesigned a Hamilton Scorpion liquid handler to lab specs, 3D-printed its prototype fixtures, and integrated it with no vendor API: sample prep from 4 hours to 13 minutes.',
             'Taught myself the SCIEX ZenoTOF 8600 and remain its sole operator. Designed an ADC degradation workflow and presented it to a top-10 pharma client’s decision makers; they adopted it, opening a new service line.',
-            'Preparing chemist on 164 projects and 3,322 samples in 2026, about 25% of the lab’s projects.',
+            'Preparing chemist on 164 projects and 3,322 samples in 2026.',
           ],
         },
         {
           title: 'Chemist I',
           dates: 'Aug 2023 – Mar 2025',
           highlights: [
-            'Primary LC-MS/MS operator: 287 projects in 2024, $1.24M billed, about 49% of lab output.',
-            '520+ projects since Aug 2023, about $2.2M and 24,000+ samples, across 40+ pharma and biotech clients.',
+            'Primary LC-MS/MS operator: 287 projects in 2024.',
+            '520+ projects since Aug 2023, millions billed and 24,000+ samples, across 40+ pharma and biotech clients.',
             'Designed the lab’s quality control systems; developed and validated trace-level LC-MS/MS methods for high-potency compounds.',
           ],
         },
