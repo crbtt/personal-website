@@ -15,7 +15,7 @@ function prerenderContent() {
       const r = b.readout
         ? `<p>${esc(r_(b.readout))}</p>`
         : '';
-      return `<section><h2>${esc(b.headline)}</h2>${b.lines.map((l) => `<p>${esc(txt(l))}</p>`).join('')}${r}${(b.more || []).map((m) => `<p>${esc(txt(m))}</p>`).join('')}${(b.about || []).map((m) => `<p>${esc(txt(m))}</p>`).join('')}${b.credit ? `<p>${esc(b.credit)}</p>` : ''}</section>`;
+      return `<section><h2>${esc(b.headline)}</h2>${b.lines.map((l) => `<p>${esc(txt(l))}</p>`).join('')}${b.recent ? `<p>${esc(b.recent.label)}</p><ul>${b.recent.items.map((x) => `<li>${esc(txt(x))}</li>`).join('')}</ul>` : ''}${r}${(b.more || []).map((m) => `<p>${esc(txt(m))}</p>`).join('')}${(b.about || []).map((m) => `<p>${esc(txt(m))}</p>`).join('')}${b.credit ? `<p>${esc(b.credit)}</p>` : ''}</section>`;
     })
     .join('');
   const exp = resume.experience
@@ -27,7 +27,7 @@ function prerenderContent() {
     ? `<img src="./${person.portrait.jpg}" alt="${esc(person.portrait.alt)}" width="240" height="300">`
     : '';
   const featured = press.map((p) => `<li><a href="${p.href}">${esc(p.title)}</a> (${esc(p.source)}): ${esc(p.note)}</li>`).join('');
-  return `<div class="prerender"><h1>${esc(person.name)}</h1>${portrait}<p>${esc(person.headline)}</p><p>${esc(person.currentRole.title)} · ${esc(person.currentRole.org)} · ${esc(person.location)}</p><p>${esc(person.seeking)}</p><p>${esc(person.shortBio)}</p>
+  return `<div class="prerender"><h1>${esc(person.name)}</h1>${portrait}<p>${esc(person.headline)}</p><p>${esc(person.currentRole.title)} · ${esc(person.currentRole.org)} · ${esc(person.location)}</p><p>${esc(person.expertise)}</p><p>${esc(person.shortBio)}</p>
 <p><a href="mailto:${contact.email.value}">${esc(contact.email.value)}</a> · <a href="${contact.linkedin}">LinkedIn</a> · <a href="${contact.github.value}">GitHub</a> · <a href="./${contact.resumePdf.value}">Résumé (PDF)</a></p>
 ${beatHtml}<h2>Experience</h2>${exp}<h2>Publications</h2>${pubs}<h2>Featured in</h2><ul>${featured}</ul><h2>Skills</h2><ul>${skills}</ul><h2>Education</h2><ul>${resume.education.map((e) => `<li>${esc(e)}</li>`).join('')}</ul></div>`;
 }

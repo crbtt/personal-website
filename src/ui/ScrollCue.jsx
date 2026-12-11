@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { beats, scrollCue } from '../content.js';
 import { scrollState } from '../scene/store.js';
 
-// The scroll cue, in the pattern award-winning scroll sites use: a small mono label at the foot of the
-// screen with a moving track, shown once the scene has loaded ("Scroll to zoom in"), gone the moment the
+// The scroll cue: a large label at the foot of the screen (the hero headline's size, in the signal
+// colour) with a moving track, shown once the scene has loaded ("Scroll for my work"), gone the moment the
 // visitor scrolls. After that it comes back only when someone rests on a beat, and then it names the next
-// stop, because a pinned panel and a still camera can look like the end of the page.
-// Clicking it moves on one beat. 3D run only: the static page scrolls like any document.
+// stop, because a pinned panel and a still camera can look like the end of the page. At the last stop
+// (the desk) there is nothing below, so it says "Click for detail" and points to the desk's hotspots.
+// Clicking it moves on one beat (at the desk, it focuses the first hotspot). 3D run only: the static page scrolls like any document.
 
 const INTRO_DELAY = 700; // ms after the loading screen clears
 const IDLE_MS = 3200; // rest on a beat this long before the cue returns
@@ -36,10 +37,11 @@ export default function ScrollCue({ ready, blocked, mobile, onNext }) {
         still = now;
       }
       const i = Math.round(t);
-      const resting = Math.abs(t - i) < AT_REST && i < beats.length - 1;
+      const resting = Math.abs(t - i) < AT_REST;
+      const last = i >= beats.length - 1;
       let next = null;
       if (t < AT_REST) next = now - start > INTRO_DELAY ? { kind: 'intro', i: 0 } : null;
-      else if (resting && now - still > IDLE_MS) next = { kind: 'next', i };
+      else if (resting && now - still > IDLE_MS) next = { kind: last ? 'desk' : 'next', i };
       const k = next ? `${next.kind}${next.i}` : '';
       if (k !== key) {
         key = k;
@@ -61,26 +63,31 @@ export default function ScrollCue({ ready, blocked, mobile, onNext }) {
     if (!mobile && el.current) el.current.style.bottom = '';
   }, [mobile]);
 
-  const target = cue ? beats[cue.i + 1] : null;
+  const desk = cue?.kind === 'desk';
+  const target = cue && !desk ? beats[cue.i + 1] : null;
   const intro = cue?.kind === 'intro';
-  const title = intro ? (touch.current ? scrollCue.startTouch : scrollCue.start) : scrollCue.resume;
+  const title = intro
+    ? touch.current ? scrollCue.startTouch : scrollCue.start
+    : desk ? (touch.current ? scrollCue.deskTouch : scrollCue.desk) : scrollCue.resume;
   const sub = intro ? scrollCue.range : target ? `${scrollCue.next} · ${target.kicker}` : '';
 
   return (
     <button
       ref={el}
       type="button"
-      className={`scroll-cue${shown ? ' is-shown' : ''}${target?.warm ? ' is-warm' : ''}`}
+      className={`scroll-cue${shown ? ' is-shown' : ''}${target?.warm || desk ? ' is-warm' : ''}${desk ? ' is-desk' : ''}`}
       inert={!shown}
       aria-hidden={!shown}
       aria-label={target ? `${title}. ${scrollCue.next}: ${target.kicker}` : title}
-      onClick={() => target && onNext(target.id)}
+      onClick={() => (target ? onNext(target.id) : desk && document.querySelector('.press-hotspot[data-on="1"]')?.focus())}
     >
       <span className="scroll-cue__title">{title}</span>
       {sub && <span className="scroll-cue__sub">{sub}</span>}
-      <span className="scroll-cue__track" aria-hidden="true">
-        <span />
-      </span>
+      {!desk && (
+        <span className="scroll-cue__track" aria-hidden="true">
+          <span />
+        </span>
+      )}
     </button>
   );
 }

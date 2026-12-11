@@ -1,5 +1,8 @@
-import { person, contact, handoff, press } from '../content.js';
+import { person, contact, handoff, press, beats, workExample } from '../content.js';
 import { countable, formatCount } from './countUp.js';
+
+// "Work example · 2 of 6": beats with an `example` number (content.js) are examples of John's work.
+const EXAMPLES = beats.filter((b) => b.example).length;
 
 // Set to false once every [confirm] item has been checked.
 export const SHOW_CONFIRM_MARKERS = true;
@@ -38,7 +41,8 @@ function Readout({ r, animate }) {
   if (!r) return null;
   const text = r.before ? r.after : r.value;
   const counts = animate && countable(text);
-  const cls = `readout${counts ? ' readout--count' : ''}`;
+  // `cite`: a citation rather than a number (the paper's title as the value), set smaller so it wraps
+  const cls = `readout${counts ? ' readout--count' : ''}${r.cite ? ' readout--cite' : ''}`;
   if (r.before) {
     return (
       <figure className={cls} data-value={counts ? text : undefined}>
@@ -54,17 +58,26 @@ function Readout({ r, animate }) {
             <span className="sr-only">After: </span>
           </Value>
         </div>
-        <figcaption className="label">{r.label}</figcaption>
+        <figcaption className="label readout__label">{r.label}</figcaption>
       </figure>
     );
   }
+  // a citation links to the paper
+  const value = r.href ? (
+    <a className="readout__cite-link" href={r.href} target="_blank" rel="noreferrer">
+      <Value text={text} animate={false} />
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  ) : (
+    <Value text={text} animate={animate} />
+  );
   return (
     <figure className={cls} data-value={counts ? text : undefined}>
       <div className="readout__well">
-        <Value text={text} animate={animate} />
+        {value}
         {r.unit ? <span className="readout__unit">{r.unit}</span> : null}
       </div>
-      <figcaption className="label">{r.label}</figcaption>
+      <figcaption className="label readout__label">{r.label}</figcaption>
     </figure>
   );
 }
@@ -157,6 +170,31 @@ function parts(beat, compact) {
       <Line l={l} />
     </p>
   ));
+  // the opening's "Recently:" list
+  if (beat.recent) {
+    lines.push(
+      <div key="recent" className="panel__recent">
+        <p className="panel__recent-label">{beat.recent.label}</p>
+        <ul className="panel__bullets panel__bullets--recent">
+          {beat.recent.items.map((r, i) => (
+            <li key={i}>
+              <Line l={r} />
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  // `more`: résumé-style bullets under the lines (on phones, inside the "Details" toggle)
+  const more = beat.more ? (
+    <ul className="panel__bullets">
+      {beat.more.map((m, i) => (
+        <li key={i}>
+          <Line l={m} />
+        </li>
+      ))}
+    </ul>
+  ) : null;
   const aboutList = beat.about ? (
     <ul className="panel__about">
       {beat.about.map((a, i) => (
@@ -178,9 +216,10 @@ function parts(beat, compact) {
     )
   ) : null;
   const detail =
-    lines.length > 0 || beat.showRole ? (
+    lines.length > 0 || beat.showRole || (!compact && more) ? (
       <>
         {lines}
+        {!compact && more}
         {beat.showRole && (
           <p className="panel__role label">
             {person.currentRole.title} · {person.currentRole.org} · {person.location}
@@ -200,7 +239,7 @@ function parts(beat, compact) {
     </ul>
   ) : null;
   const rest =
-    beat.link || beat.credit || beat.more || (compact && about) ? (
+    beat.link || beat.credit || (compact && (beat.more || about)) ? (
       <>
         {compact && about}
         {beat.link && (
@@ -211,18 +250,7 @@ function parts(beat, compact) {
           </p>
         )}
         {beat.credit && <p className="panel__credit">{beat.credit}</p>}
-        {beat.more && (
-          <details className="more">
-            <summary>More</summary>
-            <ul>
-              {beat.more.map((m, i) => (
-                <li key={i}>
-                  <Line l={m} />
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
+        {compact && more}
       </>
     ) : null;
   return { detail, stats, rest, about: compact ? null : about };
@@ -239,6 +267,11 @@ export default function Panel({ beat, onOpenResume, headingLevel = 2, compact = 
       <p className="kicker">
         <span className="led" aria-hidden="true" />
         {beat.kicker}
+        {beat.example && (
+          <span className="kicker__tag">
+            {workExample} · {beat.example} of {EXAMPLES}
+          </span>
+        )}
       </p>
       <H id={`beat-${beat.id}-h`} className="panel__headline">
         {beat.headline}

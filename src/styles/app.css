@@ -21,6 +21,8 @@
   --font-body: 'IBM Plex Sans', 'Helvetica Neue', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   --topbar-h: 60px;
+  /* the hero headline's size, shared with the scroll cue */
+  --hero-size: clamp(30px, 3vw, 44px);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   color-scheme: dark;
 }
@@ -159,10 +161,10 @@ a:hover { color: #d6ff8a; }
   background: rgba(13, 23, 20, 0.92); border: 1px solid var(--line-strong); padding: 26px 28px 24px;
   display: grid; gap: 12px;
 }
-.kicker { margin: 0; display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--signal); }
+.kicker { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--signal); }
 .led { width: 8px; height: 8px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 12px var(--signal); flex: none; }
 .panel__headline { margin: 0; font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; font-size: clamp(26px, 2.4vw, 36px); line-height: 1.06; }
-.beat--lab .panel__headline { font-size: clamp(30px, 3vw, 44px); }
+.beat--lab .panel__headline { font-size: var(--hero-size); }
 .panel__line { margin: 0; font-size: 16px; line-height: 1.55; color: #cfdcd7; }
 .panel__role { margin: 0; }
 .panel__link { margin: 0; font-family: var(--font-mono); font-size: 13px; }
@@ -170,8 +172,15 @@ a:hover { color: #d6ff8a; }
 .panel--transition { background: transparent; border-color: transparent; padding: 0; }
 .panel--transition .panel__headline { font-size: clamp(24px, 2vw, 30px); }
 
-.readout { margin: 4px 0 0; display: grid; gap: 6px; }
-.readout__well { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 2px; font-family: var(--font-mono); font-weight: 500; }
+.readout { margin: 4px 0 0; display: grid; gap: 4px; padding: 10px 14px 9px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 2px; }
+.readout__well { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; font-family: var(--font-mono); font-weight: 500; }
+/* the caption sits inside the box, under the value it explains */
+.readout__label { color: var(--signal); opacity: 0.85; font-size: 11px; }
+/* a citation (molecule beat): the paper's title as the value, wrapping inside the box */
+.readout__cite-link { text-decoration: none; }
+.readout__cite-link .readout__value::after { content: ' ↗'; font-size: 0.8em; color: var(--ink-muted); }
+.readout__cite-link:hover .readout__value { text-decoration: underline; text-underline-offset: 3px; }
+.readout--cite .readout__value { font-family: var(--font-display); font-size: clamp(17px, 1.4vw, 20px); line-height: 1.25; font-weight: 600; text-shadow: none; overflow-wrap: anywhere; }
 .readout__value { font-size: clamp(30px, 3vw, 42px); line-height: 1.05; color: var(--signal); text-shadow: 0 0 18px rgba(182, 255, 59, 0.35); font-variant-numeric: tabular-nums; }
 .readout__unit { font-size: 16px; color: var(--ink-muted); }
 .readout__before { font-size: 22px; color: var(--ink-muted); text-decoration: line-through; text-decoration-color: var(--line-strong); }
@@ -185,7 +194,7 @@ a:hover { color: #d6ff8a; }
   opacity: var(--p); translate: 0 calc((1 - var(--p)) * 8px);
 }
 :is(.panel, .panel__body) > .panel__headline { --i: 1; }
-:is(.panel, .panel__body) > :is(.panel__line, .panel__role) { --i: 2; }
+:is(.panel, .panel__body) > :is(.panel__line, .panel__role, .panel__bullets, .panel__recent) { --i: 2; }
 :is(.panel, .panel__body) > .readout { --i: 3; }
 :is(.panel, .panel__body) > :is(.stats, .contact) { --i: 4; }
 :is(.panel, .panel__body) > :is(.panel__link, .panel__credit, .more, .panel__details) { --i: 5; }
@@ -214,18 +223,27 @@ a:hover { color: #d6ff8a; }
 /* compact sheet (the 3D run on phones): lines, role and extras behind "Details" */
 .panel__details-body { display: grid; gap: 10px; padding-top: 4px; }
 .panel--warm .panel__details summary { color: #c4ab90; }
+.panel__bullets { margin: 0; padding-left: 1.1em; font-size: 14px; line-height: 1.5; color: #c4d2cd; display: grid; gap: 5px; }
+.panel__bullets li::marker { color: var(--signal); }
+.panel--warm .panel__bullets li::marker { color: var(--amber); }
+.panel__recent { display: grid; gap: 6px; }
+.panel__recent-label { margin: 0; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--signal); }
+.panel__bullets--recent { font-size: 16px; color: #dfe9e5; }
+/* "Work example · 2 of 6" beside the kicker */
+.kicker__tag { margin-left: 2px; padding: 2px 7px; border: 1px solid color-mix(in srgb, var(--signal) 45%, transparent); color: var(--ink); font-size: 10.5px; letter-spacing: 0.08em; white-space: nowrap; }
 .more ul { margin: 6px 0 0; padding-left: 1.1em; font-size: 14px; line-height: 1.5; color: #c4d2cd; display: grid; gap: 6px; }
 
 /* warm beats: outside the lab */
 .panel--warm { border-color: #8c6a45; background: rgba(27, 19, 11, 0.93); }
 .panel--warm .kicker { color: var(--amber); }
 .panel--warm .led { background: var(--amber); box-shadow: 0 0 12px var(--amber); }
-.panel--warm .readout__well { background: #271b10; border-color: #3e2c1a; }
+.panel--warm .readout { background: #271b10; border-color: #3e2c1a; }
+.panel--warm .readout__label { color: var(--amber); }
 .panel--warm .readout__value { color: var(--amber); text-shadow: 0 0 18px rgba(255, 179, 71, 0.35); }
 .panel--warm a { color: var(--amber); }
 .panel--warm .btn--primary { background: var(--amber); border-color: var(--amber); color: #1a0f02; }
 .panel--warm .btn--ghost:hover { border-color: var(--amber); color: var(--amber); }
-.panel--warm .panel__line, .panel--warm .more ul { color: #eadccb; }
+.panel--warm .panel__line, .panel--warm .more ul, .panel--warm .panel__bullets { color: #eadccb; }
 .panel--warm .label, .panel--warm .panel__credit, .panel--warm .more summary { color: #c4ab90; }
 
 /* desk card: who he is beyond the work, then the public write-ups about him */
@@ -341,7 +359,11 @@ a:hover { color: #d6ff8a; }
   /* compact sheet: about a third of the screen collapsed; opened, it scrolls inside itself */
   .panel--compact { max-height: calc(100svh - var(--topbar-h) - 72px); overflow-y: auto; overscroll-behavior: contain; gap: 8px; padding: 14px 16px 10px; }
   .panel--compact .readout__value { font-size: 26px; }
-  .panel--compact .readout__well { padding: 8px 12px; }
+  .panel--compact .readout { padding: 8px 12px 7px; }
+  .panel--compact .readout__cite-link { text-decoration: none; }
+.readout__cite-link .readout__value::after { content: ' ↗'; font-size: 0.8em; color: var(--ink-muted); }
+.readout__cite-link:hover .readout__value { text-decoration: underline; text-underline-offset: 3px; }
+.readout--cite .readout__value { font-size: 16px; }
   .panel--compact .panel__details summary { min-height: 30px; }
   /* stats size to their content, so ~165,000 fits at 390 px */
   .stats { grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px 12px; }
@@ -516,7 +538,14 @@ a:hover { color: #d6ff8a; }
 @media (min-width: 1024px) {
   .panel--bare { background: transparent; border-color: transparent; padding-left: 0; gap: 16px; }
   .panel--bare .panel__line { font-size: 18px; }
+  .panel--bare .panel__bullets--recent { font-size: 17px; }
   .beat--lab .beat__panel { width: min(540px, 40vw); }
+  /* work beats carry their bullets in view (no "More" toggle), so the panel sits higher and wider to
+     fit a 1280×720 screen */
+  .beat:not(.beat--lab, .beat--contact) .beat__panel { top: 12vh; width: min(540px, 41vw); }
+  .beat:not(.beat--lab, .beat--contact) .panel { padding: 22px 26px 20px; gap: 10px; }
+  .beat:not(.beat--lab) .panel__line { font-size: 15.5px; line-height: 1.5; }
+  .panel__bullets { font-size: 13.5px; line-height: 1.45; gap: 4px; }
 }
 .panel--bare .stats { border-top: 1px solid var(--line); padding-top: 14px; }
 .panel--bare .stats__v { font-size: 24px; }
@@ -569,8 +598,8 @@ a:hover { color: #d6ff8a; }
 .app[data-ui='light'] :is(.panel, .panel--warm) { background: var(--panel); border-color: var(--line); }
 .app[data-ui='light'] .panel:not(.panel--transition) { backdrop-filter: blur(16px) saturate(1.2); box-shadow: 0 24px 60px -30px rgba(20, 30, 32, 0.35); }
 .app[data-ui='light'] .panel--transition { background: transparent; border-color: transparent; box-shadow: none; }
-.app[data-ui='light'] :is(.panel__line, .more ul) { color: var(--ink); opacity: 0.86; }
-.app[data-ui='light'] :is(.readout__well, .panel--warm .readout__well) { background: var(--panel-2); border-color: var(--line); }
+.app[data-ui='light'] :is(.panel__line, .more ul, .panel__bullets) { color: var(--ink); opacity: 0.86; }
+.app[data-ui='light'] :is(.readout, .panel--warm .readout) { background: var(--panel-2); border-color: var(--line); }
 .app[data-ui='light'] .readout__value { text-shadow: none; }
 .app[data-ui='light'] :is(.topbar, .scalebar) { background: var(--panel); border-color: var(--line); backdrop-filter: blur(14px); }
 .app[data-ui='light'] :is(.topbar__name a, .topbar__link) { color: var(--ink); }
@@ -583,6 +612,7 @@ a:hover { color: #d6ff8a; }
 /* ---- scroll cue (3D run): opens the run, returns when a visitor rests on a beat ---- */
 .scroll-cue {
   --cue: var(--signal);
+  --cue-size: var(--hero-size);
   position: fixed; left: 50%; bottom: 28px; z-index: 20; translate: -50% 10px; isolation: isolate;
   display: grid; justify-items: center; gap: 6px; padding: 8px 14px 4px; min-width: 44px;
   background: none; border: 0; color: var(--ink); cursor: pointer; text-align: center;
@@ -590,21 +620,26 @@ a:hover { color: #d6ff8a; }
   transition: opacity 500ms var(--ease), translate 500ms var(--ease);
 }
 /* a soft pool of dark behind the words, so they read over the bright bench and the lit doorway */
-.scroll-cue::before { content: ''; position: absolute; inset: -18px -40px -6px; z-index: -1; background: radial-gradient(closest-side, rgba(3, 5, 6, 0.72), rgba(3, 5, 6, 0)); pointer-events: none; }
+.scroll-cue::before { content: ''; position: absolute; inset: -28px -60px -6px; z-index: -1; background: radial-gradient(closest-side, rgba(3, 5, 6, 0.72), rgba(3, 5, 6, 0)); pointer-events: none; }
 .scroll-cue.is-shown { opacity: 1; translate: -50% 0; pointer-events: auto; transition-duration: 900ms; }
 .scroll-cue.is-warm { --cue: var(--amber); }
 .scroll-cue__title, .scroll-cue__sub { white-space: nowrap; }
-.scroll-cue__title { font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8); }
-.scroll-cue__sub { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; color: #b4c4bf; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8); }
+/* as large as the hero headline (.beat--lab .panel__headline), in the run's signal colour */
+.scroll-cue__title { font-family: var(--font-display); font-size: var(--cue-size); font-weight: 600; line-height: 1.06; letter-spacing: -0.01em; color: var(--cue); text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85), 0 0 26px color-mix(in srgb, var(--cue) 30%, transparent); }
+.scroll-cue__sub { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #b4c4bf; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8); }
 /* a hairline with a lit segment running down it: the direction to go, in the run's signal colour */
 .scroll-cue__track { position: relative; display: block; width: 1px; height: 40px; margin-top: 4px; background: rgba(159, 231, 216, 0.22); overflow: hidden; }
 .scroll-cue__track span { position: absolute; left: 0; top: 0; width: 1px; height: 14px; background: var(--cue); box-shadow: 0 0 8px var(--cue); animation: cue-run 1.9s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
 @keyframes cue-run { from { transform: translateY(-14px); } to { transform: translateY(40px); } }
-.scroll-cue:hover .scroll-cue__title, .scroll-cue:focus-visible .scroll-cue__title { color: var(--cue); }
+.scroll-cue:hover .scroll-cue__title, .scroll-cue:focus-visible .scroll-cue__title { color: color-mix(in srgb, var(--cue) 70%, #fff); }
+.scroll-cue.is-desk { padding-bottom: 8px; }
+/* wider screens: centred in the scene to the right of the text column, clear of the panels */
+@media (min-width: 768px) { .scroll-cue { left: 71%; } }
 @media (max-width: 767px) {
-  .scroll-cue { bottom: 12px; padding: 6px 12px 2px; gap: 4px; }
-  .scroll-cue__track { height: 26px; }
-  @keyframes cue-run { from { transform: translateY(-14px); } to { transform: translateY(26px); } }
+  .scroll-cue { --cue-size: 24px; bottom: 12px; padding: 6px 12px 2px; gap: 4px; }
+  .scroll-cue__sub { font-size: 11px; }
+  .scroll-cue__track { height: 22px; }
+  @keyframes cue-run { from { transform: translateY(-14px); } to { transform: translateY(22px); } }
 }
 @media (prefers-reduced-motion: reduce) { .scroll-cue__track span { animation: none; } }
 

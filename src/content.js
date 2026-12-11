@@ -8,11 +8,10 @@ export const person = {
   headline: 'Chemist who builds AI systems scientists trust.',
   location: 'Mountain View / San Francisco, CA',
   currentRole: { title: 'Lab Systems Analyst', org: 'SafeBridge Consultants' },
-  // The roles he wants, in plain words: on the hero and the contact card.
-  seeking:
-    'I’m looking for roles in applied AI for life sciences, computational chemistry, cheminformatics or ML for science.',
+  // His expertise in one line: on the hero, the contact card and the no-JS page (not a job-hunting line).
+  expertise: 'Subject matter expert in applied AI for life sciences.',
   shortBio:
-    'Analytical chemist and self-taught software engineer who builds AI systems scientists trust. I wrote, alone, the system my lab, its billing and much of its industrial hygiene work run on. Three years of LC-MS/MS and high-resolution MS for 40+ pharma and biotech clients, plus machine learning for molecules (Communications Chemistry, 2024) and DFT research on HPC clusters.',
+    'Analytical chemist and self-taught software engineer who builds AI systems scientists trust. I’m the sole author of the system my lab, its billing and much of its industrial hygiene work run on. Three years of LC-MS/MS and high-resolution MS for 40+ pharma and biotech clients, plus machine learning for molecules (Communications Chemistry, 2024) and DFT research on HPC clusters.',
   // Portrait on the contact card. Files live in public/ (4:5 crop of "Friendly Outdoor Portrait.png").
   portrait: { webp: 'john-corbett.webp', jpg: 'john-corbett.jpg', alt: 'John Corbett' },
 };
@@ -79,15 +78,18 @@ export const scaleSteps = [
 ];
 
 /*
- * The scroll cue (bottom of the screen in the 3D run). It opens the run, then returns whenever a
- * visitor rests on a beat, naming the next stop by that beat's kicker.
+ * The scroll cue (bottom of the screen in the 3D run, as large as the hero headline). It opens the
+ * run, then returns whenever a visitor rests on a beat, naming the next stop by that beat's kicker.
  */
 export const scrollCue = {
-  start: 'Scroll to zoom in',
-  startTouch: 'Swipe up to zoom in',
+  start: 'Scroll for my work',
+  startTouch: 'Swipe for my work',
   range: '10 m → 1 nm',
   resume: 'Keep scrolling',
   next: 'Next',
+  // the last stop (the desk): nothing below it, so the cue points to the clickable desk items
+  desk: 'Click for detail',
+  deskTouch: 'Tap for detail',
 };
 
 /*
@@ -108,7 +110,7 @@ export const presentations = [
     date: 'May 29, 2026',
     location: 'Stanford, CA', // TODO confirm venue
     summary:
-      'I designed the datathon’s challenges on Hope’s Corner data and gave the 20-minute dataset talk: nonprofit data, models and forecasting for community needs.',
+      'I gave the keynote on Hope’s Corner’s data structure and designed the datathon’s challenges on its data: nonprofit data, models and forecasting for community needs.',
     credit: 'Karan Gathani architected the Hope’s Corner data system.',
     image: { src: 'desk/datathon-card.jpg', w: 720, h: 420, alt: 'Stanford DAMS, Data and Mapping for Society, logo' },
     target: 'datathon',
@@ -135,6 +137,9 @@ export const presentations = [
   },
 ];
 
+// The tag on each work beat ("Work example · 2 of 6"); beats opt in with `example: n`.
+export const workExample = 'Work example';
+
 /*
  * A line in `lines` or `more` is a string, or { text, confirm: true } for wording John hasn't cleared
  * yet (renders the "pending" marker). The order is the physical zoom; each beat makes one claim with
@@ -142,18 +147,24 @@ export const presentations = [
  */
 export const beats = [
   {
-    // Layer 1: the 30-second pitch. Thesis, the evidence in one breath, and the roles he wants.
+    // Layer 1: the 30-second pitch. Thesis, his field, and three recent accomplishments that show it.
     id: 'lab',
     step: 'lab',
     kicker: '10 m · The lab',
     headline: 'I’m a chemist who builds AI systems scientists trust.',
-    lines: [
-      'I teach myself whatever the problem needs. At a regulated mass-spec lab, that meant writing the software the whole lab runs on, helping redesign its liquid-handling robot, and opening a new service line on an instrument I learned on my own.',
-      person.seeking,
-    ],
+    lines: [person.expertise],
+    // shown as bullets under the lines (Panel → panel__recent)
+    recent: {
+      label: 'Recently:',
+      items: [
+        'Built the software a mass-spec lab wholly runs on',
+        'Redesigned a liquid-handling robot to lab specs',
+        'Self-taught an instrument, opening an entire new service line',
+      ],
+    },
     stats: [
       { value: '$2.2M', label: 'billed across 520+ projects for 40+ pharma and biotech clients' },
-      { value: '~24,900', label: 'samples tracked in 2026 on software I wrote alone' },
+      { value: '~24,900', label: 'samples tracked in 2026 on software I sole-authored' },
       { value: '18×', label: 'faster sample prep on our rebuilt liquid handler' },
     ],
     showRole: true,
@@ -163,11 +174,12 @@ export const beats = [
     // Lab automation: software driving physical hardware.
     id: 'bench',
     step: 'bench',
+    example: 1,
     kicker: '1 m · The bench',
-    headline: 'I helped rebuild a liquid-handling robot around our workflow.',
+    headline: 'I rebuilt a liquid-handling robot around our workflow.',
     lines: [
-      'Helped redesign a Hamilton Scorpion and 3D-printed the prototype fixtures, so extractions run faster and raise fewer contamination questions.',
-      'There was no vendor API, so my LIMS writes the instrument files itself, and results come straight back for automated review.',
+      'Redesigned a Hamilton Scorpion to lab specs and 3D-printed the prototype fixtures. Result: faster extractions, fewer contamination questions.',
+      'Integrated it with no vendor API: my LIMS writes the instrument files itself, and results come straight back for automated review.',
     ],
     bright: true,
     readout: { before: '4 hours', after: '13 min', label: 'sample prep' },
@@ -181,11 +193,13 @@ export const beats = [
     // Applied AI: an LLM application on real scientific data, built around its evaluation.
     id: 'vial',
     step: 'vial',
+    example: 2,
     kicker: '10 cm · The sample',
-    headline: 'AI sample intake that flags its own mistakes.',
+    headline: 'I built an AI sample intake system that flags its own mistakes.',
     lines: [
-      'It reads scanned client forms into draft LIMS records. Staff review every draft, and any value it doubts arrives flagged: across 3,243 values checked against ground truth, every wrong one did.',
-      'I built two versions: one on a frontier model, and a fully local open-source pipeline (Docling, Llama 3.2 Vision) that keeps client data on the lab network.',
+      'It scans client forms into draft LIMS records, flagging doubtful values for staff review.',
+      { text: 'Tested on 3,243 values checked by hand, it flagged every value it got wrong.', confirm: true },
+      'Built two versions: one on a frontier model, and a fully local open-source pipeline (Docling, Llama 3.2 Vision) that keeps client data on the lab network.',
     ],
     bright: true,
     readout: { value: '49,235', unit: 'samples', label: 'reviewed by the local AI pipeline I built, with client data kept on site' },
@@ -197,16 +211,19 @@ export const beats = [
     // Bench-level science, with AI in it, defended to a client.
     id: 'ms',
     step: 'ms',
+    example: 3,
     kicker: '1 cm → µm · Inside the QTOF',
-    headline: 'Innovating new lines of service.',
+    headline: 'I innovated new lines of service.',
     lines: [
-      'I helped document and argue for a ~1 million dollar SCIEX ZenoTOF 8600. I then brought it into routine use while designing the novel workflows.',
+      {
+        text: 'Documented and argued for a ~$1M SCIEX ZenoTOF 8600, then taught myself to run it, bringing it into routine use and designing the novel workflows.',
+        confirm: true,
+      },
       'Designed an antibody-drug conjugate (ADC) degradation workflow from primary literature and presented it to a top-10 pharma client’s decision makers. They adopted it, opening a new service line.',
     ],
     bright: true,
     readout: { value: '$50k', unit: 'in new projects', label: 'ADC degradation work on the service line I designed' },
     more: [
-      'Deconvolution and top-down proteomics; worked through methods with specialists at ASMS 2026 (San Diego).',
       'Behind it, three years of trace-level LC-MS/MS: primary operator on 287 projects in 2024, about 49% of the lab’s output.',
       'In 2026, alongside the software: preparing chemist on 164 projects and 3,322 samples, across 46 analytes and 42 methods.',
     ],
@@ -215,36 +232,45 @@ export const beats = [
     // Computational chemistry and ML for molecules: the paper, the models, the quantum chemistry.
     id: 'molecule',
     step: 'molecule',
+    example: 4,
     kicker: '1 nm · The molecule',
-    headline: 'Machine learning for molecules, from DFT to a published benchmark.',
+    headline: 'I applied machine learning and quantum chemistry to drug discovery.',
     lines: [
-      'Co-authored a Communications Chemistry benchmark of ML for drug discovery: few-shot learning wins on very small datasets, transformers (MolBART) on small-to-medium diverse ones. I implemented model architectures.',
-      'As an ML intern at Collaborations Pharmaceuticals, I trained generative models (GANs, VAEs, transformers) in PyTorch for antiviral design, with RDKit pipelines to curate and featurize the data.',
-      'For Major Honors in Chemistry, I spent a year on DFT, running calculations on HPC clusters to map the reaction pathways of the oxenium cation.',
+      // TODO confirm: what John built for the paper (the source only says "implemented model architectures")
+      {
+        text: 'Co-authored the Goldilocks paper: the best kind of machine learning model for drug discovery depends on how much data you have and how varied it is. Coded model architectures for the comparison.',
+        confirm: true,
+      },
+      'As an ML intern at Collaborations Pharmaceuticals, trained generative models (GANs, VAEs, transformers) in PyTorch for antiviral design, with RDKit pipelines to curate and featurize the data.',
+      'For Major Honors in Chemistry, spent a year on DFT (density functional theory), running calculations on HPC clusters to map the reaction pathways of the oxenium cation.',
     ],
     bright: true,
-    readout: { value: 'Nature Portfolio', unit: '', label: 'journal · Communications Chemistry 7, 134 (2024)' },
-    link: { label: 'doi.org/10.1038/s42004-024-01220-4', href: 'https://doi.org/10.1038/s42004-024-01220-4' },
+    // a citation, not a number: the paper's title as the value (Panel → readout--cite)
+    readout: {
+      value: 'The Goldilocks paradigm',
+      cite: true,
+      label: 'Communications Chemistry 7, 134 (2024) · co-author',
+      href: 'https://doi.org/10.1038/s42004-024-01220-4',
+    },
     more: [
       // TODO confirm: DFT method detail (from the 2025 cover letter) is still accurate
       {
         text: 'Gaussian 16: B3LYP/6-31G(d) geometry optimizations, energetics refined with B2PLYP-D3/def2-TZVP and B3LYP-D3BJ/def2-TZVP in gas phase and solvent models; Bash scripts automated input prep, job submission and results parsing.',
         confirm: true,
       },
-      'Research with Prof. Brandon Haines at Westmont, summer 2021 to May 2022; Major Honors in Chemistry (2022).',
-      'Collaborations Pharmaceuticals (summer 2022) is where I learned machine learning and cheminformatics, and much of my coding.',
     ],
   },
   {
     // Data work across every chapter: the lab's archive, instrument integration, ML datasets, the food bank.
     id: 'data',
     step: 'data',
+    example: 5,
     kicker: 'Data',
     headline: 'I turn messy records into data people can trust.',
     lines: [
       'Rebuilt the lab’s method library from its archive: crawled 4,880 legacy files and OCR’d 7,460 scanned pages into nearly 1,000 methods, with full LC-MS and bottom-up proteomics steps. Another 61 came in verified against known-good values.',
       'Connected instruments that had no vendor API, so batch files go out and results come back to one database.',
-      'Before the lab, I curated and featurized molecular datasets for machine learning with RDKit. Outside it, I help maintain the Hope’s Corner food bank’s database.',
+      'Before the lab, I curated and featurized molecular datasets for machine learning with RDKit. Outside it, I maintain the Hope’s Corner food bank’s database.',
     ],
     readout: { before: '7,460 pages', after: '~1,000 methods', label: 'rebuilt from the legacy archive, with full LC-MS and proteomics steps' },
     more: ['Along the way, classified 784 method notes from the archive.'],
@@ -253,26 +279,22 @@ export const beats = [
     // The flagship: engineering scale, auditability, and the road from prototype to trusted system.
     id: 'system',
     step: 'system',
+    example: 6,
     kicker: 'The system',
-    headline: 'I built the software the whole lab runs on. Alone.',
+    headline: 'I sole-authored the software the international lab runs on.',
     lines: [
-      'One LIMS (laboratory information management system) runs the lab from sample sign-in to signed report, all of billing from pricing to collections, and industrial hygiene’s submissions and statistics.',
-      'I interviewed chemists, hygienists and billing staff, replaced one paper or spreadsheet workflow at a time, and validated each release number for number against the old way.',
-      'Custody is locked by database triggers, and report signatures are bound to a hash of the exact content signed. It has been used in internal and external audits.',
+      'Built one LIMS (laboratory information management system) to run the lab from sample sign-in to signed report, all of billing from pricing to collections, and industrial hygiene’s submissions and statistics.',
+      'Interviewed chemists, hygienists and billing staff, replaced one paper or spreadsheet workflow at a time, and validated each release number for number against the old way.',
+      'Designed for locked custody with database triggers, and report signatures bound to a hash of the exact content signed. Used in internal and external audits.',
     ],
-    readout: { value: '714', unit: 'projects in 2026', label: 'from sample sign-in to signed report and invoice, on one system' },
+    readout: { value: '714', unit: 'projects in 2026', label: 'sign-in to signed report and invoice, on one system' },
     stats: [
       { value: '1', label: 'author' },
       { value: '22', label: 'accounts: lab, IH, billing' },
       { value: '60+', label: 'screens, from sample sign-in to invoicing' },
     ],
     more: [
-      'In the lab: sample sign-in, media shipping, supplies and reorders, well-plate creation, methods and standards, chemist assignments, QC, chain of custody and reporting.',
-      'In billing: client tracking, pricing, invoicing, collections, and price and market projections.',
       'React, Node/Express, PostgreSQL, Python Flask microservices, Playwright PDF generation. 144 tables, 512 API endpoints, 72 automated test files.',
-      'Designed against 21 CFR Part 11, ISO/IEC 17025:2017 §7.5 and AIHA LAP Policy Module 9.',
-      'Rebuilt the industrial hygiene workflow: 10 hygienists have submitted 105 projects and 7,318 samples electronically, with one-click report tables in place of retyping into Word.',
-      'Traced every mismatch between the LIMS and a legacy spreadsheet to its rounding rules, then set one calculation for all projects.',
     ],
   },
   {
@@ -282,11 +304,10 @@ export const beats = [
     kicker: 'Outside the lab',
     headline: 'I collaborate across fields and their data.',
     lines: [
-      'In the lab, I work with chemists, industrial hygienists and billing staff, and with their instrument data, hygiene statistics and billing records.',
-      'Beyond it: a robotic workflow co-designed with Hamilton Company’s engineers, a drug-discovery benchmark with eight co-authors, and computer vision advice for ViralMoment, a venture-backed video AI startup (part-time, 2022–2025).',
-      'At Hope’s Corner I run check-in and help maintain the food bank’s database. When Stanford’s DAMS asked the food bank to explain its data structure, I gave the 20-minute talk at the Datathon for Social Good (May 2026).',
+      'Beyond the lab: a robotic workflow co-designed with Hamilton Company’s engineers, a drug-discovery benchmark with eight co-authors, and computer vision advice for ViralMoment, a venture-backed video AI startup (part-time, 2022–2025).',
+      'At Hope’s Corner food bank, continue to maintain the organization’s database (and run check-in!). Gave the keynote on Hope’s Corner’s data structure at the Stanford Datathon for Social Good (May 2026).',
     ],
-    readout: { value: '~600', unit: 'guests a week', label: 'checked in at Hope’s Corner, on a database I help maintain' },
+    readout: { value: '~600', unit: 'check-ins a week', label: 'at Hope’s Corner' },
     more: [
       'Trained every LIMS user across the lab, industrial hygiene and billing, and taught technicians extraction, QC and the mass spec behind them.',
       'Fulbright English Teaching Assistant at a Czech nursing school (2022–23): two semesters of my own curriculum for health science students.',
@@ -295,9 +316,8 @@ export const beats = [
         text: 'Why safe AI in life sciences matters to me: I work in pharmaceutical industrial hygiene, where one mistake with a potent compound hurts a real person.',
         confirm: true,
       },
-      'I came to computational chemistry wanting diagnostic tools that are cheaper and more durable for low-income communities.',
     ],
-    credit: 'Karan Gathani architected the Hope’s Corner data system; I help maintain it and gave the datathon talk.',
+    credit: 'Karan Gathani architected the Hope’s Corner data system.',
     warm: true,
   },
   {
@@ -306,7 +326,7 @@ export const beats = [
     step: 'door',
     kicker: 'My desk · Contact',
     headline: 'Get in touch.',
-    lines: [`${person.seeking} Based in Mountain View and San Francisco.`],
+    lines: [`${person.expertise} Based in Mountain View and San Francisco.`],
     about: [
       'Westmont College, 2022: B.S. Chemistry, B.A. Biology, B.A. Religious Studies. GPA 3.97, Major Honors in Chemistry, Outstanding Graduate in Religious Studies.',
       'Volunteer team lead at Hope’s Corner, Mountain View. In college, directed free medical clinics and interned at the Santa Barbara Rescue Mission.',
@@ -330,9 +350,9 @@ export const resume = {
           dates: 'Mar 2025 – present',
           highlights: [
             'Sole architect and developer of the LIMS (React, Node/Express, Python Flask, PostgreSQL) that runs the lab, all of billing and industrial hygiene’s submissions and reporting: system of record for 714 projects and about 24,900 samples in 2026, used in internal and external audits.',
-            'Built AI sample intake that reads scanned client forms into draft LIMS records; on 3,243 values, every wrong value arrived flagged for review. Built and compared a frontier-model version and a fully local open-source document-AI pipeline, which has reviewed 49,235 samples.',
+            'Built AI sample intake that scans client forms into draft LIMS records, flagging doubtful values for staff review; tested on 3,243 values checked by hand, it flagged every value it got wrong. Built and compared a frontier-model version and a fully local open-source document-AI pipeline, which has reviewed 49,235 samples.',
             'Rebuilt the lab’s method library from 4,880 legacy files and 7,460 scanned pages: nearly 1,000 structured methods with full LC-MS and bottom-up proteomics steps, plus 61 more verified against known-good values.',
-            'Helped redesign and 3D-prototype a Hamilton Scorpion liquid handler, and integrated it with no vendor API: sample prep from 4 hours to 13 minutes.',
+            'Redesigned a Hamilton Scorpion liquid handler to lab specs, 3D-printed its prototype fixtures, and integrated it with no vendor API: sample prep from 4 hours to 13 minutes.',
             'Taught myself the SCIEX ZenoTOF 8600 and remain its sole operator. Designed an ADC degradation workflow and presented it to a top-10 pharma client’s decision makers; they adopted it, opening a new service line with $50k in new degradation projects.',
             'Preparing chemist on 164 projects and 3,322 samples in 2026, about 25% of the lab’s projects.',
           ],
@@ -374,7 +394,7 @@ export const resume = {
     },
   ],
   talks: [
-    'Stanford Datathon for Social Good, May 29, 2026: designed the challenges; nonprofit data, models and forecasting for community needs.',
+    'Stanford Datathon for Social Good, May 29, 2026: keynote on Hope’s Corner’s data structure; designed the challenges on nonprofit data, models and forecasting for community needs.',
     'Fulbright Czech National Winter Conference, Jan 15, 2023: pedagogy and engaging community needs.',
     'Westmont Chemistry Major Honors presentation, May 10, 2022: DFT investigation of the oxenium cation.',
   ],
