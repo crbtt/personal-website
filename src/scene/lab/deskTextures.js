@@ -87,24 +87,6 @@ function wrap(g, text, x, y, maxW, lh) {
   return y + lh;
 }
 
-// The portrait, 4:5, with a thin white border as printed.
-export function photoTexture() {
-  const W = 400, H = 500;
-  const c = canvas(W, H);
-  const g = c.getContext('2d');
-  g.fillStyle = '#efeae0';
-  g.fillRect(0, 0, W, H);
-  const t = tex(c);
-  const img = new Image();
-  img.decoding = 'async';
-  img.onload = () => {
-    g.drawImage(img, 14, 14, W - 28, H - 28);
-    t.needsUpdate = true;
-  };
-  img.src = (import.meta.env.BASE_URL || '/') + person.portrait.jpg;
-  return t;
-}
-
 // A Westmont diploma (layout after design/desk/diploma-detail.png): cream stock with no mat, the
 // college arched across the top in blackletter, small script lines, the name, degree and major in
 // blackletter, a script date line, a blind-embossed seal lower left and two unsigned squiggles.

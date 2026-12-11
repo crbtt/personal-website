@@ -1,9 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { beats, person, scaleSteps, press, presentations } from './content.js';
+import { beats, person, scaleSteps, press, presentations, education, deskTips } from './content.js';
 import { scrollState, smooth, clamp } from './scene/store.js';
 import { cameraAt, depthToPower } from './scene/keyframes.js';
 import { tagAnchors, stations } from './scene/lab/layout.js';
-import Panel from './ui/Panel.jsx';
+import Panel, { Pending } from './ui/Panel.jsx';
 import ScaleBar from './ui/ScaleBar.jsx';
 import { runCountUp } from './ui/countUp.js';
 import ResumeView from './ui/ResumeView.jsx';
@@ -92,9 +92,16 @@ const PIN_PAGES = {
     label: 'Talks',
     items: presentations.map((t) => ({ key: t.title, target: t.target, image: t.image, eyebrow: t.date, title: t.title, meta: t.location, body: t.summary, note: t.credit })),
   },
+  // the three diplomas on the wall by the desk
+  edu: {
+    title: 'Education',
+    label: 'Degrees',
+    items: education.map((e, i) => ({ key: e.degree, target: `dip-${i}`, eyebrow: e.school, title: e.degree, meta: e.meta, metaLabel: 'Honors', body: e.summary })),
+  },
 };
 const PIN_HOTSPOTS = [
   ...press.map((p, i) => ({ target: `clip-${i}`, page: 'press', index: i, label: `Press clipping: ${p.title}. Open Publications and Press`, tip: `Read · ${p.source.split(',')[0]}` })),
+  ...education.map((e, i) => ({ target: `dip-${i}`, page: 'edu', index: i, label: `Diploma: ${e.degree}, ${e.school}. Open Education`, tip: `Diploma · ${e.degree}` })),
   ...presentations.flatMap((t, i) =>
     t.clickable ? [{ target: t.target, page: 'talks', index: i, label: `${t.title}, ${t.date}. Open Presentations`, tip: `Talk · ${t.title.split(' ')[0]}` }] : []
   ),
@@ -111,6 +118,8 @@ export default function App() {
   const [pinPage, setPinPage] = useState(null);
   const pageOpen = resumeOpen || pinPage !== null;
   const pinEls = useRef({});
+  // the desk prop whose tooltip a tap has opened (touch screens; hover and focus need no state)
+  const [openTip, setOpenTip] = useState(null);
   const [diving, setDiving] = useState(false);
   const diveRaf = useRef(0);
   const diveTimer = useRef(0);
@@ -232,6 +241,7 @@ export default function App() {
     if (window.location.hash === '#resume') setResumeOpen(true);
     else if (window.location.hash === '#press') setPinPage({ page: 'press', start: 0 });
     else if (window.location.hash === '#talks') setPinPage({ page: 'talks', start: 0 });
+    else if (window.location.hash === '#education') setPinPage({ page: 'edu', start: 0 });
   }, []);
 
   // Scroll → continuous beat position. Native scrolling only: we read positions, never steer.
@@ -516,12 +526,30 @@ export default function App() {
               <span className="press-hotspot__tip label">{h.tip}</span>
             </button>
           ))}
+          {deskTips.map((d) => (
+            <button
+              key={d.target}
+              ref={(el) => (pinEls.current[d.target] = el)}
+              type="button"
+              className="press-hotspot press-hotspot--tip"
+              data-open={openTip === d.target ? '1' : undefined}
+              aria-expanded={openTip === d.target}
+              aria-label={d.text}
+              onClick={() => setOpenTip((o) => (o === d.target ? null : d.target))}
+              onBlur={() => setOpenTip((o) => (o === d.target ? null : o))}
+            >
+              <span className="press-hotspot__tip label" aria-hidden="true">
+                {d.text}
+                {d.confirm && <Pending />}
+              </span>
+            </button>
+          ))}
         </div>
       )}
 
       <footer className="footer" inert={pageOpen}>
         <p className="label">
-          © 2026 {person.name} · built with React and three.js · <a href="#resume" onClick={(e) => (e.preventDefault(), openResume())}>Résumé view</a> · <a href="#press" onClick={(e) => (e.preventDefault(), openPin('press', 0))}>Publications and press</a> · <a href="#talks" onClick={(e) => (e.preventDefault(), openPin('talks', 0))}>Presentations</a>
+          © 2026 {person.name} · built with React and three.js · <a href="#resume" onClick={(e) => (e.preventDefault(), openResume())}>Résumé view</a> · <a href="#press" onClick={(e) => (e.preventDefault(), openPin('press', 0))}>Publications and press</a> · <a href="#talks" onClick={(e) => (e.preventDefault(), openPin('talks', 0))}>Presentations</a> · <a href="#education" onClick={(e) => (e.preventDefault(), openPin('edu', 0))}>Education</a>
         </p>
       </footer>
 

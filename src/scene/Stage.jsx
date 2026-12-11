@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { cameraAt, keyframes } from './keyframes.js';
+import { cameraAt, keyframes, deskAt } from './keyframes.js';
 import { scrollState, smooth } from './store.js';
 import { useLevel, levelOpacity } from './useLevel.js';
 import { C } from './palette.js';
@@ -389,13 +389,14 @@ function PracticalLights({ lite }) {
     const s = Math.pow(10, 1 - d);
     const o = levelOpacity(1, d);
     const a = amberAt(t);
+    const desk = deskAt(t);
     const off = pullbackAt(t).lab;
     list.forEach((p, i) => {
       const l = refs.current[i];
       if (!l) return;
       l.position.set(p.pos[0] * s, p.pos[1] * s, p.pos[2] * s).add(off);
       l.distance = p.distance * s;
-      const base = p.door ? (0.3 + 8 * a) * (look.ui === 'light' ? 0.3 : 1) : p.intensity;
+      const base = p.door ? (0.3 + 8 * a) * (look.ui === 'light' ? 0.3 : 1) : p.desk ? p.intensity + (p.desk - p.intensity) * desk : p.intensity;
       l.intensity = base * o * Math.pow(s, p.decay); // keep the same pools as the room scales
       const tg = targets[i];
       if (tg) {

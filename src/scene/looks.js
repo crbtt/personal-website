@@ -103,7 +103,8 @@ export const LOOKS = {
       edge: { hide: true },
       glassEdge: { color: '#7fd6c6', opacity: 0.3 },
     },
-    post: { ao: { radius: 0.8, intensity: 2.6, color: '#000000' }, bloom: { intensity: 1.1, threshold: 0.55 }, vignette: 0.55, noise: 0.06, dof: { range: 2.6, bokeh: 3.2 } },
+    // desk: at rest on John's desk (contact beat) the air clears, so the prints and props read
+    post: { ao: { radius: 0.8, intensity: 2.6, color: '#000000' }, bloom: { intensity: 1.1, threshold: 0.55 }, vignette: 0.55, noise: 0.06, dof: { range: 2.6, bokeh: 3.2 }, desk: { bloom: 0.35, noise: 0.02, vignette: 0.35 } },
     ui: 'dark',
   },
 };

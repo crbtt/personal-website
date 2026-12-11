@@ -141,6 +141,44 @@ export const presentations = [
 export const workExample = 'Work example';
 
 /*
+ * The Education page, opened from the three diplomas on the wall by the desk (Desk.jsx → 'dip-0'…).
+ * Facts from the contact beat's `about` and resume.education.
+ */
+export const education = [
+  {
+    degree: 'B.S. Chemistry',
+    school: 'Westmont College · May 2022',
+    meta: 'Major Honors in Chemistry · GPA 3.97 overall',
+    summary:
+      'My Major Honors research: a year of DFT (density functional theory) on HPC clusters, mapping the reaction pathways of the oxenium cation with Prof. Brandon Haines.',
+  },
+  {
+    degree: 'B.A. Biology',
+    school: 'Westmont College · May 2022',
+    meta: 'Triple major · GPA 3.97 overall',
+    summary: 'Earned alongside my chemistry and religious studies degrees: a triple major.',
+  },
+  {
+    degree: 'B.A. Religious Studies',
+    school: 'Westmont College · May 2022',
+    meta: 'Outstanding Graduate · GPA 3.97 overall',
+    summary:
+      'Named the 2022 Outstanding Graduate in Religious Studies, recognized for pairing academic excellence with servant-leadership.',
+  },
+];
+
+/*
+ * Tooltips on the props on John's desk (hover, keyboard focus, or a tap on touch screens).
+ * `target` is the prop (Desk.jsx → DESK_PROPS).
+ */
+export const deskTips = [
+  { target: 'books', text: 'Spanish (advanced) · Czech (basic, still learning)' },
+  { target: 'award', text: 'Fulbright English Teaching Assistant, Czech Republic (2022–23)' },
+  { target: 'medal', text: 'Eagle Scout (2018)' },
+  { target: 'molecule', text: 'Major Honors in Chemistry: a year of DFT research', confirm: true },
+];
+
+/*
  * A line in `lines` or `more` is a string, or { text, confirm: true } for wording John hasn't cleared
  * yet (renders the "pending" marker). The order is the physical zoom; each beat makes one claim with
  * one measured result.

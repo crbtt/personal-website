@@ -8,7 +8,7 @@ import { scrollState } from './store.js';
 import { benchAt, benchFocus } from './levels/BenchLevel.jsx';
 import { moleculeDofAt, moleculeFocus } from './levels/MoleculeLevel.jsx';
 import { ZoomBlurEffect } from './ZoomBlur.js';
-import { cameraAt } from './keyframes.js';
+import { cameraAt, deskAt } from './keyframes.js';
 
 const MOLECULE_DOF = 0.45; // lighter than the bench: just enough to set the molecule off the quadrupole behind
 
@@ -83,9 +83,17 @@ export default function Post({ lite }) {
   const p = look.post;
   const dof = useBenchDof();
   const ao = useRef();
+  const bloom = useRef();
+  const noise = useRef();
+  const vignette = useRef();
   // quality ladder: AO off from rung 2 (a disabled pass is skipped, nothing rebuilds)
   useFrame(() => {
     if (ao.current) ao.current.enabled = scrollState.quality < 2;
+    // the desk (contact beat): less bloom, grain and vignette, so the shot reads clear, not foggy
+    const dk = p?.desk ? deskAt(scrollState.t) : 0;
+    if (bloom.current) bloom.current.intensity = p.bloom.intensity + ((p.desk?.bloom ?? p.bloom.intensity) - p.bloom.intensity) * dk;
+    if (noise.current) noise.current.blendMode.opacity.value = p.noise + ((p.desk?.noise ?? p.noise) - p.noise) * dk;
+    if (vignette.current) vignette.current.darkness = p.vignette + ((p.desk?.vignette ?? p.vignette) - p.vignette) * dk;
   });
   if (!p) return null;
   return (
@@ -98,10 +106,10 @@ export default function Post({ lite }) {
       {/* its own pass (a convolution, so it won't merge into the next one), skipped at rest */}
       {!lite ? <ZoomBlur /> : <></>}
       {p.dof && !lite ? <DepthOfField ref={dof} focusRange={p.dof.range} bokehScale={0} resolutionScale={0.5} /> : <></>}
-      {p.bloom ? <Bloom intensity={p.bloom.intensity} luminanceThreshold={p.bloom.threshold} luminanceSmoothing={0.2} mipmapBlur /> : <></>}
+      {p.bloom ? <Bloom ref={bloom} intensity={p.bloom.intensity} luminanceThreshold={p.bloom.threshold} luminanceSmoothing={0.2} mipmapBlur /> : <></>}
       <ToneMapping mode={p.tone === 'neutral' ? ToneMappingMode.NEUTRAL : ToneMappingMode.AGX} />
-      {p.vignette ? <Vignette offset={0.3} darkness={p.vignette} /> : <></>}
-      {p.noise ? <Noise opacity={p.noise} blendFunction={BlendFunction.OVERLAY} premultiply={false} /> : <></>}
+      {p.vignette ? <Vignette ref={vignette} offset={0.3} darkness={p.vignette} /> : <></>}
+      {p.noise ? <Noise ref={noise} opacity={p.noise} blendFunction={BlendFunction.OVERLAY} premultiply={false} /> : <></>}
     </EffectComposer>
   );
 }

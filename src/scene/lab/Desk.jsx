@@ -5,7 +5,7 @@ import { boxGeo } from '../geo.js';
 import { keyframes } from '../keyframes.js';
 import { contactTex } from '../levels/benchTextures.js';
 import {
-  photoTexture, diplomaTexture, resumeTexture, awardTexture, coverTexture, clippingTexture, dftTexture,
+  diplomaTexture, resumeTexture, awardTexture, coverTexture, clippingTexture, dftTexture,
   czechMapTexture, datathonTexture, corkTexture, woodTexture, ribbonTexture, scrollTextTexture,
   glassSheenTexture, poolTexture, magazineTexture, MAGAZINE_ASPECT, DIPLOMA_ASPECT, CLIP_ASPECT, DFT_ASPECT, MAP_ASPECT, DATATHON_ASPECT,
 } from './deskTextures.js';
@@ -16,9 +16,8 @@ import {
 //   of the Czech Republic, the Stanford Datathon card) and his three Westmont diplomas in a column;
 // - along the back of the desk, right of the monitor: Čeština on Español, the glass Fulbright
 //   award, his Eagle Scout medal on a stand, a ball-and-stick molecule;
-// - in front: his framed photo, turned to the camera, the Westmont Magazine he was on the cover of
-//   (Fall 2021), and the printed résumé ("View résumé" dives
-//   onto it).
+// - in front: the Westmont Magazine he was on the cover of (Fall 2021) and the printed résumé
+//   ("View résumé" dives onto it). (The framed photo is gone: the pinboard's press photos show him.)
 // Lit by the under-cabinet strip above it (layout.js → practicals.cabinetR, a shadow-casting spot).
 // Prints take light (standard materials) with a little emission so they stay readable at night.
 // Materials use hexes no colour role claims, so LookApplier leaves them as they are.
@@ -36,7 +35,7 @@ const DIPLOMAS = [
   { degree: 'Bachelor of Arts', field: 'Religious Studies' },
 ];
 
-// Where the camera rests in the contact beat (keyframes.js), so the photo can face it.
+// Where the camera rests in the contact beat (keyframes.js), so props can turn toward it.
 const CAM = (() => {
   const k = keyframes.find((f) => f.beat === 'contact');
   const yaw = THREE.MathUtils.degToRad(k.yaw), pitch = THREE.MathUtils.degToRad(k.pitch);
@@ -73,18 +72,16 @@ function useDeskMats() {
       silver: std('#e4e7ea', { roughness: 0.3, metalness: 0.72, envMapIntensity: 3 }),
       silverText: new THREE.MeshStandardMaterial({ color: '#2a2d30', roughness: 0.5, metalness: 0.5, transparent: true, depthWrite: false }),
       ribbon: std('#ffffff', { map: ribbonTexture(), roughness: 0.78, side: THREE.DoubleSide }),
-      photo: print(photoTexture(), 0.85, 0.3),
-      diplomas: DIPLOMAS.map((d) => print(diplomaTexture(d), 0.66, 0.05)),
+      diplomas: DIPLOMAS.map((d) => print(diplomaTexture(d), 0.78, 0.1)),
       clips: [0, 1, 2].map((i) => print(clippingTexture(i))),
       dft: print(dftTexture()),
       map: print(czechMapTexture()),
       datathon: print(datathonTexture()),
       // glossy magazine stock
       magazine: Object.assign(print(magazineTexture(), 0.9, 0.16), { roughness: 0.34 }),
-      matBoard: std('#ece3d0', { roughness: 0.85, emissive: '#ece3d0', emissiveIntensity: 0.08 }),
       resume: new THREE.MeshBasicMaterial({ map: resumeTexture(), color: new THREE.Color(0.78, 0.78, 0.78) }),
       glass: new THREE.MeshStandardMaterial({ color: '#e4f6f7', roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.1, depthWrite: false, envMapIntensity: 1.6 }),
-      sheen: decal(glassSheenTexture(), '#fff6e6', 0.2),
+      sheen: decal(glassSheenTexture(), '#fff6e6', 0.12),
       awardGlass: new THREE.MeshStandardMaterial({ color: '#cfeff2', emissive: '#3a5a5c', emissiveIntensity: 0.3, roughness: 0.02, metalness: 0.15, transparent: true, opacity: 0.3, depthWrite: false, envMapIntensity: 3.5 }),
       glassEdge: new THREE.MeshBasicMaterial({ color: '#d6fbff', transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }),
       engraving: new THREE.MeshBasicMaterial({ map: awardTexture(), transparent: true, opacity: 0.95, depthWrite: false, color: new THREE.Color(0.86, 0.94, 0.94) }),
@@ -154,6 +151,9 @@ const PIN_COLOURS = ['#c92a26', '#2f55c9', '#e2b62f'];
 // The pinboard items in world space (lab frame, contact beat), keyed 'clip-0'…'clip-2' (press[]
 // order), 'map', 'datathon' and 'dft': the stage projects them to place their click targets, and the
 // camera flies onto them for the Publications and Press and Presentations pages.
+// Also the three diplomas ('dip-0'…'dip-2', the Education page) and the props on the desk that
+// show a tooltip ('books', 'award', 'medal', 'molecule'; DESK_PROPS below): each an upright box in
+// front of the object, which the stage projects to place its hotspot.
 export const PIN_TARGETS = Object.fromEntries(
   ITEMS.map((it) => [
     it.mat === 'clips' ? `clip-${it.i}` : it.mat,
@@ -480,30 +480,6 @@ function Molecule({ m }) {
   );
 }
 
-// 5×7 walnut frame, cream mat and glass, on its strut, turned to face the camera.
-const PHOTO = { x: 2.93, z: -2.6 };
-function PhotoFrame({ m }) {
-  const W = 0.165, H = 0.215, D = 0.016, b = 0.017, lean = 0.14;
-  const pw = 0.106, ph = pw * 1.25;
-  return (
-    <group position={[PHOTO.x, TOP, PHOTO.z]} rotation={[0, faceCamera(PHOTO.x, PHOTO.z), 0]}>
-      <group position={[0, (H / 2) * Math.cos(lean), 0]} rotation={[-lean, 0, 0]}>
-        <Box s={[W, b, D]} p={[0, H / 2 - b / 2, 0]} m={m.walnut.h} />
-        <Box s={[W, b, D]} p={[0, -H / 2 + b / 2, 0]} m={m.walnut.h} />
-        <Box s={[b, H - 2 * b + 0.002, D]} p={[-W / 2 + b / 2, 0, 0]} m={m.walnut.v} />
-        <Box s={[b, H - 2 * b + 0.002, D]} p={[W / 2 - b / 2, 0, 0]} m={m.walnut.v} />
-        <Box s={[W - 0.004, H - 0.004, 0.004]} p={[0, 0, -D / 2 + 0.002]} m={m.walnut.v} />
-        <mesh position={[0, 0, -D / 2 + 0.0045]} material={m.matBoard}><planeGeometry args={[W - 2 * b + 0.002, H - 2 * b + 0.002]} /></mesh>
-        <mesh position={[0, 0.006, -D / 2 + 0.005]} material={m.photo}><planeGeometry args={[pw, ph]} /></mesh>
-        <mesh position={[0, 0, D / 2 - 0.003]} material={m.glass}><planeGeometry args={[W - 2 * b, H - 2 * b]} /></mesh>
-        <mesh position={[0, 0, D / 2 - 0.0025]} material={m.sheen}><planeGeometry args={[W - 2 * b, H - 2 * b]} /></mesh>
-      </group>
-      {/* strut */}
-      <Box s={[0.032, 0.2, 0.005]} p={[0, 0.092, -0.06]} r={[0.4, 0, 0]} m={m.walnut.v} />
-    </group>
-  );
-}
-
 // Westmont Magazine, Fall 2021 (John on the cover), lying on the desk in front of the books.
 const MAGAZINE = { x: 2.665, z: -2.79, w: 0.2, rot: 0.14 };
 function Magazine({ m }) {
@@ -527,12 +503,23 @@ function MonitorSpill({ m }) {
   );
 }
 
+// Hotspot boxes for the diplomas and desk props (see PIN_TARGETS).
+DIP.ys.forEach((y, i) => {
+  PIN_TARGETS[`dip-${i}`] = { pos: [DIP.x, y, WALL + DIP.D], w: DIP.W, h: DIP.H, rot: 0 };
+});
+const DESK_PROPS = {
+  books: { pos: [BOOKS.x, TOP + 0.036, BOOKS.z + 0.085], w: 0.24, h: 0.075 },
+  award: { pos: [AWARD.x, TOP + 0.095, AWARD.z + 0.025], w: 0.1, h: 0.18 },
+  medal: { pos: [MEDAL.x, TOP + 0.09, MEDAL.z + 0.03], w: 0.085, h: 0.185 },
+  molecule: { pos: [MOL.x, TOP + 0.085, MOL.z + 0.03], w: 0.085, h: 0.16 },
+};
+for (const [k, v] of Object.entries(DESK_PROPS)) PIN_TARGETS[k] = { ...v, rot: 0 };
+
 const DESK_SHADOWS = [
   [BOOKS.x, TOP + 0.0016, BOOKS.z + 0.004, 0.3, 0.22],
   [AWARD.x, TOP + 0.0016, AWARD.z, 0.15, 0.09],
   [MEDAL.x, TOP + 0.0016, MEDAL.z, 0.12, 0.075],
   [MOL.x, TOP + 0.0016, MOL.z, 0.125, 0.075],
-  [PHOTO.x, TOP + 0.0016, PHOTO.z - 0.03, 0.22, 0.13, faceCamera(PHOTO.x, PHOTO.z)],
   [MAGAZINE.x, TOP + 0.0016, MAGAZINE.z, 0.25, 0.3, faceCamera(MAGAZINE.x, MAGAZINE.z) + MAGAZINE.rot],
 ];
 
@@ -546,7 +533,6 @@ export default function Desk() {
       <Award m={m} />
       <EagleMedal m={m} />
       <Molecule m={m} />
-      <PhotoFrame m={m} />
       <Magazine m={m} />
       <ResumeSheet m={m} />
       <MonitorSpill m={m} />

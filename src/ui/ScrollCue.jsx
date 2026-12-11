@@ -42,6 +42,8 @@ export default function ScrollCue({ ready, blocked, mobile, onNext }) {
       let next = null;
       if (t < AT_REST) next = now - start > INTRO_DELAY ? { kind: 'intro', i: 0 } : null;
       else if (resting && now - still > IDLE_MS) next = { kind: last ? 'desk' : 'next', i };
+      // at the desk, the footer can scroll up under the cue: step aside for it
+      if (next?.kind === 'desk' && (document.querySelector('.footer')?.getBoundingClientRect().top ?? Infinity) < window.innerHeight) next = null;
       const k = next ? `${next.kind}${next.i}` : '';
       if (k !== key) {
         key = k;

@@ -97,3 +97,8 @@ export function cameraAt(t) {
   const kd = zf > 0 ? ease((k - zf) / (1 - zf)) : k;
   return { ...p, d: lerp(a.d, b.d, kd) };
 }
+
+// 0 → 1 as the camera settles on John's desk (the last keyframe): the contact shot gets clearer
+// air (less bloom and grain, Post.jsx) and a brighter desk strip (layout.js → practicals.cabinetR).
+const CONTACT = keyframes.length - 1;
+export const deskAt = (t) => ease((t - (CONTACT - 0.6)) / 0.6);

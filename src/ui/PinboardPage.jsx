@@ -5,7 +5,8 @@ const BASE = import.meta.env.BASE_URL || '/';
 // A page opened from John's pinboard (Publications and Press, Presentations): a page under the top
 // bar (a non-modal <dialog>, like the résumé view; App makes the rest of the page inert), arriving
 // as the camera lands on the item that was clicked. A carousel of `items`, opened on that one:
-// picture, eyebrow (source or date), title, an optional location line, an optional link out, a
+// picture, eyebrow (source or date), title, an optional location line (or, with metaLabel, any short
+// detail line, without the location pin), an optional link out, a
 // short summary and an optional credit. The track is native horizontal scroll-snap, so it swipes on
 // touch; arrows, dots and the ← → keys turn it too, and it wraps round. Only the current slide is
 // focusable. Each turn reports the slide's pinboard item (onTarget), and the camera glides to it.
@@ -110,8 +111,8 @@ export default function PinboardPage({ id, title, label, items, start, onClose, 
                   <p className="label press__source">{it.eyebrow}</p>
                   <h3 className="press__title">{it.title}</h3>
                   {it.meta && (
-                    <p className="label press__meta">
-                      <span className="sr-only">Location: </span>
+                    <p className={`label press__meta${it.metaLabel ? ' press__meta--plain' : ''}`}>
+                      <span className="sr-only">{it.metaLabel || 'Location'}: </span>
                       {it.meta}
                     </p>
                   )}

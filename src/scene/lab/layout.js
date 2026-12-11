@@ -39,7 +39,7 @@ export const practicals = [
   { id: 'cabinetL', pos: [-3.2, 1.1, -3.07], color: '#ffd9a3', intensity: 1.6, distance: 2.2, decay: 2 }, // under-cabinet strip
   // over John's desk: a spot aimed down from the strip, so the desk, pinboard and diplomas take its
   // light (falling off down the wall) and every object casts a shadow away from it
-  { id: 'cabinetR', pos: [2.15, 1.21, -3.1], color: '#ffd9a3', intensity: 2.0, distance: 2.8, decay: 2, spot: { target: [2.3, 0, -2.85], angle: 1.12, penumbra: 0.85 }, shadow: true },
+  { id: 'cabinetR', pos: [2.15, 1.21, -3.1], color: '#ffd9a3', intensity: 2.0, distance: 2.8, decay: 2, spot: { target: [2.3, 0, -2.85], angle: 1.12, penumbra: 0.85 }, shadow: true, desk: 3.4 }, // desk: intensity at rest on the desk (keyframes → deskAt)
   { id: 'hood', pos: [-4.45, 1.3, -0.5], color: '#e6f3ff', intensity: 1.4, distance: 2, decay: 2 }, // fume-hood lamp
   { id: 'fridge', pos: [-4.44, 0.2, 2.95], color: '#d8f0ff', intensity: 0.8, distance: 1.4, decay: 2 }, // fridge interior
   { id: 'overhead', pos: [0, 2.4, 0.2], color: '#ffe2b8', intensity: 2.2, distance: 4, decay: 2 },
