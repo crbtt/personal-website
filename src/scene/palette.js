@@ -13,6 +13,8 @@ export const C = {
   inkMuted: '#8fa59e',
   signal: '#b6ff3b',
   amber: '#ffb347',
+  // the LIMS server's outline and title (the system beat's focus); --gold in app.css
+  gold: '#f2c14e',
   flag: '#ff6f5e',
   glass: '#cfe7e0',
 };

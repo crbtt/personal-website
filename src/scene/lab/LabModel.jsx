@@ -3,7 +3,8 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { C } from '../palette.js';
 import { FLOOR_Y, ROOM, benches, stations, linked } from './layout.js';
-import { smooth } from '../store.js';
+import { smooth, scrollState } from '../store.js';
+import { keyframes } from '../keyframes.js';
 import { levelOpacityOf } from '../levelOpacity.js';
 import { screenTex } from '../textures.js';
 import { boxGeo } from '../geo.js';
@@ -198,6 +199,40 @@ function Intake({ mats }) {
   );
 }
 
+// The LIMS server's gold outline: twelve thin bars on the cabinet's edges. Full strength in the
+// system beat (and the pull-back into it), a faint trace elsewhere.
+const SYSTEM_BEAT = keyframes.findIndex((k) => k.beat === 'system');
+const RACK = [0.72, 2.05, 0.9];
+const OUTLINE_W = 0.03;
+const OUTLINE = (() => {
+  const [w, h, d] = RACK.map((v) => v + OUTLINE_W);
+  const bars = [];
+  for (const sy of [-1, 1]) for (const sz of [-1, 1]) bars.push({ s: [w + OUTLINE_W, OUTLINE_W, OUTLINE_W], p: [0, (sy * h) / 2, (sz * d) / 2] });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) bars.push({ s: [OUTLINE_W, h, OUTLINE_W], p: [(sx * w) / 2, 0, (sz * d) / 2] });
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) bars.push({ s: [OUTLINE_W, OUTLINE_W, d], p: [(sx * w) / 2, (sy * h) / 2, 0] });
+  return bars;
+})();
+function RackOutline() {
+  const mat = useMemo(() => {
+    const m = new THREE.MeshBasicMaterial({ color: C.gold, transparent: true, opacity: 0.25, depthWrite: false });
+    m.userData.lookDone = true; // keep its colour: LookApplier skips it
+    return m;
+  }, []);
+  useFrame(() => {
+    const k = 1 - smooth(Math.abs(scrollState.t - SYSTEM_BEAT) / 0.7);
+    mat.opacity = 0.22 + 0.78 * k;
+  });
+  return (
+    <group position={[0, RACK[1] / 2, 0]}>
+      {OUTLINE.map((b, i) => (
+        <mesh key={i} position={b.p} material={mat}>
+          <boxGeometry args={b.s} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 function Rack({ mats }) {
   const [x, y, z] = stations.rack.pos;
   const leds = useRef();
@@ -208,7 +243,8 @@ function Rack({ mats }) {
   });
   return (
     <group position={[x, y, z]}>
-      <EBox size={[0.72, 2.05, 0.9]} pos={[0, 1.025, 0]} mat={mats.dark} mats={mats} />
+      <EBox size={RACK} pos={[0, 1.025, 0]} mat={mats.dark} mats={mats} />
+      <RackOutline />
       {Array.from({ length: 10 }).map((_, i) => (
         <mesh key={i} position={[0, 0.25 + i * 0.18, 0.452]} material={mats.cabinet}><boxGeometry args={[0.62, 0.13, 0.004]} /></mesh>
       ))}

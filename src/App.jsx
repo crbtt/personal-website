@@ -465,7 +465,7 @@ export default function App() {
           </div>
           <div className="lims-labels">
             {Object.keys(tagAnchors).map((k) => (
-              <span key={k} ref={(el) => (labelEls.current[k] = el)} className="lims-label">
+              <span key={k} ref={(el) => (labelEls.current[k] = el)} className={`lims-label${k === 'rack' ? ' lims-label--gold' : ''}`}>
                 {stations[k].label}
               </span>
             ))}
