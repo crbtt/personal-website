@@ -251,9 +251,9 @@ export const beats = [
       'Designed an antibody-drug conjugate (ADC) degradation workflow from primary literature and presented it to a top-10 pharma client’s decision makers. They adopted it, opening a new service line.',
     ],
     bright: true,
-    readout: { value: '$50k', unit: 'in new projects', label: 'ADC degradation work on the service line I designed' },
+    readout: { value: 'Complex protein breakdown', unit: 'worked out from raw TOF data', label: 'Top-Down and Bottom-Up Proteomics Expertise' },
     more: [
-      'Behind it, three years of trace-level LC-MS/MS: primary operator on 287 projects in 2024, about 49% of the lab’s output.',
+      'Behind it, three years of trace-level LC-MS/MS: primary operator on about 49% of the lab’s output in 2024.',
       'In 2026, alongside the software: preparing chemist on 164 projects and 3,322 samples, across 46 analytes and 42 methods.',
     ],
   },
@@ -298,7 +298,6 @@ export const beats = [
       'Before the lab, I curated and featurized molecular datasets for machine learning with RDKit. Outside it, I maintain the Hope’s Corner food bank’s database.',
     ],
     readout: { before: '7,460 pages', after: '~1,000 methods', label: 'rebuilt from the legacy archive, with full LC-MS and proteomics steps' },
-    more: ['Along the way, classified 784 method notes from the archive.'],
   },
   {
     // The flagship: engineering scale, auditability, and the road from prototype to trusted system.
