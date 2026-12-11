@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { beats, person, scaleSteps, press, presentations, education, deskTips } from './content.js';
+import { beats, person, scaleSteps, press, presentations, education, deskTips, signalToNoise } from './content.js';
 import { scrollState, smooth, clamp } from './scene/store.js';
 import { cameraAt, depthToPower } from './scene/keyframes.js';
 import { tagAnchors, stations } from './scene/lab/layout.js';
@@ -8,6 +8,7 @@ import ScaleBar from './ui/ScaleBar.jsx';
 import { runCountUp } from './ui/countUp.js';
 import ResumeView from './ui/ResumeView.jsx';
 import PinboardPage from './ui/PinboardPage.jsx';
+import SignalToNoise from './ui/SignalToNoise.jsx';
 import Still from './ui/Stills.jsx';
 import LookSwitcher from './ui/LookSwitcher.jsx';
 import ScrollCue from './ui/ScrollCue.jsx';
@@ -116,7 +117,10 @@ export default function App() {
   const [resumeOpen, setResumeOpen] = useState(false);
   // A pinboard page (PIN_PAGES): null when closed, else { page, start } (the slide it opened on)
   const [pinPage, setPinPage] = useState(null);
-  const pageOpen = resumeOpen || pinPage !== null;
+  // Signal to Noise, the game on John's desk monitor
+  const [gameOpen, setGameOpen] = useState(false);
+  const gameOpener = useRef(null);
+  const pageOpen = resumeOpen || pinPage !== null || gameOpen;
   const pinEls = useRef({});
   // the desk prop whose tooltip a tap has opened (touch screens; hover and focus need no state)
   const [openTip, setOpenTip] = useState(null);
@@ -242,6 +246,7 @@ export default function App() {
     else if (window.location.hash === '#press') setPinPage({ page: 'press', start: 0 });
     else if (window.location.hash === '#talks') setPinPage({ page: 'talks', start: 0 });
     else if (window.location.hash === '#education') setPinPage({ page: 'edu', start: 0 });
+    else if (window.location.hash === '#signal-to-noise') setGameOpen(true);
   }, []);
 
   // Scroll → continuous beat position. Native scrolling only: we read positions, never steer.
@@ -327,10 +332,11 @@ export default function App() {
   const openResume = useCallback(() => {
     clearTimeout(diveTimer.current);
     // from a pinboard page: drop it and go straight to the résumé
-    if (scrollState.press > 0 || pinPage !== null) {
+    if (scrollState.press > 0 || pinPage !== null || gameOpen) {
       cancelAnimationFrame(diveRaf.current);
       scrollState.press = 0;
       setPinPage(null);
+      setGameOpen(false);
       setDiving(false);
       return setResumeOpen(true);
     }
@@ -341,7 +347,7 @@ export default function App() {
     } else {
       setResumeOpen(true);
     }
-  }, [immersive, animateDive, pinPage]);
+  }, [immersive, animateDive, pinPage, gameOpen]);
   const closeResume = useCallback(
     (instant) => {
       clearTimeout(diveTimer.current);
@@ -388,6 +394,44 @@ export default function App() {
     },
     [animateDive]
   );
+  // The desk monitor: the camera comes square onto the screen (the pinboard dive, aimed at
+  // PIN_TARGETS.monitor) and Signal to Noise fades in as it lands. With reduced motion, no WebGL,
+  // on phones, from the footer link or #signal-to-noise, the page simply opens.
+  const openGame = useCallback(() => {
+    clearTimeout(diveTimer.current);
+    gameOpener.current = document.activeElement;
+    if (immersive && !mobile && scrollState.tScroll > 7.5 && scrollState.dive === 0 && scrollState.press === 0) {
+      scrollState.pinTarget = 'monitor';
+      setDiving(true);
+      animateDive(1, 1500, null, 'press');
+      diveTimer.current = setTimeout(() => setGameOpen(true), 1050);
+    } else {
+      setGameOpen(true);
+    }
+  }, [immersive, mobile, animateDive]);
+  const closeGame = useCallback(
+    (instant) => {
+      clearTimeout(diveTimer.current);
+      setGameOpen(false);
+      // focus goes back to what opened the game (the monitor hotspot, or the link) once it is usable again
+      const opener = gameOpener.current;
+      gameOpener.current = null;
+      const refocus = () => setTimeout(() => opener?.isConnected && opener.focus({ preventScroll: true }), 60);
+      if (scrollState.press <= 0) {
+        setDiving(false);
+        if (instant !== true) refocus();
+        return;
+      }
+      if (instant === true) {
+        cancelAnimationFrame(diveRaf.current);
+        scrollState.press = 0;
+        return setDiving(false);
+      }
+      animateDive(0, 1300, () => (setDiving(false), refocus()), 'press');
+    },
+    [animateDive]
+  );
+
   // the carousel turned: the camera glides along the board to that slide's item
   const onPinTarget = useCallback((target) => {
     scrollState.pinTarget = target;
@@ -397,6 +441,7 @@ export default function App() {
     (beatId) => {
       closeResume(true);
       closePin(true);
+      closeGame(true);
       const i = beats.findIndex((b) => b.id === beatId);
       const el = sectionEls.current[i];
       if (!el) return;
@@ -411,7 +456,7 @@ export default function App() {
         h.focus({ preventScroll: true });
       }
     },
-    [immersive, reduced, closeResume, closePin]
+    [immersive, reduced, closeResume, closePin, closeGame]
   );
   const jumpTo = useCallback((stepId) => jumpToBeat(beats.find((b) => b.step === stepId).id), [jumpToBeat]);
   const markReady = useCallback(() => setReady(true), []);
@@ -430,7 +475,7 @@ export default function App() {
 
 
   return (
-    <div className={`app ${immersive ? 'is-immersive' : 'is-static'} ${mobile ? 'is-mobile' : ''}${diving ? ' is-diving' : ''}${resumeOpen ? ' has-resume' : ''}${pinPage !== null ? ' has-press' : ''}`} data-look={lookId} data-ui={look.ui || 'dark'}>
+    <div className={`app ${immersive ? 'is-immersive' : 'is-static'} ${mobile ? 'is-mobile' : ''}${diving ? ' is-diving' : ''}${resumeOpen ? ' has-resume' : ''}${pinPage !== null ? ' has-press' : ''}${gameOpen ? ' has-game' : ''}`} data-look={lookId} data-ui={look.ui || 'dark'}>
       <LookSwitcher />
       <a className="skip-link" href="#beat-lab">
         Skip to content
@@ -511,7 +556,7 @@ export default function App() {
               </div>
             )}
             <div className="beat__panel" ref={(el) => (panelEls.current[i] = el)}>
-              <Panel beat={b} onOpenResume={openResume} compact={immersive && mobile} animate={immersive} />
+              <Panel beat={b} onOpenResume={openResume} onOpenGame={openGame} gameLink={!immersive || mobile} compact={immersive && mobile} animate={immersive} />
             </div>
           </section>
         ))}
@@ -526,6 +571,9 @@ export default function App() {
               <span className="press-hotspot__tip label">{h.tip}</span>
             </button>
           ))}
+          <button ref={(el) => (pinEls.current.monitor = el)} type="button" className="press-hotspot" onClick={openGame} aria-label={signalToNoise.hotspotLabel}>
+            <span className="press-hotspot__tip label">{signalToNoise.hotspotTip}</span>
+          </button>
           {deskTips.map((d) => (
             <button
               key={d.target}
@@ -549,11 +597,12 @@ export default function App() {
 
       <footer className="footer" inert={pageOpen}>
         <p className="label">
-          © 2026 {person.name} · built with React and three.js · <a href="#resume" onClick={(e) => (e.preventDefault(), openResume())}>Résumé view</a> · <a href="#press" onClick={(e) => (e.preventDefault(), openPin('press', 0))}>Publications and press</a> · <a href="#talks" onClick={(e) => (e.preventDefault(), openPin('talks', 0))}>Presentations</a> · <a href="#education" onClick={(e) => (e.preventDefault(), openPin('edu', 0))}>Education</a>
+          © 2026 {person.name} · built with React and three.js · <a href="#resume" onClick={(e) => (e.preventDefault(), openResume())}>Résumé view</a> · <a href="#press" onClick={(e) => (e.preventDefault(), openPin('press', 0))}>Publications and press</a> · <a href="#talks" onClick={(e) => (e.preventDefault(), openPin('talks', 0))}>Presentations</a> · <a href="#education" onClick={(e) => (e.preventDefault(), openPin('edu', 0))}>Education</a> · <a href="#signal-to-noise" onClick={(e) => (e.preventDefault(), openGame())}>{signalToNoise.link}</a>
         </p>
       </footer>
 
       <ResumeView open={resumeOpen} onClose={closeResume} />
+      <SignalToNoise open={gameOpen} onClose={closeGame} />
       {Object.entries(PIN_PAGES).map(([id, pg]) => (
         <PinboardPage key={id} id={id} title={pg.title} label={pg.label} items={pg.items} start={pinPage?.page === id ? pinPage.start : null} onClose={closePin} onTarget={onPinTarget} reduced={reduced} />
       ))}

@@ -514,6 +514,10 @@ const DESK_PROPS = {
   molecule: { pos: [MOL.x, TOP + 0.085, MOL.z + 0.03], w: 0.085, h: 0.16 },
 };
 for (const [k, v] of Object.entries(DESK_PROPS)) PIN_TARGETS[k] = { ...v, rot: 0 };
+// The QC monitor's screen (LabModel → QcStation: a 0.64 × 0.36 panel, 0.39 above the bench top,
+// 0.079 behind the station's centre). Clicking it opens Signal to Noise; the camera comes square
+// onto it like a pinboard item.
+PIN_TARGETS.monitor = { pos: [QC_X, TOP + 0.39, stations.qc.pos[2] - 0.079 + 0.001], w: 0.64, h: 0.36, rot: 0 };
 
 const DESK_SHADOWS = [
   [BOOKS.x, TOP + 0.0016, BOOKS.z + 0.004, 0.3, 0.22],

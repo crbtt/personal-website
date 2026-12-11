@@ -17,12 +17,13 @@ function make(key, w, h, draw) {
 
 const peak = (k, peaks) => peaks.reduce((s, [a, c, w]) => s + a * Math.exp(-(((k - c) / w) ** 2)), 0);
 
-// Provenance, the culture game John hasn't built yet, in "order it" mode (design/desk/
-// provenance-order-it.png): on the QC monitor at his desk. The painting areas are tinted
-// placeholders; no artwork is reproduced. Redrawn once the UI fonts are in.
+// Signal to Noise, John's art history game (src/ui/SignalToNoise.jsx), in "order it" mode (after
+// design/desk/provenance-order-it.png, drawn under its old working name): on the QC monitor at his
+// desk, which opens the game. The painting areas are tinted placeholders; no artwork is reproduced.
+// Redrawn once the UI fonts are in.
 const SIG = '#b6ff3b';
-function provenanceTex() {
-  const t = make('screen-provenance', 1024, 576, () => {});
+function signalToNoiseTex() {
+  const t = make('screen-signal-to-noise', 1024, 576, () => {});
   const g = t.image.getContext('2d');
   const W = 1024, H = 576;
   const SANS = '"IBM Plex Sans", "Helvetica Neue", Arial, sans-serif';
@@ -39,10 +40,10 @@ function provenanceTex() {
     g.textAlign = 'left';
     g.font = `500 23px ${MONO}`;
     g.fillStyle = '#dfe9e5';
-    g.fillText('PROVENANCE · order it', 32, 30);
+    g.fillText('SIGNAL TO NOISE · order it', 32, 30);
     g.textAlign = 'right';
     g.fillStyle = SIG;
-    g.fillText('round 3 / 10', W - 32, 30);
+    g.fillText('round 3 / 5', W - 32, 30);
     // question
     g.textAlign = 'left';
     g.textBaseline = 'alphabetic';
@@ -120,7 +121,7 @@ function provenanceTex() {
 
 // A chromatogram / spectrum on a dark screen.
 export function screenTex(variant = 'trace', color = '#b6ff3b') {
-  if (variant === 'provenance') return cache.get('screen-provenance') ?? provenanceTex();
+  if (variant === 'signal-to-noise') return cache.get('screen-signal-to-noise') ?? signalToNoiseTex();
   return make(`screen-${variant}-${color}`, 256, 160, (g, w, h) => {
     g.fillStyle = '#07100f';
     g.fillRect(0, 0, w, h);
