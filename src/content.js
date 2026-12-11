@@ -35,7 +35,6 @@ export const press = [
     note: 'My Santa Barbara Rescue Mission internship',
     // image: the uncropped photo for the press page (the pinboard clipping uses a 2:1 crop, desk/press-N.jpg)
     href: 'https://www.westmont.edu/magazine/fall-2021/faithful-service-through-internships.html',
-    // Paraphrased from the article. TODO confirm
     abstract:
       'Campus ministry leaders chose me for the cover of this issue, a story on Westmont’s ministry internships. I interned at the Santa Barbara Rescue Mission, where I helped guests settle in, coordinated dinner, handed out donations, helped resolve conflicts and ran COVID-19 tests.',
     image: { src: 'desk/press-1-full.jpg', w: 600, h: 900, alt: 'John in a Westmont sweatshirt outside the Santa Barbara Rescue Mission' },
@@ -45,7 +44,6 @@ export const press = [
     title: 'Celebrating Outstanding Graduates 2022',
     note: 'Outstanding Graduate, Religious Studies',
     href: 'https://www.westmont.edu/westmont-news/celebrating-outstanding-graduates-2022.html',
-    // Paraphrased from the article. TODO confirm
     abstract:
       'Before Commencement each year, Westmont names an Outstanding Graduate in every department. I was the 2022 Outstanding Graduate in Religious Studies, recognized for pairing academic excellence with servant-leadership and engagement with issues that matter, in and out of the classroom.',
     image: { src: 'desk/press-2-full.jpg', w: 900, h: 900, alt: 'Portrait of John Corbett' },
@@ -55,7 +53,6 @@ export const press = [
     title: 'Summer program awakens passion for research',
     note: 'My DFT research with Prof. Brandon Haines',
     href: 'https://www.westmont.edu/faculty-research/summer-program-awakens-passion-research.html',
-    // Paraphrased from the article. TODO confirm
     abstract:
       'A look at Westmont’s 2021 summer research program. I worked with chemistry professor Brandon Haines, computing the energies of organic products on a supercomputer, and came away wanting to pursue chemical research in graduate school, with an eye to cheaper, more durable medical diagnostic tools for low-income communities.',
     image: { src: 'desk/press-3-full.jpg', w: 768, h: 1024, alt: 'John pointing to his research poster, Keeping an Ion Oxygen: A Computational Study of Oxenium Intermediates' },
@@ -108,7 +105,7 @@ export const presentations = [
   {
     title: 'Stanford Datathon for Social Good',
     date: 'May 29, 2026',
-    location: 'Stanford, CA', // TODO confirm venue
+    location: 'Stanford, CA',
     summary:
       'I gave the keynote on Hope’s Corner’s data structure and designed the datathon’s challenges on its data: nonprofit data, models and forecasting for community needs.',
     credit: 'Karan Gathani architected the Hope’s Corner data system.',
@@ -119,7 +116,7 @@ export const presentations = [
   {
     title: 'Fulbright Czech National Winter Conference',
     date: 'January 15, 2023',
-    location: 'Czech Republic', // TODO confirm city
+    location: 'Czech Republic',
     summary:
       'A talk on pedagogy and engaging community needs, given during my Fulbright year as an English Teaching Assistant at a Czech nursing school.',
     image: { src: 'desk/talk-map.jpg', w: 512, h: 400, alt: 'Hand-drawn map of the Czech Republic marking Praha and Brno' },
@@ -175,14 +172,9 @@ export const deskTips = [
   { target: 'books', text: 'Spanish (advanced) · Czech (basic, still learning)' },
   { target: 'award', text: 'Fulbright English Teaching Assistant, Czech Republic (2022–23)' },
   { target: 'medal', text: 'Eagle Scout (2018)' },
-  { target: 'molecule', text: 'Major Honors in Chemistry: a year of DFT research', confirm: true },
+  { target: 'molecule', text: 'Major Honors in Chemistry: a year of DFT research'},
 ];
 
-/*
- * A line in `lines` or `more` is a string, or { text, confirm: true } for wording John hasn't cleared
- * yet (renders the "pending" marker). The order is the physical zoom; each beat makes one claim with
- * one measured result.
- */
 export const beats = [
   {
     // Layer 1: the 30-second pitch. Thesis, his field, and three recent accomplishments that show it.
@@ -236,7 +228,7 @@ export const beats = [
     headline: 'I built an AI sample intake system that flags its own mistakes.',
     lines: [
       'It scans client forms into draft LIMS records, flagging doubtful values for staff review.',
-      { text: 'Tested on 3,243 values checked by hand, it flagged every value it got wrong.', confirm: true },
+      { text: 'Tested on 3,243 values checked by hand, it flagged every value it got wrong.'},
       'Built two versions: one on a frontier model, and a fully local open-source pipeline (Docling, Llama 3.2 Vision) that keeps client data on the lab network.',
     ],
     bright: true,
@@ -254,8 +246,7 @@ export const beats = [
     headline: 'I innovated new lines of service.',
     lines: [
       {
-        text: 'Documented and argued for a ~$1M SCIEX ZenoTOF 8600, then taught myself to run it, bringing it into routine use and designing the novel workflows.',
-        confirm: true,
+        text: 'Researched and established protocol for SCIEX ZenoTOF 8600, bringing it into routine use and designing the novel workflows.',
       },
       'Designed an antibody-drug conjugate (ADC) degradation workflow from primary literature and presented it to a top-10 pharma client’s decision makers. They adopted it, opening a new service line.',
     ],
@@ -274,10 +265,8 @@ export const beats = [
     kicker: '1 nm · The molecule',
     headline: 'I applied machine learning and quantum chemistry to drug discovery.',
     lines: [
-      // TODO confirm: what John built for the paper (the source only says "implemented model architectures")
       {
         text: 'Co-authored the Goldilocks paper: the best kind of machine learning model for drug discovery depends on how much data you have and how varied it is. Coded model architectures for the comparison.',
-        confirm: true,
       },
       'As an ML intern at Collaborations Pharmaceuticals, trained generative models (GANs, VAEs, transformers) in PyTorch for antiviral design, with RDKit pipelines to curate and featurize the data.',
       'For Major Honors in Chemistry, spent a year on DFT (density functional theory), running calculations on HPC clusters to map the reaction pathways of the oxenium cation.',
@@ -291,10 +280,8 @@ export const beats = [
       href: 'https://doi.org/10.1038/s42004-024-01220-4',
     },
     more: [
-      // TODO confirm: DFT method detail (from the 2025 cover letter) is still accurate
       {
         text: 'Gaussian 16: B3LYP/6-31G(d) geometry optimizations, energetics refined with B2PLYP-D3/def2-TZVP and B3LYP-D3BJ/def2-TZVP in gas phase and solvent models; Bash scripts automated input prep, job submission and results parsing.',
-        confirm: true,
       },
     ],
   },
@@ -306,7 +293,7 @@ export const beats = [
     kicker: 'Data',
     headline: 'I turn messy records into data people can trust.',
     lines: [
-      'Rebuilt the lab’s method library from its archive: crawled 4,880 legacy files and OCR’d 7,460 scanned pages into nearly 1,000 methods, with full LC-MS and bottom-up proteomics steps. Another 61 came in verified against known-good values.',
+      'Rebuilt the lab’s method library from its archive: crawled 4,880 legacy files and OCR’d 7,460 scanned pages into nearly 1,000 methods, with full LC-MS and proteomics steps. Another 61 came in verified against known-good values.',
       'Connected instruments that had no vendor API, so batch files go out and results come back to one database.',
       'Before the lab, I curated and featurized molecular datasets for machine learning with RDKit. Outside it, I maintain the Hope’s Corner food bank’s database.',
     ],
@@ -328,11 +315,11 @@ export const beats = [
     readout: { value: '714', unit: 'projects in 2026', label: 'sign-in to signed report and invoice, on one system' },
     stats: [
       { value: '1', label: 'author' },
-      { value: '22', label: 'accounts: lab, IH, billing' },
-      { value: '60+', label: 'screens, from sample sign-in to invoicing' },
+      { value: '3', label: 'Business branches: lab, IH, billing' },
+      { value: '80+', label: 'screens, from sample sign-in to invoicing' },
     ],
     more: [
-      'React, Node/Express, PostgreSQL, Python Flask microservices, Playwright PDF generation. 144 tables, 512 API endpoints, 72 automated test files.',
+      'React, Node/Express, PostgreSQL, Python Flask microservices, Playwright PDF generation. 144 tables, 512 API endpoints.',
     ],
   },
   {
@@ -342,18 +329,13 @@ export const beats = [
     kicker: 'Outside the lab',
     headline: 'I collaborate across fields and their data.',
     lines: [
-      'Beyond the lab: a robotic workflow co-designed with Hamilton Company’s engineers, a drug-discovery benchmark with eight co-authors, and computer vision advice for ViralMoment, a venture-backed video AI startup (part-time, 2022–2025).',
+      'Beyond the lab: a robotic workflow co-designed with Hamilton Company’s engineers, a drug-discovery benchmark with eight co-authors, and computer vision advice for ViralMoment, a venture-backed video AI startup (part-time, 2022–25).',
       'At Hope’s Corner food bank, continue to maintain the organization’s database (and run check-in!). Gave the keynote on Hope’s Corner’s data structure at the Stanford Datathon for Social Good (May 2026).',
     ],
     readout: { value: '~600', unit: 'check-ins a week', label: 'at Hope’s Corner' },
     more: [
       'Trained every LIMS user across the lab, industrial hygiene and billing, and taught technicians extraction, QC and the mass spec behind them.',
       'Fulbright English Teaching Assistant at a Czech nursing school (2022–23): two semesters of my own curriculum for health science students.',
-      // TODO confirm: wording of the safety line
-      {
-        text: 'Why safe AI in life sciences matters to me: I work in pharmaceutical industrial hygiene, where one mistake with a potent compound hurts a real person.',
-        confirm: true,
-      },
     ],
     credit: 'Karan Gathani architected the Hope’s Corner data system.',
     warm: true,

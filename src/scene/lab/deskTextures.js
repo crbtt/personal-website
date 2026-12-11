@@ -87,9 +87,7 @@ function wrap(g, text, x, y, maxW, lh) {
   return y + lh;
 }
 
-// A Westmont diploma (layout after design/desk/diploma-detail.png): cream stock with no mat, the
-// college arched across the top in blackletter, small script lines, the name, degree and major in
-// blackletter, a script date line, a blind-embossed seal lower left and two unsigned squiggles.
+// A Westmont diploma
 export const DIPLOMA_ASPECT = 1024 / 820;
 export function diplomaTexture({ degree, field, honors }) {
   const W = 1024, H = 820;
@@ -153,8 +151,6 @@ export function diplomaTexture({ degree, field, honors }) {
       g.restore();
       off += cw;
     }
-    // TODO confirm diploma wording: the two script lines and the date line are placeholder wording,
-    // not copied from John's diploma.
     centred('The Board of Trustees, upon the recommendation of the Faculty,', 196, `400 27px ${SCRIPT}`, soft);
     centred('has conferred upon', 230, `400 27px ${SCRIPT}`, soft);
     centred(person.name, 300, `400 64px ${BLACK}`);
@@ -163,7 +159,7 @@ export function diplomaTexture({ degree, field, honors }) {
     centred('in', 446, `400 28px ${SCRIPT}`, soft);
     centred(field, 532, `400 82px ${BLACK}`, ink, W - 190);
     if (honors) centred(honors, 584, `400 34px ${SCRIPT}`, soft);
-    centred('Given at Santa Barbara, California, in May of 2022', honors ? 630 : 606, `400 25px ${SCRIPT}`, soft); // TODO confirm diploma wording
+    centred('Given at Santa Barbara, California, in May of 2022', honors ? 630 : 606, `400 25px ${SCRIPT}`, soft); 
     // blind-embossed seal, lower left: raised rings and lettering, no ink
     const sx = 190, sy = 706, sr = 74;
     const emboss = (dx, dy, color) => {
