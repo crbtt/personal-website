@@ -251,7 +251,7 @@ export const beats = [
       'Designed an antibody-drug conjugate (ADC) degradation workflow from primary literature and presented it to a top-10 pharma client’s decision makers. They adopted it, opening a new service line.',
     ],
     bright: true,
-    readout: { value: 'Complex protein breakdown', unit: 'worked out from raw TOF data', label: 'Top-Down and Bottom-Up Proteomics Expertise' },
+    readout: { value: 'Proteomics', unit: 'top-down & bottom-up', label: 'complex protein breakdowns worked out from raw TOF data' },
     more: [
       'Behind it, three years of trace-level LC-MS/MS: primary operator on about 49% of the lab’s output in 2024.',
       'In 2026, alongside the software: preparing chemist on 164 projects and 3,322 samples, across 46 analytes and 42 methods.',
@@ -372,7 +372,7 @@ export const resume = {
             'Built AI sample intake that scans client forms into draft LIMS records, flagging doubtful values for staff review; tested on 3,243 values checked by hand, it flagged every value it got wrong. Built and compared a frontier-model version and a fully local open-source document-AI pipeline, which has reviewed 49,235 samples.',
             'Rebuilt the lab’s method library from 4,880 legacy files and 7,460 scanned pages: nearly 1,000 structured methods with full LC-MS and bottom-up proteomics steps, plus 61 more verified against known-good values.',
             'Redesigned a Hamilton Scorpion liquid handler to lab specs, 3D-printed its prototype fixtures, and integrated it with no vendor API: sample prep from 4 hours to 13 minutes.',
-            'Taught myself the SCIEX ZenoTOF 8600 and remain its sole operator. Designed an ADC degradation workflow and presented it to a top-10 pharma client’s decision makers; they adopted it, opening a new service line with $50k in new degradation projects.',
+            'Taught myself the SCIEX ZenoTOF 8600 and remain its sole operator. Designed an ADC degradation workflow and presented it to a top-10 pharma client’s decision makers; they adopted it, opening a new service line.',
             'Preparing chemist on 164 projects and 3,322 samples in 2026, about 25% of the lab’s projects.',
           ],
         },
