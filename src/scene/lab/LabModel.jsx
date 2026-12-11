@@ -51,7 +51,7 @@ function useMats() {
       scrIdle: new THREE.MeshBasicMaterial({ map: screenTex('idle') }),
       scrCode: new THREE.MeshBasicMaterial({ map: screenTex('code') }),
       // the QC monitor at John's desk: Provenance, his culture game (unlit, so it glows)
-      scrGame: new THREE.MeshBasicMaterial({ map: screenTex('provenance'), color: new THREE.Color(0.86, 0.86, 0.86) }),
+      scrGame: new THREE.MeshBasicMaterial({ map: screenTex('signal-to-noise'), color: new THREE.Color(0.86, 0.86, 0.86) }),
     };
   }, []);
 }
@@ -169,7 +169,7 @@ function LcmsStack({ mats, idle, pos, bottles = true }) {
   );
 }
 
-// John's desk monitor (the contact beat): stand, a 16:9 panel showing Provenance, base.
+// John's desk monitor (the contact beat): stand, a 16:9 panel showing Signal to Noise (clicking it opens the game), base.
 function QcStation({ mats }) {
   const [x, , z] = stations.qc.pos;
   return (

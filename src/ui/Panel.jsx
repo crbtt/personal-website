@@ -1,4 +1,4 @@
-import { person, contact, handoff, press, beats, workExample } from '../content.js';
+import { person, contact, handoff, press, beats, workExample, signalToNoise } from '../content.js';
 import { countable, formatCount } from './countUp.js';
 
 // "Work example · 2 of 6": beats with an `example` number (content.js) are examples of John's work.
@@ -82,7 +82,7 @@ function Readout({ r, animate }) {
   );
 }
 
-export function ContactBlock({ onOpenResume }) {
+export function ContactBlock({ onOpenResume, onOpenGame, gameLink = false }) {
   const base = import.meta.env.BASE_URL || '/';
   const labHref = base + handoff.href.replace(/^\//, '') + '/';
   return (
@@ -116,6 +116,13 @@ export function ContactBlock({ onOpenResume }) {
         </a>
         <span className="contact__note label">{handoff.note}</span>
       </div>
+      {gameLink && onOpenGame && (
+        <p className="contact__game">
+          <a href="#signal-to-noise" onClick={(e) => (e.preventDefault(), onOpenGame())}>
+            {signalToNoise.link}
+          </a>
+        </p>
+      )}
     </div>
   );
 }
@@ -256,7 +263,7 @@ function parts(beat, compact) {
   return { detail, stats, rest, about: compact ? null : about };
 }
 
-export default function Panel({ beat, onOpenResume, headingLevel = 2, compact = false, animate = false }) {
+export default function Panel({ beat, onOpenResume, onOpenGame, gameLink, headingLevel = 2, compact = false, animate = false }) {
   const H = `h${headingLevel}`;
   const cls = `panel${beat.warm ? ' panel--warm' : ''}${beat.transition ? ' panel--transition' : ''}${beat.bare ? ' panel--bare' : ''}${beat.contact ? ' panel--contact' : ''}${compact ? ' panel--compact' : ''}`;
   const { detail, stats, rest, about } = parts(beat, compact);
@@ -291,7 +298,7 @@ export default function Panel({ beat, onOpenResume, headingLevel = 2, compact = 
         </details>
       )}
       {beat.featured && <Featured />}
-      {beat.contact && <ContactBlock onOpenResume={onOpenResume} />}
+      {beat.contact && <ContactBlock onOpenResume={onOpenResume} onOpenGame={onOpenGame} gameLink={gameLink} />}
       {about}
     </>
   );
