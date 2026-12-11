@@ -3,3 +3,8 @@ node_modules/
 dist/
 .env
 doc.md
+
+# Private working notes and Claude prompts (repo is public)
+prompt*.md
+ToDo.md
+GoLiveToDo.md
