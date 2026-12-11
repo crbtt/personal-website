@@ -11,7 +11,7 @@ export const person = {
   // His expertise in one line: on the hero, the contact card and the no-JS page (not a job-hunting line).
   expertise: 'Subject matter expert in applied AI for life sciences.',
   shortBio:
-    'Analytical chemist and self-taught software engineer who builds AI systems scientists trust. I’m the sole author of the system my lab, its billing and much of its industrial hygiene work run on. Three years of LC-MS/MS and high-resolution MS for 40+ pharma and biotech clients, plus machine learning for molecules (Communications Chemistry, 2024) and DFT research on HPC clusters.',
+    'Analytical chemist and self-taught software engineer who builds AI systems scientists trust. I’m the sole author of the system my lab, its billing and much of its industrial hygiene work run on. Three years of LC-MS/MS and high-resolution MS for ~40 pharma and biotech clients, plus machine learning for molecules (Communications Chemistry, 2024) and DFT research on HPC clusters.',
   // Portrait on the contact card. Files live in public/ (4:5 crop of "Friendly Outdoor Portrait.png").
   portrait: { webp: 'john-corbett.webp', jpg: 'john-corbett.jpg', alt: 'John Corbett' },
 };
@@ -193,8 +193,8 @@ export const beats = [
       ],
     },
     stats: [
-      { value: 'Millions', label: 'billed across 520+ projects for 40+ pharma and biotech clients' },
-      { value: '~24,900', label: 'samples tracked in 2026 on software I sole-authored' },
+      { value: 'Millions', label: 'billed across ~520 projects for ~40 pharma and biotech clients' },
+      { value: '~25,000', label: 'samples tracked in 2026 on software I sole-authored' },
       { value: '18×', label: 'faster sample prep on our rebuilt liquid handler' },
     ],
     showRole: true,
@@ -212,7 +212,7 @@ export const beats = [
       'Integrated it with no vendor API: my LIMS writes the instrument files itself, and results come straight back for automated review.',
     ],
     bright: true,
-    readout: { before: '4 hours', after: '13 min', label: 'sample prep' },
+    readout: { before: '~4 hours', after: '~13 min', label: 'sample and report prep' },
     more: [
       'Built an operator screen for bench scientists, and reworked rack placement so no load spills past two plates.',
       'Results review applies the lab’s own dilution-factor rules.',
@@ -228,11 +228,11 @@ export const beats = [
     headline: 'I built an AI sample intake system that flags its own mistakes.',
     lines: [
       'It scans client forms into draft LIMS records, flagging doubtful values for staff review.',
-      { text: 'Tested on 3,243 values checked by hand, it flagged every value it got wrong.'},
+      { text: 'Tested on ~3,200 values checked by hand, it flagged every value it got wrong.'},
       'Built two versions: one on a frontier model, tested on de-identified forms, and a fully local open-source pipeline (Docling, Llama 3.2 Vision) that keeps client data on the lab network.',
     ],
     bright: true,
-    readout: { value: '49,235', unit: 'samples', label: 'reviewed by the local AI pipeline I built, with client data kept on site' },
+    readout: { value: '~50K', unit: 'samples', label: 'reviewed by the local AI pipeline I built, with client data kept on site' },
     more: [
       'Built around evaluation against ground truth, human-in-the-loop review, structured output, sandboxing, and prompt and context design.',
     ],
@@ -248,13 +248,13 @@ export const beats = [
       {
         text: 'Researched and established protocol for SCIEX ZenoTOF 8600, bringing it into routine use and designing the novel workflows.',
       },
-      'Designed an antibody-drug conjugate (ADC) degradation workflow from primary literature and presented it to a top-10 pharma client’s decision makers. They adopted it, opening a new service line.',
+      'Designed an antibody-drug conjugate (ADC) degradation workflow from primary literature and presented it to a major pharma client’s decision makers. They adopted it, opening a new service line.',
     ],
     bright: true,
     readout: { value: 'Proteomics', unit: 'top-down & bottom-up', label: 'complex protein breakdowns worked out from raw TOF data' },
     more: [
       'Behind it, three years of trace-level LC-MS/MS as the lab’s primary operator.',
-      'In 2026, alongside the software: preparing chemist on 164 projects and 3,322 samples, across 46 analytes and 42 methods.',
+      'In 2026, alongside the software: preparing chemist on ~200 projects and ~3,500 samples, across ~50 analytes and ~50 methods.',
     ],
   },
   {
@@ -293,11 +293,11 @@ export const beats = [
     kicker: 'Data',
     headline: 'I turn messy records into data people can trust.',
     lines: [
-      'Rebuilt the lab’s method library from its archive: crawled 4,880 legacy files and OCR’d 7,460 scanned pages into nearly 1,000 methods, with full LC-MS and proteomics steps. Another 61 came in verified against known-good values.',
+      'Rebuilt the lab’s method library from its archive: crawled ~4,900 legacy files and OCR’d ~7,500 scanned pages into ~1,000 methods, with full LC-MS and proteomics steps.',
       'Connected instruments that had no vendor API, so batch files go out and results come back to one database.',
       'Before the lab, I curated and featurized molecular datasets for machine learning with RDKit. Outside it, I maintain the Hope’s Corner food bank’s database.',
     ],
-    readout: { before: '7,460 pages', after: '~1,000 methods', label: 'rebuilt from the legacy archive, with full LC-MS and proteomics steps' },
+    readout: { before: '~7,500 pages', after: '~1,000 methods', label: 'rebuilt from the legacy archive, with full LC-MS and proteomics steps' },
   },
   {
     // The flagship: engineering scale, auditability, and the road from prototype to trusted system.
@@ -313,7 +313,7 @@ export const beats = [
     ],
     // TODO (Needs John): one sentence crediting the lab's chemists and leadership — the LIMS as a win
     // built *with* the lab. John to write the wording; don't draft it.
-    readout: { value: '714', unit: 'projects in 2026', label: 'sign-in to signed report and invoice, on one system' },
+    readout: { value: '~700', unit: 'projects in 2026', label: 'sign-in to signed report and invoice, on one system' },
     stats: [
       { value: '3', label: 'Business branches: lab, IH, billing' },
       { value: '80+', label: 'screens, from sample sign-in to invoicing' },
@@ -369,20 +369,20 @@ export const resume = {
           title: 'Lab Systems Analyst',
           dates: 'Mar 2025 – present',
           highlights: [
-            'Sole architect and developer of the LIMS (React, Node/Express, Python Flask, PostgreSQL) that runs the lab, all of billing and industrial hygiene’s submissions and reporting: system of record for 714 projects and about 24,900 samples in 2026, used in internal and external audits.',
-            'Built AI sample intake that scans client forms into draft LIMS records, flagging doubtful values for staff review; tested on 3,243 values checked by hand, it flagged every value it got wrong. Built and compared a frontier-model version, tested on de-identified forms, and a fully local open-source document-AI pipeline, which has reviewed 49,235 samples.',
-            'Rebuilt the lab’s method library from 4,880 legacy files and 7,460 scanned pages: nearly 1,000 structured methods with full LC-MS and bottom-up proteomics steps, plus 61 more verified against known-good values.',
-            'Redesigned a Hamilton Scorpion liquid handler to lab specs, 3D-printed its prototype fixtures, and integrated it with no vendor API: sample prep from 4 hours to 13 minutes.',
-            'Taught myself the SCIEX ZenoTOF 8600 and remain its sole operator. Designed an ADC degradation workflow and presented it to a top-10 pharma client’s decision makers; they adopted it, opening a new service line.',
-            'Preparing chemist on 164 projects and 3,322 samples in 2026.',
+            'Sole architect and developer of the LIMS (React, Node/Express, Python Flask, PostgreSQL) that runs the lab, all of billing and industrial hygiene’s submissions and reporting: system of record for ~700 projects and ~25,000 samples in 2026, used in internal and external audits.',
+            'Built AI sample intake that scans client forms into draft LIMS records, flagging doubtful values for staff review; tested on ~3,200 values checked by hand, it flagged every value it got wrong. Built and compared a frontier-model version, tested on de-identified forms, and a fully local open-source document-AI pipeline, which has reviewed ~50,000 samples.',
+            'Rebuilt the lab’s method library from ~4,900 legacy files and ~7,500 scanned pages: ~1,000 structured methods with full LC-MS and bottom-up proteomics steps.',
+            'Redesigned a Hamilton Scorpion liquid handler to lab specs, 3D-printed its prototype fixtures, and integrated it with no vendor API: sample and report prep from ~4 hours to ~13 minutes (18× faster).',
+            'Taught myself the SCIEX ZenoTOF 8600 and remain its sole operator. Designed an ADC degradation workflow and presented it to a major pharma client’s decision makers; they adopted it, opening a new service line.',
+            'Preparing chemist on ~200 projects and ~3,500 samples in 2026.',
           ],
         },
         {
           title: 'Chemist I',
           dates: 'Aug 2023 – Mar 2025',
           highlights: [
-            'Primary LC-MS/MS operator: 287 projects in 2024.',
-            '520+ projects since Aug 2023, millions billed and 24,000+ samples, across 40+ pharma and biotech clients.',
+            'Primary LC-MS/MS operator: ~300 projects in 2024.',
+            '~520 projects since Aug 2023, millions billed and ~24,000 samples, across ~40 pharma and biotech clients.',
             'Designed the lab’s quality control systems; developed and validated trace-level LC-MS/MS methods for high-potency compounds.',
           ],
         },
