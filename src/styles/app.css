@@ -205,7 +205,7 @@ a:hover { color: #d6ff8a; }
 .readout--count[data-struck] .readout__before::after { transform: scaleX(1); }
 
 .stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.stats li { display: grid; gap: 2px; }
+.stats li { display: grid; gap: 2px; align-content: start; }
 .stats__v { font-family: var(--font-mono); font-size: 20px; font-weight: 500; color: var(--ink); }
 .stats .label { font-size: 10.5px; }
 

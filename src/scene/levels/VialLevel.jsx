@@ -119,7 +119,8 @@ function glassMaterial(lite) {
   g.onBeforeCompile = (s) => {
     s.fragmentShader = s.fragmentShader.replace(
       '#include <dithering_fragment>',
-      `float fr = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.6);
+      `// clamped: face-on, |dot| can round a hair past 1, and pow of a negative base is NaN, which bloom spreads into a black frame
+      float fr = pow(clamp(1.0 - abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 2.6);
       float fk = clamp(opacity * 9.0, 0.0, 1.0);
       gl_FragColor.rgb += fr * fk * vec3(0.30, 0.36, 0.37);
       gl_FragColor.a = clamp(gl_FragColor.a + fr * 0.55 * fk, 0.0, 1.0);

@@ -5,14 +5,14 @@
 
 export const person = {
   name: 'John Corbett',
-  headline: 'Chemist who builds AI systems that scientists trust.',
+  headline: 'Chemist who builds AI systems scientists trust.',
   location: 'Mountain View / San Francisco, CA',
   currentRole: { title: 'Lab Systems Analyst', org: 'SafeBridge Consultants' },
   // The roles he wants, in plain words: on the hero and the contact card.
   seeking:
-    'Looking for applied AI roles in life sciences, and computational chemistry, cheminformatics and ML-for-science roles.',
+    'I’m looking for roles in applied AI for life sciences, computational chemistry, cheminformatics or ML for science.',
   shortBio:
-    'Analytical chemist and software engineer who builds AI systems that scientists trust. Sole developer of the LIMS my lab runs on, with AI sample intake built in. Three years of LC-MS/MS and high-resolution MS for 40+ pharma and biotech clients, plus machine learning for molecules (Communications Chemistry, 2024) and DFT research on HPC clusters.',
+    'Analytical chemist and self-taught software engineer who builds AI systems scientists trust. I wrote, alone, the system my lab, its billing and much of its industrial hygiene work run on. Three years of LC-MS/MS and high-resolution MS for 40+ pharma and biotech clients, plus machine learning for molecules (Communications Chemistry, 2024) and DFT research on HPC clusters.',
   // Portrait on the contact card. Files live in public/ (4:5 crop of "Friendly Outdoor Portrait.png").
   portrait: { webp: 'john-corbett.webp', jpg: 'john-corbett.jpg', alt: 'John Corbett' },
 };
@@ -48,7 +48,7 @@ export const press = [
     href: 'https://www.westmont.edu/westmont-news/celebrating-outstanding-graduates-2022.html',
     // Paraphrased from the article. TODO confirm
     abstract:
-      'Before Commencement each year, Westmont names an Outstanding Graduate in every department. I was the 2022 Outstanding Graduate in Religious Studies, recognised for pairing academic excellence with servant-leadership and engagement with issues that matter, in and out of the classroom.',
+      'Before Commencement each year, Westmont names an Outstanding Graduate in every department. I was the 2022 Outstanding Graduate in Religious Studies, recognized for pairing academic excellence with servant-leadership and engagement with issues that matter, in and out of the classroom.',
     image: { src: 'desk/press-2-full.jpg', w: 900, h: 900, alt: 'Portrait of John Corbett' },
   },
   {
@@ -146,15 +146,15 @@ export const beats = [
     id: 'lab',
     step: 'lab',
     kicker: '10 m · The lab',
-    headline: 'I’m a chemist who builds AI systems that scientists trust.',
+    headline: 'I’m a chemist who builds AI systems scientists trust.',
     lines: [
-      'I build Claude-powered tools for a regulated mass-spec lab, wrote the LIMS the whole lab runs on, and co-authored a benchmark of machine learning for drug discovery.',
+      'I teach myself whatever the problem needs. At a regulated mass-spec lab, that meant writing the software the whole lab runs on, helping redesign its liquid-handling robot, and opening a new service line on an instrument I learned on my own.',
       person.seeking,
     ],
     stats: [
-      { value: '520+', label: 'projects since Aug 2023' },
-      { value: '40+', label: 'pharma and biotech clients' },
-      { value: '~165,000', label: 'lines in my LIMS' },
+      { value: '$2.2M', label: 'billed across 520+ projects for 40+ pharma and biotech clients' },
+      { value: '~24,900', label: 'samples tracked in 2026 on software I wrote alone' },
+      { value: '18×', label: 'faster sample prep on our rebuilt liquid handler' },
     ],
     showRole: true,
     bare: true,
@@ -164,15 +164,15 @@ export const beats = [
     id: 'bench',
     step: 'bench',
     kicker: '1 m · The bench',
-    headline: 'Liquid-handler automation, with no vendor API.',
+    headline: 'I helped rebuild a liquid-handling robot around our workflow.',
     lines: [
-      'Redesigned a Hamilton Scorpion for the lab’s workflow: 3D-printed fixtures and an operator UI for bench scientists.',
-      'The LIMS plans each extraction batch and writes the instrument files; SCIEX OS results flow straight back into automated review.',
+      'Helped redesign a Hamilton Scorpion and 3D-printed the prototype fixtures, so extractions run faster and raise fewer contamination questions.',
+      'There was no vendor API, so my LIMS writes the instrument files itself, and results come straight back for automated review.',
     ],
     bright: true,
     readout: { before: '4 hours', after: '13 min', label: 'sample prep' },
     more: [
-      'Reworked the rack-placement logic: loads spanning more than 2 plates went from 35% to 0 of 194.',
+      'Built an operator screen for bench scientists, and reworked rack placement so no load spills past two plates.',
       'Results review applies the lab’s own dilution-factor rules.',
       'Co-designed a fully robotic sample-to-mass-spec workflow with Hamilton Company (designed, pending budget approval).',
     ],
@@ -184,15 +184,13 @@ export const beats = [
     kicker: '10 cm · The sample',
     headline: 'AI sample intake that flags its own mistakes.',
     lines: [
-      'Reads scanned client submission forms into draft LIMS records. Staff review every draft, and doubtful values arrive flagged.',
-      'Built and compared two approaches against ground truth: Claude with structured JSON output and model sandboxing, and a fully local pipeline (Docling, Llama 3.2 Vision) that keeps client data on the lab network.',
-      'Tested a LoRA fine-tune for extraction: no significant gain, so I kept the simpler pipeline.',
+      'It reads scanned client forms into draft LIMS records. Staff review every draft, and any value it doubts arrives flagged: across 3,243 values checked against ground truth, every wrong one did.',
+      'I built two versions: one on a frontier model, and a fully local open-source pipeline (Docling, Llama 3.2 Vision) that keeps client data on the lab network.',
     ],
     bright: true,
-    readout: { value: '0', unit: 'of 3,243', label: 'wrong values reaching review unflagged (36 real scans)' },
+    readout: { value: '49,235', unit: 'samples', label: 'reviewed by the local AI pipeline I built, with client data kept on site' },
     more: [
-      'Built around evaluation against ground truth, human-in-the-loop review, and prompt and context design.',
-      'Document AI at archive scale: crawled 4,880 legacy files, OCR’d 7,460 scanned pages, classified 784 method notes and imported 61 verified methods, each checked against known-good values.',
+      'Built around evaluation against ground truth, human-in-the-loop review, structured output, sandboxing, and prompt and context design.',
     ],
   },
   {
@@ -200,14 +198,13 @@ export const beats = [
     id: 'ms',
     step: 'ms',
     kicker: '1 cm → µm · Inside the QTOF',
-    headline: 'An ADC degradation service on high-resolution MS.',
+    headline: 'Innovating new lines of service.',
     lines: [
-      'Brought the lab’s new SCIEX ZenoTOF 8600 into routine use with no established playbook; I’m still its sole operator.',
-      'Designed the workflow from primary literature and defended it to a top-10 pharma client’s leadership. They adopted it: a new service line.',
-      'Given raw TOF data, Claude worked out the degradation pathway of an antibody-drug conjugate reacting with a cleaning agent.',
+      'I helped document and argue for a ~1 million dollar SCIEX ZenoTOF 8600. I then brought it into routine use while designing the novel workflows.',
+      'Designed an antibody-drug conjugate (ADC) degradation workflow from primary literature and presented it to a top-10 pharma client’s decision makers. They adopted it, opening a new service line.',
     ],
     bright: true,
-    readout: { value: '2', unit: 'weeks', label: 'from new instrument to routine use' },
+    readout: { value: '$50k', unit: 'in new projects', label: 'ADC degradation work on the service line I designed' },
     more: [
       'Deconvolution and top-down proteomics; worked through methods with specialists at ASMS 2026 (San Diego).',
       'Behind it, three years of trace-level LC-MS/MS: primary operator on 287 projects in 2024, about 49% of the lab’s output.',
@@ -219,14 +216,14 @@ export const beats = [
     id: 'molecule',
     step: 'molecule',
     kicker: '1 nm · The molecule',
-    headline: 'Computational chemistry and machine learning for molecules.',
+    headline: 'Machine learning for molecules, from DFT to a published benchmark.',
     lines: [
-      'Co-author of the Goldilocks paper: few-shot learning wins on very small datasets, transformers (MolBART) on small-to-medium diverse ones. I implemented model architectures.',
-      'ML internship: generative molecular models (GANs, VAEs, transformers) in PyTorch for antiviral design, with RDKit pipelines to curate and featurize the data.',
-      'Honors research: DFT on HPC clusters to map the reaction pathways of the oxenium cation.',
+      'Co-authored a Communications Chemistry benchmark of ML for drug discovery: few-shot learning wins on very small datasets, transformers (MolBART) on small-to-medium diverse ones. I implemented model architectures.',
+      'As an ML intern at Collaborations Pharmaceuticals, I trained generative models (GANs, VAEs, transformers) in PyTorch for antiviral design, with RDKit pipelines to curate and featurize the data.',
+      'For Major Honors in Chemistry, I spent a year on DFT, running calculations on HPC clusters to map the reaction pathways of the oxenium cation.',
     ],
     bright: true,
-    readout: { value: '2024', unit: '', label: 'Communications Chemistry 7, 134' },
+    readout: { value: 'Nature Portfolio', unit: '', label: 'journal · Communications Chemistry 7, 134 (2024)' },
     link: { label: 'doi.org/10.1038/s42004-024-01220-4', href: 'https://doi.org/10.1038/s42004-024-01220-4' },
     more: [
       // TODO confirm: DFT method detail (from the 2025 cover letter) is still accurate
@@ -234,56 +231,65 @@ export const beats = [
         text: 'Gaussian 16: B3LYP/6-31G(d) geometry optimizations, energetics refined with B2PLYP-D3/def2-TZVP and B3LYP-D3BJ/def2-TZVP in gas phase and solvent models; Bash scripts automated input prep, job submission and results parsing.',
         confirm: true,
       },
-      'Research with Prof. Brandon Haines at Westmont from summer 2021; Major Honors in Chemistry (2022).',
-      'Machine Learning Intern, Collaborations Pharmaceuticals (2022).',
+      'Research with Prof. Brandon Haines at Westmont, summer 2021 to May 2022; Major Honors in Chemistry (2022).',
+      'Collaborations Pharmaceuticals (summer 2022) is where I learned machine learning and cheminformatics, and much of my coding.',
     ],
   },
   {
+    // Data work across every chapter: the lab's archive, instrument integration, ML datasets, the food bank.
     id: 'data',
     step: 'data',
     kicker: 'Data',
-    headline: 'Every instrument writes to one place.',
-    lines: [],
-    transition: true,
+    headline: 'I turn messy records into data people can trust.',
+    lines: [
+      'Rebuilt the lab’s method library from its archive: crawled 4,880 legacy files and OCR’d 7,460 scanned pages into nearly 1,000 methods, with full LC-MS and bottom-up proteomics steps. Another 61 came in verified against known-good values.',
+      'Connected instruments that had no vendor API, so batch files go out and results come back to one database.',
+      'Before the lab, I curated and featurized molecular datasets for machine learning with RDKit. Outside it, I help maintain the Hope’s Corner food bank’s database.',
+    ],
+    readout: { before: '7,460 pages', after: '~1,000 methods', label: 'rebuilt from the legacy archive, with full LC-MS and proteomics steps' },
+    more: ['Along the way, classified 784 method notes from the archive.'],
   },
   {
     // The flagship: engineering scale, auditability, and the road from prototype to trusted system.
     id: 'system',
     step: 'system',
-    kicker: 'The system · Flagship',
-    headline: 'I built the LIMS the whole lab runs on. Alone.',
+    kicker: 'The system',
+    headline: 'I built the software the whole lab runs on. Alone.',
     lines: [
-      'Interviewed chemists, hygienists and billing staff, replaced one paper or spreadsheet workflow at a time, and validated each release number for number against the old process.',
-      'Custody locked by database triggers; report signatures bound to a hash of the exact content signed. Used in internal and external audits.',
+      'One LIMS (laboratory information management system) runs the lab from sample sign-in to signed report, all of billing from pricing to collections, and industrial hygiene’s submissions and statistics.',
+      'I interviewed chemists, hygienists and billing staff, replaced one paper or spreadsheet workflow at a time, and validated each release number for number against the old way.',
+      'Custody is locked by database triggers, and report signatures are bound to a hash of the exact content signed. It has been used in internal and external audits.',
     ],
-    readout: { value: '~165,000', unit: 'lines of code', label: '512 API endpoints · 144 tables · one author' },
+    readout: { value: '714', unit: 'projects in 2026', label: 'from sample sign-in to signed report and invoice, on one system' },
     stats: [
-      { value: '~24,900', label: 'samples tracked (2026)' },
-      { value: '714', label: 'projects (2026)' },
+      { value: '1', label: 'author' },
       { value: '22', label: 'accounts: lab, IH, billing' },
+      { value: '60+', label: 'screens, from sample sign-in to invoicing' },
     ],
     more: [
-      'React, Node/Express, PostgreSQL, Python Flask microservices, Playwright PDF generation. 190 migrations, 72 automated test files, 60+ screens.',
+      'In the lab: sample sign-in, media shipping, supplies and reorders, well-plate creation, methods and standards, chemist assignments, QC, chain of custody and reporting.',
+      'In billing: client tracking, pricing, invoicing, collections, and price and market projections.',
+      'React, Node/Express, PostgreSQL, Python Flask microservices, Playwright PDF generation. 144 tables, 512 API endpoints, 72 automated test files.',
       'Designed against 21 CFR Part 11, ISO/IEC 17025:2017 §7.5 and AIHA LAP Policy Module 9.',
       'Rebuilt the industrial hygiene workflow: 10 hygienists have submitted 105 projects and 7,318 samples electronically, with one-click report tables in place of retyping into Word.',
       'Traced every mismatch between the LIMS and a legacy spreadsheet to its rounding rules, then set one calculation for all projects.',
-      'The accounts-receivable dashboard reads the monthly file in the browser and stores nothing, by design.',
     ],
   },
   {
-    // Communication and teaching: workshops, talks, training, advising founders.
+    // Collaboration across fields and data: lab departments, vendors, co-authors, founders, the food bank.
     id: 'door',
     step: 'door',
     kicker: 'Outside the lab',
-    headline: 'I teach what I build.',
+    headline: 'I collaborate across fields and their data.',
     lines: [
-      'Trained every LIMS user across the lab, industrial hygiene and billing, and taught technicians extraction, QC and the mass spec behind them.',
-      'Designed the challenges for the Stanford Datathon for Social Good (May 2026) on Hope’s Corner data, and gave the 20-minute dataset talk.',
-      'Fulbright English Teaching Assistant at a Czech nursing school: two semesters of my own curriculum.',
+      'In the lab, I work with chemists, industrial hygienists and billing staff, and with their instrument data, hygiene statistics and billing records.',
+      'Beyond it: a robotic workflow co-designed with Hamilton Company’s engineers, a drug-discovery benchmark with eight co-authors, and computer vision advice for ViralMoment, a venture-backed video AI startup (part-time, 2022–2025).',
+      'At Hope’s Corner I run check-in and help maintain the food bank’s database. When Stanford’s DAMS asked the food bank to explain its data structure, I gave the 20-minute talk at the Datathon for Social Good (May 2026).',
     ],
-    readout: { value: '22', unit: 'people', label: 'trained on the LIMS, across three departments' },
+    readout: { value: '~600', unit: 'guests a week', label: 'checked in at Hope’s Corner, on a database I help maintain' },
     more: [
-      'Advised ViralMoment, a venture-backed video AI startup (part-time, 2022–2025), on its computer vision pipeline and video sentiment analysis.',
+      'Trained every LIMS user across the lab, industrial hygiene and billing, and taught technicians extraction, QC and the mass spec behind them.',
+      'Fulbright English Teaching Assistant at a Czech nursing school (2022–23): two semesters of my own curriculum for health science students.',
       // TODO confirm: wording of the safety line
       {
         text: 'Why safe AI in life sciences matters to me: I work in pharmaceutical industrial hygiene, where one mistake with a potent compound hurts a real person.',
@@ -291,7 +297,7 @@ export const beats = [
       },
       'I came to computational chemistry wanting diagnostic tools that are cheaper and more durable for low-income communities.',
     ],
-    credit: 'Karan Gathani architected the Hope’s Corner data system; I do data entry and gave the presentation.',
+    credit: 'Karan Gathani architected the Hope’s Corner data system; I help maintain it and gave the datathon talk.',
     warm: true,
   },
   {
@@ -304,7 +310,7 @@ export const beats = [
     about: [
       'Westmont College, 2022: B.S. Chemistry, B.A. Biology, B.A. Religious Studies. GPA 3.97, Major Honors in Chemistry, Outstanding Graduate in Religious Studies.',
       'Volunteer team lead at Hope’s Corner, Mountain View. In college, directed free medical clinics and interned at the Santa Barbara Rescue Mission.',
-      'Fulbright, Czech Republic (2022–23). Eagle Scout. Spanish (advanced); learning Czech.',
+      'US and Czech dual citizen. Fulbright, Czech Republic (2022–23). Eagle Scout. Spanish (advanced); learning Czech.',
     ],
     featured: true,
     contact: true,
@@ -323,11 +329,11 @@ export const resume = {
           title: 'Lab Systems Analyst',
           dates: 'Mar 2025 – present',
           highlights: [
-            'Sole architect and developer of the lab’s LIMS (React, Node/Express, Python Flask, PostgreSQL): system of record for 714 projects and about 24,900 samples in 2026, used in internal and external audits.',
-            'Built AI sample intake that reads scanned client forms into draft LIMS records; on 36 real scans (3,243 values), no wrong value reached review unflagged. Compared Claude with a fully local document-AI pipeline; a LoRA fine-tune gave no significant gain.',
-            'Recovered the lab’s method history: 4,880 legacy files and 7,460 scanned pages into 61 verified, structured methods.',
-            'Integrated a Hamilton Scorpion liquid handler with no vendor API: sample prep from 4 hours to 13 minutes.',
-            'Sole operator of the SCIEX ZenoTOF 8600. Designed an ADC degradation workflow and defended it to a top-10 pharma client’s leadership; they adopted it, opening a new service line.',
+            'Sole architect and developer of the LIMS (React, Node/Express, Python Flask, PostgreSQL) that runs the lab, all of billing and industrial hygiene’s submissions and reporting: system of record for 714 projects and about 24,900 samples in 2026, used in internal and external audits.',
+            'Built AI sample intake that reads scanned client forms into draft LIMS records; on 3,243 values, every wrong value arrived flagged for review. Built and compared a frontier-model version and a fully local open-source document-AI pipeline, which has reviewed 49,235 samples.',
+            'Rebuilt the lab’s method library from 4,880 legacy files and 7,460 scanned pages: nearly 1,000 structured methods with full LC-MS and bottom-up proteomics steps, plus 61 more verified against known-good values.',
+            'Helped redesign and 3D-prototype a Hamilton Scorpion liquid handler, and integrated it with no vendor API: sample prep from 4 hours to 13 minutes.',
+            'Taught myself the SCIEX ZenoTOF 8600 and remain its sole operator. Designed an ADC degradation workflow and presented it to a top-10 pharma client’s decision makers; they adopted it, opening a new service line with $50k in new degradation projects.',
             'Preparing chemist on 164 projects and 3,322 samples in 2026, about 25% of the lab’s projects.',
           ],
         },
@@ -373,7 +379,7 @@ export const resume = {
     'Westmont Chemistry Major Honors presentation, May 10, 2022: DFT investigation of the oxenium cation.',
   ],
   skills: [
-    { domain: 'LLM applications', items: ['Claude (headless Claude Code, structured JSON output)', 'Prompt and context design', 'Evaluation against ground truth', 'Human-in-the-loop review', 'Model sandboxing', 'LoRA fine-tuning', 'Local vision models (Llama 3.2 Vision, Docling, RapidOCR)'] },
+    { domain: 'LLM applications', items: ['Prompt and context design', 'Evaluation against ground truth', 'Human-in-the-loop review', 'Structured output', 'Model sandboxing', 'Local open-source models (Llama 3.2 Vision, Docling, RapidOCR)', 'Claude API and headless Claude Code', 'LoRA fine-tuning'] },
     { domain: 'ML & cheminformatics', items: ['PyTorch', 'Generative models (GANs, VAEs, transformers)', 'RDKit', 'pandas', 'Molecular dataset curation and featurization'] },
     { domain: 'Computational chemistry', items: ['DFT (Gaussian/GaussView) on HPC clusters', 'Geometry optimization and refined energetics, gas phase and solvent models', 'Bash job automation'] },
     { domain: 'Software', items: ['Python (NumPy, SciPy, pandas, Flask)', 'JavaScript / TypeScript', 'React', 'Node.js / Express', 'SQL / PostgreSQL (triggers, migrations, views)', 'REST APIs', 'Git', 'Automated testing', 'Bash'] },
