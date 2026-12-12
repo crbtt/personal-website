@@ -62,6 +62,24 @@ const PHONE_LANDSCAPE = '(orientation: landscape) and (max-height: 500px) and (p
 const PAGE_HASH = { resume: '#resume', press: '#press', talks: '#talks', edu: '#education', game: '#signal-to-noise' };
 const HASH_PAGE = Object.fromEntries(Object.entries(PAGE_HASH).map(([k, v]) => [v, k]));
 
+// The viewport height the scroll maths uses: the *large* viewport (CSS 100lvh, which is what vh means in
+// the beat heights). window.innerHeight changes by ~80 px whenever Safari's or Chrome's toolbar
+// collapses or comes back, which made the camera jump mid-scroll; 100lvh doesn't. It is re-measured
+// after any resize, so a desktop window resized in height still gets the right value (there lvh is the
+// window height, the same as innerHeight).
+let stableVH = 0;
+if (typeof window !== 'undefined') window.addEventListener('resize', () => (stableVH = 0), { capture: true });
+function viewportH() {
+  if (stableVH) return stableVH;
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:100vh';
+  probe.style.height = '100lvh'; // ignored where lvh isn't supported, leaving 100vh
+  document.body.appendChild(probe);
+  stableVH = probe.offsetHeight || window.innerHeight;
+  probe.remove();
+  return stableVH;
+}
+
 const SUPERSCRIPT = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
 const sup = (n) => String(n).split('').map((c) => SUPERSCRIPT[c] ?? c).join('');
 
@@ -187,7 +205,7 @@ export default function App() {
 
     const restRange = (i) => {
       const secs = sectionEls.current;
-      const vh = window.innerHeight;
+      const vh = viewportH();
       const y = window.scrollY;
       const start = i === 0 ? 0 : y + secs[i].getBoundingClientRect().top - vh * SETTLE;
       const end = i < secs.length - 1 ? y + secs[i + 1].getBoundingClientRect().top - vh * ENTER : lenis.limit;
@@ -271,7 +289,7 @@ export default function App() {
     let raf = 0;
     const update = () => {
       raf = 0;
-      const vh = window.innerHeight;
+      const vh = viewportH();
       const secs = sectionEls.current;
       let t = 0;
       const tops = secs.map((el) => (el ? el.getBoundingClientRect().top : 0));
@@ -340,7 +358,7 @@ export default function App() {
           keep = null;
           const el = sectionEls.current[i];
           if (!el) return;
-          const y = i === 0 ? 0 : window.scrollY + el.getBoundingClientRect().top - window.innerHeight * SETTLE + 2;
+          const y = i === 0 ? 0 : window.scrollY + el.getBoundingClientRect().top - viewportH() * SETTLE + 2;
           const lenis = lenisRef.current;
           if (lenis) {
             lenis.resize(); // its scroll limit updates late; the page may just have grown
@@ -544,7 +562,7 @@ export default function App() {
       if (!el) return;
       const go = () => {
         const top = window.scrollY + el.getBoundingClientRect().top;
-        const y = i === 0 ? 0 : immersive ? top - window.innerHeight * SETTLE + 2 : top - 72;
+        const y = i === 0 ? 0 : immersive ? top - viewportH() * SETTLE + 2 : top - 72;
         if (lenisRef.current) lenisRef.current.scrollTo(y, { duration: 1.8, force: true });
         else window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
       };

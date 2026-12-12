@@ -130,7 +130,10 @@ a:hover { color: #d6ff8a; }
 }
 
 /* stage */
-.stage { position: fixed; inset: 0; z-index: 0; }
+/* The large viewport's height (lvh), not inset: 0: a fixed box with inset: 0 follows the visible area,
+   so Safari's toolbar collapsing would resize the canvas (and re-frame the camera) mid-scroll. With the
+   toolbar showing, the bottom strip of the scene sits behind it. Desktop: the same as inset: 0. */
+.stage { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: 0; }
 .stage-canvas { position: absolute !important; inset: 0; }
 .loading { position: absolute; right: clamp(120px, 20vw, 320px); bottom: 48px; display: grid; gap: 8px; transition: opacity 600ms var(--ease); }
 .loading.is-done { opacity: 0; pointer-events: none; }
