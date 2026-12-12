@@ -391,6 +391,53 @@ a:hover { color: #d6ff8a; }
   .is-static .beat { grid-template-columns: 1fr; gap: 16px; display: grid; padding: 24px 0; }
 }
 
+/* ---------- phone on its side (App → PHONE_LANDSCAPE: landscape, ≤ 500 px tall, touch) ----------
+   The desktop arrangement in a short frame: slim top bar and scale strip, the compact panel pinned
+   top-left (it scrolls inside itself), the scene and camera framing to its right. Phones under 768 px
+   wide also match the mobile block above, so this undoes its docked sheet. 3D run only: the static
+   page keeps the mobile/tablet layout. */
+.is-phone-landscape {
+  --topbar-h: 50px;
+  --land-top: calc(var(--topbar-h) + 53px); /* top bar + scale strip + a gap */
+  --land-panel-w: min(400px, 48vw);
+}
+.is-phone-landscape .topbar { gap: 12px; }
+.is-phone-landscape .topbar__name { font-size: 17px; }
+.is-phone-landscape .topbar__link { font-size: 12px; }
+.is-phone-landscape .topbar__resume { padding: 8px 10px; font-size: 12px; }
+.is-phone-landscape .status-tags { display: none; }
+.is-immersive.is-phone-landscape .beat { display: block; padding: 0 0 0 max(16px, 3vw); }
+.is-immersive.is-phone-landscape .beat--lab { padding-top: var(--land-top); }
+.is-immersive.is-phone-landscape .beat__panel { position: sticky; top: var(--land-top); bottom: auto; margin-top: 0; width: var(--land-panel-w); }
+/* A sticky panel would be pushed up by its section's end while still fully shown (the frame is too
+   short for the panel to clear it), so the work panels hold still and the beat fade (App → panelFade)
+   hands one to the next. The contact card stays sticky, so the footer can lift it at the very end. */
+.is-immersive.is-phone-landscape .beat:not(.beat--contact) .beat__panel { position: fixed; left: max(16px, 3vw); }
+.is-immersive.is-phone-landscape .panel--compact { max-height: calc(100svh - var(--land-top) - 10px); overflow-y: auto; overscroll-behavior: contain; gap: 8px; padding: 12px 14px 8px; }
+.is-immersive.is-phone-landscape .panel__headline { font-size: 20px; }
+.is-immersive.is-phone-landscape .readout:not(.readout--cite) .readout__value { font-size: 24px; }
+.is-immersive.is-phone-landscape .panel--compact .readout { padding: 6px 10px 5px; }
+.is-immersive.is-phone-landscape .panel--compact .featured__note { display: none; }
+.is-immersive.is-phone-landscape .panel--compact .featured__list a { padding: 6px 10px; }
+/* iPhone SE and mini: keep the headline to two lines so the stat stays in view */
+@media (max-width: 600px) {
+  .is-immersive.is-phone-landscape .panel__headline { font-size: 18px; }
+  .is-immersive.is-phone-landscape .readout:not(.readout--cite) .readout__value { font-size: 21px; }
+}
+/* the portrait hangs on the lab wall here (desktop framing), so the contact card needs no room for it */
+.is-immersive.is-phone-landscape .panel--contact :is(.kicker, .panel__headline) { padding-right: 0; }
+.app.is-phone-landscape[data-look='nightshift'] .stage::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(4, 6, 7, 0.55), rgba(4, 6, 7, 0) 52%);
+  opacity: var(--scrim, 0);
+}
+.is-phone-landscape .loading { right: auto; left: calc((100vw + var(--land-panel-w)) / 2); transform: translateX(-50%); top: auto; bottom: 20px; }
+.is-phone-landscape .loading-still { top: var(--land-top); bottom: 12px; height: auto; left: calc(var(--land-panel-w) + 6vw); right: 4vw; }
+/* the cue sits in the scene, to the right of the panel */
+.is-phone-landscape .scroll-cue { --cue-size: 22px; left: calc((100vw + var(--land-panel-w)) / 2 + 8px); bottom: 8px; padding: 4px 10px 2px; gap: 3px; }
+.is-phone-landscape .scroll-cue__sub { font-size: 11px; }
+.is-phone-landscape .scroll-cue__track { height: 22px; }
+
 /* ---------- résumé view ---------- */
 /* A page under the top bar: the printed résumé from the desk, full size. */
 .resume {

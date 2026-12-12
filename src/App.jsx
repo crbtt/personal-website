@@ -51,6 +51,11 @@ function useMedia(query) {
   return m;
 }
 
+// A phone on its side: wide but short. It keeps the desktop arrangement (panel on the left, scene and
+// camera framing to the right) but takes the phone's compact panel and lite scene. The coarse pointer
+// keeps short desktop windows out of it, and iPads are too tall to match.
+const PHONE_LANDSCAPE = '(orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
+
 const SUPERSCRIPT = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
 const sup = (n) => String(n).split('').map((c) => SUPERSCRIPT[c] ?? c).join('');
 
@@ -110,7 +115,11 @@ const PIN_HOTSPOTS = [
 
 export default function App() {
   const reduced = useMedia('(prefers-reduced-motion: reduce)');
-  const mobile = useMedia('(max-width: 767px)');
+  const landscape = useMedia(PHONE_LANDSCAPE);
+  // mobile: the docked bottom-sheet layout (phones held upright); phone: either orientation, for
+  // the lite scene and compact panels, so turning the phone doesn't rebuild the scene
+  const mobile = useMedia('(max-width: 767px)') && !landscape;
+  const phone = mobile || landscape;
   const webgl = useMemo(hasWebGL, []);
   const immersive = webgl && !reduced;
 
@@ -302,16 +311,53 @@ export default function App() {
     };
   }, [immersive]);
 
+  // Turning a phone or tablet re-lays the page out in new vh units, so the same scroll offset would
+  // land on another beat, and Safari has no scroll anchoring to correct it. Keep the visitor on the
+  // beat they were on. Height-only changes (Safari's address bar) are left alone. Touch screens only:
+  // a desktop window being resized behaves as before.
+  useEffect(() => {
+    if (!immersive || !window.matchMedia('(pointer: coarse)').matches) return;
+    let w = window.innerWidth;
+    let keep = null;
+    let raf = 0;
+    const onResize = () => {
+      if (window.innerWidth === w) return;
+      w = window.innerWidth;
+      // read before the scroll effect's next frame recomputes t from the new layout
+      if (keep === null) keep = Math.round(clamp(scrollState.tScroll, 0, beats.length - 1));
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() =>
+        (raf = requestAnimationFrame(() => {
+          const i = keep;
+          keep = null;
+          const el = sectionEls.current[i];
+          if (!el) return;
+          const y = i === 0 ? 0 : window.scrollY + el.getBoundingClientRect().top - window.innerHeight * SETTLE + 2;
+          const lenis = lenisRef.current;
+          if (lenis) {
+            lenis.resize(); // its scroll limit updates late; the page may just have grown
+            lenis.scrollTo(y, { immediate: true, force: true });
+          } else window.scrollTo(0, y);
+        }))
+      );
+    };
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      cancelAnimationFrame(raf);
+    };
+  }, [immersive]);
+
   // Pointer parallax (desktop only; nothing depends on it).
   useEffect(() => {
-    if (!immersive || mobile) return;
+    if (!immersive || phone) return;
     const on = (e) => {
       scrollState.pointerX = (e.clientX / window.innerWidth) * 2 - 1;
       scrollState.pointerY = (e.clientY / window.innerHeight) * 2 - 1;
     };
     window.addEventListener('pointermove', on, { passive: true });
     return () => window.removeEventListener('pointermove', on);
-  }, [immersive, mobile]);
+  }, [immersive, phone]);
 
   // "View résumé" from the contact beat: the camera dives onto the printed résumé on John's desk
   // (Stage → CameraRig reads scrollState.dive), and the résumé page fades in as it lands.
@@ -400,7 +446,7 @@ export default function App() {
   const openGame = useCallback(() => {
     clearTimeout(diveTimer.current);
     gameOpener.current = document.activeElement;
-    if (immersive && !mobile && scrollState.tScroll > 7.5 && scrollState.dive === 0 && scrollState.press === 0) {
+    if (immersive && !phone && scrollState.tScroll > 7.5 && scrollState.dive === 0 && scrollState.press === 0) {
       scrollState.pinTarget = 'monitor';
       setDiving(true);
       animateDive(1, 1500, null, 'press');
@@ -408,7 +454,7 @@ export default function App() {
     } else {
       setGameOpen(true);
     }
-  }, [immersive, mobile, animateDive]);
+  }, [immersive, phone, animateDive]);
   const closeGame = useCallback(
     (instant) => {
       clearTimeout(diveTimer.current);
@@ -475,7 +521,7 @@ export default function App() {
 
 
   return (
-    <div className={`app ${immersive ? 'is-immersive' : 'is-static'} ${mobile ? 'is-mobile' : ''}${diving ? ' is-diving' : ''}${resumeOpen ? ' has-resume' : ''}${pinPage !== null ? ' has-press' : ''}${gameOpen ? ' has-game' : ''}`} data-look={lookId} data-ui={look.ui || 'dark'}>
+    <div className={`app ${immersive ? 'is-immersive' : 'is-static'} ${mobile ? 'is-mobile' : ''}${landscape ? ' is-phone-landscape' : ''}${diving ? ' is-diving' : ''}${resumeOpen ? ' has-resume' : ''}${pinPage !== null ? ' has-press' : ''}${gameOpen ? ' has-game' : ''}`} data-look={lookId} data-ui={look.ui || 'dark'}>
       <LookSwitcher />
       <a className="skip-link" href="#beat-lab">
         Skip to content
@@ -506,7 +552,7 @@ export default function App() {
       {immersive && (
         <div className="stage" aria-hidden="true">
           <Suspense fallback={null}>
-            <StageReady lite={mobile} labelEls={labelEls} tagEls={tagEls} pressEls={pinEls} onReady={markReady} onProgress={onWarmProgress} />
+            <StageReady lite={phone} labelEls={labelEls} tagEls={tagEls} pressEls={pinEls} onReady={markReady} onProgress={onWarmProgress} />
           </Suspense>
           {/* first paint: the lab drawn as a still, framed like the opening shot, until the scene draws */}
           <div className={`loading-still${ready || loadStep === 'warming' ? ' is-done' : ''}`}>
@@ -556,7 +602,7 @@ export default function App() {
               </div>
             )}
             <div className="beat__panel" ref={(el) => (panelEls.current[i] = el)}>
-              <Panel beat={b} onOpenResume={openResume} onOpenGame={openGame} gameLink={!immersive || mobile} compact={immersive && mobile} animate={immersive} />
+              <Panel beat={b} onOpenResume={openResume} onOpenGame={openGame} gameLink={!immersive || phone} compact={immersive && phone} animate={immersive} />
             </div>
           </section>
         ))}
