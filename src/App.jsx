@@ -56,6 +56,12 @@ function useMedia(query) {
 // keeps short desktop windows out of it, and iPads are too tall to match.
 const PHONE_LANDSCAPE = '(orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
 
+// The pages that open over the run, and the hash each one has in the address bar. Opening one adds a
+// history entry, so the phone's Back gesture (or Android's Back button) closes the page rather than
+// leaving the site; the same hashes open a page straight from a link.
+const PAGE_HASH = { resume: '#resume', press: '#press', talks: '#talks', edu: '#education', game: '#signal-to-noise' };
+const HASH_PAGE = Object.fromEntries(Object.entries(PAGE_HASH).map(([k, v]) => [v, k]));
+
 const SUPERSCRIPT = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
 const sup = (n) => String(n).split('').map((c) => SUPERSCRIPT[c] ?? c).join('');
 
@@ -249,13 +255,15 @@ export default function App() {
     scrollState.layout = mobile ? 'mobile' : 'desktop';
   }, [mobile]);
 
-  // Open the résumé view from a #resume link.
+  // Open a page from its link (#resume, #press, …). The entry is first rewritten to the plain address,
+  // so the history sync below pushes the page on top of it and Back closes the page into the run.
   useEffect(() => {
-    if (window.location.hash === '#resume') setResumeOpen(true);
-    else if (window.location.hash === '#press') setPinPage({ page: 'press', start: 0 });
-    else if (window.location.hash === '#talks') setPinPage({ page: 'talks', start: 0 });
-    else if (window.location.hash === '#education') setPinPage({ page: 'edu', start: 0 });
-    else if (window.location.hash === '#signal-to-noise') setGameOpen(true);
+    const page = HASH_PAGE[window.location.hash];
+    if (!page) return;
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+    if (page === 'resume') setResumeOpen(true);
+    else if (page === 'game') setGameOpen(true);
+    else setPinPage({ page, start: 0 });
   }, []);
 
   // Scroll → continuous beat position. Native scrolling only: we read positions, never steer.
@@ -483,6 +491,49 @@ export default function App() {
     scrollState.pinTarget = target;
   }, []);
 
+  // History: the open page has its own entry. Opening pushes one (switching straight from one page to
+  // another replaces it); closing from the page or the site pops it, so no dead entry is left for Back.
+  // Back itself (popstate) closes the page the same way its close button does. Pinboard slides don't
+  // add entries: Back closes the page, not one slide.
+  const openPage = resumeOpen ? 'resume' : pinPage ? pinPage.page : gameOpen ? 'game' : null;
+  useEffect(() => {
+    const ours = history.state?.page;
+    if (openPage) {
+      if (ours === openPage) return;
+      if (ours) history.replaceState({ page: openPage }, '', PAGE_HASH[openPage]);
+      else history.pushState({ page: openPage }, '', PAGE_HASH[openPage]);
+    } else if (ours) {
+      history.back();
+    }
+  }, [openPage]);
+  const closers = useRef({});
+  // a scroll waiting for our page entry to be popped (jumpToBeat from an open page): going back restores
+  // the old scroll position, which would cancel a scroll started before it
+  const afterPop = useRef(null);
+  closers.current = { closeResume, closePin, closeGame, resumeOpen, pinOpen: pinPage !== null, gameOpen };
+  useEffect(() => {
+    const onPop = (e) => {
+      const page = e.state?.page;
+      const c = closers.current;
+      const run = afterPop.current;
+      afterPop.current = null;
+      if (run) requestAnimationFrame(run);
+      if (!page) {
+        // back to the entry below ours: close the open page, camera and all
+        if (c.resumeOpen) c.closeResume();
+        if (c.pinOpen) c.closePin();
+        if (c.gameOpen) c.closeGame();
+        return;
+      }
+      // Forward onto a page entry: open it directly, without the camera dive
+      if (page === 'resume') setResumeOpen(true);
+      else if (page === 'game') setGameOpen(true);
+      else setPinPage({ page, start: 0 });
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
   const jumpToBeat = useCallback(
     (beatId) => {
       closeResume(true);
@@ -491,10 +542,15 @@ export default function App() {
       const i = beats.findIndex((b) => b.id === beatId);
       const el = sectionEls.current[i];
       if (!el) return;
-      const top = window.scrollY + el.getBoundingClientRect().top;
-      const y = i === 0 ? 0 : immersive ? top - window.innerHeight * SETTLE + 2 : top - 72;
-      if (lenisRef.current) lenisRef.current.scrollTo(y, { duration: 1.8, force: true });
-      else window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
+      const go = () => {
+        const top = window.scrollY + el.getBoundingClientRect().top;
+        const y = i === 0 ? 0 : immersive ? top - window.innerHeight * SETTLE + 2 : top - 72;
+        if (lenisRef.current) lenisRef.current.scrollTo(y, { duration: 1.8, force: true });
+        else window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
+      };
+      // a page was open: its history entry is about to be popped, so scroll once that has landed
+      if (history.state?.page) afterPop.current = go;
+      else go();
       // move focus to the beat's heading for keyboard and screen-reader users
       const h = el.querySelector('h2, h1');
       if (h) {
