@@ -54,7 +54,8 @@ export default function ScrollCue({ ready, blocked, mobile, onNext }) {
       if (mobile && next && el.current) {
         const panel = document.querySelectorAll('.beat__panel')[i];
         const top = panel ? panel.getBoundingClientRect().top : window.innerHeight;
-        el.current.style.bottom = `${Math.max(12, window.innerHeight - top + 14)}px`;
+        // never closer to the foot than 12 px plus the home indicator (app.css → --safe-bottom)
+        el.current.style.bottom = `max(calc(12px + var(--safe-bottom)), ${Math.round(window.innerHeight - top + 14)}px)`;
       }
     };
     raf = requestAnimationFrame(tick);
