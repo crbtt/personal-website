@@ -663,6 +663,11 @@ a:hover { color: #d6ff8a; }
 .app[data-ui='dark'][data-look='nightshift'] .panel { background: rgba(8, 11, 13, var(--glass)); backdrop-filter: blur(12px); border-color: rgba(159, 231, 216, 0.18); }
 .app[data-ui='dark'][data-look='nightshift'] .scalebar,
 .app[data-ui='dark'][data-look='nightshift'] .topbar { background: rgba(4, 6, 7, 0.7); backdrop-filter: blur(12px); }
+/* Phones: a live blur over a full-screen animating canvas is one of the costliest things a phone GPU
+   can be asked to do every frame, so the panels and top bar trade it for a more opaque fill. */
+.app.is-phone { --glass: 0.9; --glass-bright: 0.92; }
+.app.is-phone[data-ui='dark'][data-look='nightshift'] .panel { backdrop-filter: none; }
+.app.is-phone[data-ui='dark'][data-look='nightshift'] .topbar { background: rgba(4, 6, 7, 0.94); backdrop-filter: none; }
 
 /* Light UI (clean room: cool white glass). Parked with the clean-room direction. */
 .app[data-ui='light'] {

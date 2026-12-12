@@ -776,12 +776,36 @@ function PressHotspots({ els }) {
   return null;
 }
 
-export default function Stage({ lite = false, tagEls, labelEls, pressEls, onWarm, onWarmProgress }) {
+// The WebGL context can be taken away (iOS does it under memory pressure, or after a while in the
+// background). preventDefault() lets the browser offer it back; the App decides what then (App →
+// onContextLost / onContextRestored: rebuild the scene, or finish the visit on the stills).
+function ContextWatch({ onLost, onRestored }) {
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    const c = gl.domElement;
+    const lost = (e) => {
+      e.preventDefault();
+      onLost?.();
+    };
+    const restored = () => onRestored?.();
+    c.addEventListener('webglcontextlost', lost);
+    c.addEventListener('webglcontextrestored', restored);
+    return () => {
+      c.removeEventListener('webglcontextlost', lost);
+      c.removeEventListener('webglcontextrestored', restored);
+    };
+  }, [gl, onLost, onRestored]);
+  return null;
+}
+
+export default function Stage({ lite = false, paused = false, onContextLost, onContextRestored, tagEls, labelEls, pressEls, onWarm, onWarmProgress }) {
   const maxDpr = lite ? 1 : Math.min(1.75, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
   return (
     <Canvas
       className="stage-canvas"
       dpr={lite ? 1 : [1, 1.75]}
+      // a page covers the scene (App → covered): draw only when something asks (a resize)
+      frameloop={paused ? 'demand' : 'always'}
       gl={{ antialias: !lite, powerPreference: 'high-performance', alpha: false }}
       camera={{ fov: 13, near: 0.01, far: 260, position: [30, 25, 30] }}
       // PCF: three r187 filters it by each light's shadow.radius ('soft' no longer exists and warned)
@@ -791,6 +815,7 @@ export default function Stage({ lite = false, tagEls, labelEls, pressEls, onWarm
       data-look={lookId}
     >
       <SceneClock />
+      <ContextWatch onLost={onContextLost} onRestored={onContextRestored} />
       <Environment />
       <CameraRig />
       <Lights />

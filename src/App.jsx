@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { beats, person, scaleSteps, press, presentations, education, deskTips, signalToNoise } from './content.js';
 import { scrollState, smooth, clamp } from './scene/store.js';
 import { cameraAt, depthToPower } from './scene/keyframes.js';
@@ -145,7 +145,10 @@ export default function App() {
   const mobile = useMedia('(max-width: 767px)') && !landscape;
   const phone = mobile || landscape;
   const webgl = useMemo(hasWebGL, []);
-  const immersive = webgl && !reduced;
+  // the stills instead of the scene for the rest of the visit: the GPU lost the scene and couldn't get it
+  // back (gpu), or a phone couldn't keep up (auto-stills)
+  const [forceStill, setForceStill] = useState(false);
+  const immersive = webgl && !reduced && !forceStill;
 
   const [resumeOpen, setResumeOpen] = useState(false);
   // A pinboard page (PIN_PAGES): null when closed, else { page, start } (the slide it opened on)
@@ -154,6 +157,15 @@ export default function App() {
   const [gameOpen, setGameOpen] = useState(false);
   const gameOpener = useRef(null);
   const pageOpen = resumeOpen || pinPage !== null || gameOpen;
+  // The résumé and the game cover the scene and nothing moves behind them, so once the camera dive has
+  // landed the stage only redraws on demand (a resize). Saves the phone's battery and heat. The
+  // pinboard pages keep rendering: the camera glides along the board as the carousel turns.
+  const [covered, setCovered] = useState(false);
+  useEffect(() => {
+    if (!resumeOpen && !gameOpen) return setCovered(false);
+    const id = setTimeout(() => setCovered(true), 700);
+    return () => clearTimeout(id);
+  }, [resumeOpen, gameOpen]);
   const pinEls = useRef({});
   // the desk prop whose tooltip a tap has opened (touch screens; hover and focus need no state)
   const [openTip, setOpenTip] = useState(null);
@@ -168,6 +180,40 @@ export default function App() {
   const labelEls = useRef({});
   const tagEls = useRef({});
   const lenisRef = useRef(null);
+
+  // Switch the visit to the stills, keeping the visitor on the beat they were on (the static page lays
+  // out differently, so the same scroll offset would be somewhere else).
+  const keepBeat = useRef(null);
+  const toStills = useCallback(() => {
+    keepBeat.current = Math.round(clamp(scrollState.tScroll, 0, beats.length - 1));
+    setForceStill(true);
+  }, []);
+  useLayoutEffect(() => {
+    const i = keepBeat.current;
+    if (i === null) return;
+    keepBeat.current = null;
+    const el = sectionEls.current[i];
+    if (el) window.scrollTo(0, i === 0 ? 0 : window.scrollY + el.getBoundingClientRect().top - 72);
+  }, [immersive]);
+
+  // The GPU dropped the WebGL context (iOS does this under memory pressure, or after a while in the
+  // background). If it comes back, rebuild the scene on a fresh canvas; if it doesn't within a few
+  // seconds, or it happens twice, finish the visit on the stills.
+  const [stageKey, setStageKey] = useState(0);
+  const losses = useRef({ n: 0, timer: 0 });
+  const onContextLost = useCallback(() => {
+    const l = losses.current;
+    l.n++;
+    clearTimeout(l.timer);
+    l.timer = setTimeout(toStills, 3000);
+  }, [toStills]);
+  const onContextRestored = useCallback(() => {
+    const l = losses.current;
+    clearTimeout(l.timer);
+    if (l.n >= 2) toStills();
+    else setStageKey((k) => k + 1);
+  }, [toStills]);
+  useEffect(() => () => clearTimeout(losses.current.timer), []);
 
   // Smooth scrolling (Lenis) for the 3D run: wheel notches become one eased glide, so the camera,
   // which follows scroll position, moves continuously instead of in steps. Touch keeps native
@@ -595,7 +641,7 @@ export default function App() {
 
 
   return (
-    <div className={`app ${immersive ? 'is-immersive' : 'is-static'} ${mobile ? 'is-mobile' : ''}${landscape ? ' is-phone-landscape' : ''}${diving ? ' is-diving' : ''}${resumeOpen ? ' has-resume' : ''}${pinPage !== null ? ' has-press' : ''}${gameOpen ? ' has-game' : ''}`} data-look={lookId} data-ui={look.ui || 'dark'}>
+    <div className={`app ${immersive ? 'is-immersive' : 'is-static'} ${mobile ? 'is-mobile' : ''}${phone ? ' is-phone' : ''}${landscape ? ' is-phone-landscape' : ''}${diving ? ' is-diving' : ''}${resumeOpen ? ' has-resume' : ''}${pinPage !== null ? ' has-press' : ''}${gameOpen ? ' has-game' : ''}`} data-look={lookId} data-ui={look.ui || 'dark'}>
       <LookSwitcher />
       <a className="skip-link" href="#beat-lab">
         Skip to content
@@ -626,7 +672,7 @@ export default function App() {
       {immersive && (
         <div className="stage" aria-hidden="true">
           <Suspense fallback={null}>
-            <StageReady lite={phone} labelEls={labelEls} tagEls={tagEls} pressEls={pinEls} onReady={markReady} onProgress={onWarmProgress} />
+            <StageReady key={stageKey} lite={phone} paused={covered} onContextLost={onContextLost} onContextRestored={onContextRestored} labelEls={labelEls} tagEls={tagEls} pressEls={pinEls} onReady={markReady} onProgress={onWarmProgress} />
           </Suspense>
           {/* first paint: the lab drawn as a still, framed like the opening shot, until the scene draws */}
           <div className={`loading-still${ready || loadStep === 'warming' ? ' is-done' : ''}`}>
