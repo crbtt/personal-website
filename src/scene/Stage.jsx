@@ -798,7 +798,34 @@ function ContextWatch({ onLost, onRestored }) {
   return null;
 }
 
-export default function Stage({ lite = false, paused = false, onContextLost, onContextRestored, tagEls, labelEls, pressEls, onWarm, onWarmProgress }) {
+// Phones: is the scene keeping up? While `watch` is on (App: a phone, the scene ready, no page over it),
+// averages the frame time over 3 s windows, after a 1 s settle. Under 20 fps, onSlow (App switches the
+// visit to the stills). A window restarts whenever watching stops, so a hitch from opening a page or
+// rotating doesn't count. Reports once.
+const SLOW_FPS = 20;
+function SlowWatch({ watch, onSlow }) {
+  const st = useRef({ t: 0, n: 0, settle: 0, done: false });
+  useEffect(() => {
+    Object.assign(st.current, { t: 0, n: 0, settle: 0 });
+  }, [watch]);
+  useFrame((_, dt) => {
+    const s = st.current;
+    if (!watch || s.done) return;
+    if (s.settle < 1) return void (s.settle += dt);
+    s.t += dt;
+    s.n++;
+    if (s.t < 3) return;
+    if (s.n / s.t < SLOW_FPS) {
+      s.done = true;
+      onSlow?.();
+    }
+    s.t = 0;
+    s.n = 0;
+  });
+  return null;
+}
+
+export default function Stage({ lite = false, paused = false, watchSlow = false, onSlow, onContextLost, onContextRestored, tagEls, labelEls, pressEls, onWarm, onWarmProgress }) {
   const maxDpr = lite ? 1 : Math.min(1.75, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
   return (
     <Canvas
@@ -816,6 +843,7 @@ export default function Stage({ lite = false, paused = false, onContextLost, onC
     >
       <SceneClock />
       <ContextWatch onLost={onContextLost} onRestored={onContextRestored} />
+      <SlowWatch watch={watchSlow} onSlow={onSlow} />
       <Environment />
       <CameraRig />
       <Lights />

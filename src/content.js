@@ -89,6 +89,15 @@ export const scrollCue = {
   deskTouch: 'Tap for detail',
 };
 
+// Phones: the note shown when the visit switches from the 3D lab to the still images (App → stillsNote).
+// New copy for the phone fallback: John to approve the wording.
+export const stillsNote = {
+  slow: 'Showing still images: the 3D lab was running slowly on this phone.',
+  lost: 'Showing still images: this phone stopped drawing the 3D lab.',
+  try3d: 'Try 3D',
+  dismiss: 'OK',
+};
+
 /*
  * Beats, in scroll order. Every beat's text is rendered in the DOM.
  * Keep each to: kicker, headline, 1–3 short lines, one key readout. Detail lives in `more`.

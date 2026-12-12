@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { beats, person, scaleSteps, press, presentations, education, deskTips, signalToNoise } from './content.js';
+import { beats, person, scaleSteps, press, presentations, education, deskTips, signalToNoise, stillsNote } from './content.js';
 import { scrollState, smooth, clamp } from './scene/store.js';
 import { cameraAt, depthToPower } from './scene/keyframes.js';
 import { tagAnchors, stations } from './scene/lab/layout.js';
@@ -80,6 +80,26 @@ function viewportH() {
   return stableVH;
 }
 
+// This visit's choice between the 3D lab and the stills, kept for the session: 'slow' (a phone that
+// couldn't keep up; later pages start on the stills) or '3d' (the visitor asked for 3D; never switch
+// on its own again). ?3d in the address forces 3D and turns the check off.
+const STILLS_KEY = 'jc-stills';
+const readStills = () => {
+  try {
+    if (new URLSearchParams(window.location.search).has('3d')) return '3d';
+    return sessionStorage.getItem(STILLS_KEY);
+  } catch {
+    return null;
+  }
+};
+const writeStills = (v) => {
+  try {
+    sessionStorage.setItem(STILLS_KEY, v);
+  } catch {
+    /* private mode or storage off: the choice lasts this page only */
+  }
+};
+
 const SUPERSCRIPT = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
 const sup = (n) => String(n).split('').map((c) => SUPERSCRIPT[c] ?? c).join('');
 
@@ -147,7 +167,9 @@ export default function App() {
   const webgl = useMemo(hasWebGL, []);
   // the stills instead of the scene for the rest of the visit: the GPU lost the scene and couldn't get it
   // back (gpu), or a phone couldn't keep up (auto-stills)
-  const [forceStill, setForceStill] = useState(false);
+  const [forceStill, setForceStill] = useState(() => readStills() === 'slow' && window.matchMedia('(pointer: coarse)').matches);
+  // why the stills are showing, for the note with "Try 3D": 'slow' | 'lost' | null
+  const [stillsReason, setStillsReason] = useState(() => (forceStill ? 'slow' : null));
   const immersive = webgl && !reduced && !forceStill;
 
   const [resumeOpen, setResumeOpen] = useState(false);
@@ -184,16 +206,41 @@ export default function App() {
   // Switch the visit to the stills, keeping the visitor on the beat they were on (the static page lays
   // out differently, so the same scroll offset would be somewhere else).
   const keepBeat = useRef(null);
-  const toStills = useCallback(() => {
-    keepBeat.current = Math.round(clamp(scrollState.tScroll, 0, beats.length - 1));
-    setForceStill(true);
-  }, []);
+  const beatNow = () => {
+    if (immersive) return Math.round(clamp(scrollState.tScroll, 0, beats.length - 1));
+    // the static page: the last section whose top has passed the upper third of the screen
+    let i = 0;
+    sectionEls.current.forEach((el, k) => el && el.getBoundingClientRect().top < window.innerHeight / 3 && (i = k));
+    return i;
+  };
+  const toStills = useCallback(
+    (reason) => {
+      keepBeat.current = beatNow();
+      setStillsReason(reason);
+      setForceStill(true);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [immersive]
+  );
+  const onSlow = useCallback(() => {
+    writeStills('slow');
+    toStills('slow');
+  }, [toStills]);
+  const try3d = useCallback(() => {
+    writeStills('3d');
+    keepBeat.current = beatNow();
+    setStillsReason(null);
+    setForceStill(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [immersive]);
   useLayoutEffect(() => {
     const i = keepBeat.current;
     if (i === null) return;
     keepBeat.current = null;
     const el = sectionEls.current[i];
-    if (el) window.scrollTo(0, i === 0 ? 0 : window.scrollY + el.getBoundingClientRect().top - 72);
+    if (!el) return;
+    const top = window.scrollY + el.getBoundingClientRect().top;
+    window.scrollTo(0, i === 0 ? 0 : immersive ? top - viewportH() * SETTLE + 2 : top - 72);
   }, [immersive]);
 
   // The GPU dropped the WebGL context (iOS does this under memory pressure, or after a while in the
@@ -205,12 +252,12 @@ export default function App() {
     const l = losses.current;
     l.n++;
     clearTimeout(l.timer);
-    l.timer = setTimeout(toStills, 3000);
+    l.timer = setTimeout(() => toStills('lost'), 3000);
   }, [toStills]);
   const onContextRestored = useCallback(() => {
     const l = losses.current;
     clearTimeout(l.timer);
-    if (l.n >= 2) toStills();
+    if (l.n >= 2) toStills('lost');
     else setStageKey((k) => k + 1);
   }, [toStills]);
   useEffect(() => () => clearTimeout(losses.current.timer), []);
@@ -672,7 +719,7 @@ export default function App() {
       {immersive && (
         <div className="stage" aria-hidden="true">
           <Suspense fallback={null}>
-            <StageReady key={stageKey} lite={phone} paused={covered} onContextLost={onContextLost} onContextRestored={onContextRestored} labelEls={labelEls} tagEls={tagEls} pressEls={pinEls} onReady={markReady} onProgress={onWarmProgress} />
+            <StageReady key={stageKey} lite={phone} paused={covered} watchSlow={phone && ready && !pageOpen && !diving && readStills() !== '3d'} onSlow={onSlow} onContextLost={onContextLost} onContextRestored={onContextRestored} labelEls={labelEls} tagEls={tagEls} pressEls={pinEls} onReady={markReady} onProgress={onWarmProgress} />
           </Suspense>
           {/* first paint: the lab drawn as a still, framed like the opening shot, until the scene draws */}
           <div className={`loading-still${ready || loadStep === 'warming' ? ' is-done' : ''}`}>
@@ -706,6 +753,18 @@ export default function App() {
       )}
 
       {immersive && <ScrollCue ready={ready} blocked={pageOpen || diving} mobile={mobile} onNext={jumpToBeat} />}
+
+      {stillsReason && !immersive && webgl && !reduced && (
+        <div className="stills-note" role="status">
+          <p>{stillsNote[stillsReason]}</p>
+          <button type="button" className="btn btn--ghost" onClick={try3d}>
+            {stillsNote.try3d}
+          </button>
+          <button type="button" className="btn btn--ghost" onClick={() => setStillsReason(null)}>
+            {stillsNote.dismiss}
+          </button>
+        </div>
+      )}
 
       <main id="top" className="beats" inert={pageOpen}>
         {beats.map((b, i) => (

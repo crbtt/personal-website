@@ -450,6 +450,15 @@ a:hover { color: #d6ff8a; }
 .is-phone-landscape .scroll-cue__sub { font-size: 11px; }
 .is-phone-landscape .scroll-cue__track { height: 22px; }
 
+/* the switch to the stills on a phone (App → stillsNote): a bar at the foot of the screen */
+.stills-note {
+  position: fixed; z-index: 26; left: calc(12px + var(--safe-left)); right: calc(12px + var(--safe-right)); bottom: calc(12px + var(--safe-bottom));
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 10px; padding: 10px 12px;
+  background: rgba(8, 11, 13, 0.96); border: 1px solid var(--line-strong);
+}
+.stills-note p { flex: 1 1 100%; margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink); }
+.stills-note .btn { padding: 8px 14px; }
+
 /* ---------- résumé view ---------- */
 /* A page under the top bar: the printed résumé from the desk, full size. */
 .resume {
