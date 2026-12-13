@@ -314,6 +314,13 @@ function DeskStrip({ beat, H }) {
   );
 }
 
+const hideDetails = (e) => {
+  const d = e.currentTarget.closest('details');
+  d.open = false;
+  d.closest('.panel')?.scrollTo({ top: 0 });
+  d.querySelector('summary')?.focus({ preventScroll: true });
+};
+
 export default function Panel({ beat, onOpenResume, onOpenGame, gameLink, headingLevel = 2, compact = false, animate = false }) {
   const H = `h${headingLevel}`;
   if (beat.contact && compact) return <DeskStrip beat={beat} H={H} />;
@@ -341,11 +348,20 @@ export default function Panel({ beat, onOpenResume, onOpenGame, gameLink, headin
       {!compact && rest}
       {hidden && (
         <details className="panel__details">
-          <summary>Details</summary>
+          {/* reads "Hide" while open, so it's clear how to get back to the run */}
+          <summary>
+            <span className="panel__details-closed">Details</span>
+            <span className="panel__details-open">Hide</span>
+          </summary>
           <div className="panel__details-body">
             {detail}
             {!statsInView && stats}
             {rest}
+            {/* a long section scrolls the toggle out of view: a second Hide at the end closes it and
+                brings the card back to its top */}
+            <button type="button" className="panel__details-hide" onClick={hideDetails}>
+              Hide
+            </button>
           </div>
         </details>
       )}
