@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { cameraAt, keyframes, deskAt } from './keyframes.js';
+import { cameraAt, keyframes, deskAt, deskPhone, towardPose } from './keyframes.js';
 import { scrollState, smooth } from './store.js';
 import { useLevel, levelOpacity } from './useLevel.js';
 import { C } from './palette.js';
@@ -113,7 +113,7 @@ const noise1 = (x) => {
 const drift = (time, seed) => 0.7 * noise1(time * 0.05 + seed) + 0.3 * noise1(time * 0.13 + seed * 3.1);
 const DRIFT_DEG = 0.25;
 
-function CameraRig() {
+function CameraRig({ lite }) {
   const { camera, size, scene } = useThree();
   const target = useMemo(() => new THREE.Vector3(), []);
   const dive = useMemo(() => new THREE.Vector3(), []);
@@ -130,7 +130,9 @@ function CameraRig() {
 
   useFrame(({ clock }, dt) => {
     const t = scrollState.t;
-    const k = cameraAt(t);
+    // phones: ease into the desk-as-menu framing over the last stretch (keyframes → deskPhone)
+    const phonePose = lite ? deskPhone[size.width / size.height < 1.2 ? 'portrait' : 'landscape'] : null;
+    const k = phonePose ? towardPose(cameraAt(t), phonePose, deskAt(t)) : cameraAt(t);
     const time = clock.elapsedTime;
     const ease = 1 - Math.exp(-Math.min(dt, 0.1) * 5);
     ptr.x += (scrollState.pointerX - ptr.x) * ease;
@@ -742,14 +744,21 @@ function PressHotspots({ els }) {
         const cs = Math.cos(c.rot), sn = Math.sin(c.rot);
         for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
           const px = (sx * c.w) / 2, py = (sy * c.h) / 2;
-          v.set(c.pos[0] + px * cs - py * sn, c.pos[1] + px * sn + py * cs, c.pos[2]).multiplyScalar(s).add(lab).project(camera);
+          // upright boxes turn by rot about z; a flat one (the résumé sheet) lies in the desk plane,
+          // turned like its mesh (rotation [-π/2, 0, rot]: local y runs toward -z)
+          if (c.flat) v.set(c.pos[0] + px * cs - py * sn, c.pos[1], c.pos[2] - (px * sn + py * cs));
+          else v.set(c.pos[0] + px * cs - py * sn, c.pos[1] + px * sn + py * cs, c.pos[2]);
+          v.multiplyScalar(s).add(lab).project(camera);
           const x = (v.x * 0.5 + 0.5) * size.width, y = (-v.y * 0.5 + 0.5) * size.height;
           l = Math.min(l, x); r = Math.max(r, x); tp = Math.min(tp, y); b = Math.max(b, y);
         }
-        // part off screen (the first clipping on a phone): keep the part that shows
+        // part off screen (the first clipping on a phone): keep the part that shows, unless the
+        // screen edge leaves too little of it. An item that is whole but small (the clippings on a
+        // phone held sideways) stays: its hotspot is HOT_MIN wide anyway.
+        const whole = r - l;
         l = Math.max(l, 2);
         r = Math.min(r, size.width - 2);
-        if (r - l < 28) l = r = NaN;
+        if (r - l < whole - 0.5 && r - l < 28) l = r = NaN;
         // never over the contact panel: keep only the part of the clipping clear of it (the side
         // with more paper left), or hide it if too little shows
         const { panel, rail, ceil } = box.current;
@@ -845,7 +854,7 @@ export default function Stage({ lite = false, paused = false, watchSlow = false,
       <ContextWatch onLost={onContextLost} onRestored={onContextRestored} />
       <SlowWatch watch={watchSlow} onSlow={onSlow} />
       <Environment />
-      <CameraRig />
+      <CameraRig lite={lite} />
       <Lights />
       <PracticalLights lite={lite} />
       {look.benchRig && <BenchLights lite={lite} gate={benchAt} />}

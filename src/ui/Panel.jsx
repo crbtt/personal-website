@@ -1,4 +1,4 @@
-import { person, contact, handoff, press, beats, workExample, signalToNoise } from '../content.js';
+import { person, contact, handoff, press, beats, workExample, signalToNoise, deskNav } from '../content.js';
 import { countable, formatCount } from './countUp.js';
 
 // "Work example · 2 of 6": beats with an `example` number (content.js) are examples of John's work.
@@ -281,8 +281,42 @@ function parts(beat, compact) {
   return { detail, stats, rest, about: compact ? null : about };
 }
 
+// Phones in the 3D run: the desk is the menu (App lays tappable labels over the résumé, the board,
+// the diplomas and the monitor), so the contact card shrinks to a strip: photo, headline, the hint
+// and Share. The static page and desktop keep the full card.
+function DeskStrip({ beat, H }) {
+  const base = import.meta.env.BASE_URL || '/';
+  const p = person.portrait;
+  return (
+    <article className="panel panel--warm panel--desk" aria-labelledby={`beat-${beat.id}-h`}>
+      <picture className="panel--desk__photo">
+        <source srcSet={base + p.webp} type="image/webp" />
+        <img src={base + p.jpg} alt="" width="720" height="900" loading="lazy" decoding="async" />
+      </picture>
+      <div className="panel--desk__body">
+        <p className="kicker">
+          <span className="led" aria-hidden="true" />
+          {beat.kicker}
+        </p>
+        <H id={`beat-${beat.id}-h`} className="panel__headline">
+          {beat.headline}
+        </H>
+        <p className="panel--desk__hint">{deskNav.hint}</p>
+        {canShare && (
+          <p className="contact__share">
+            <button type="button" className="contact__share-btn" onClick={share}>
+              {contact.share.label}
+            </button>
+          </p>
+        )}
+      </div>
+    </article>
+  );
+}
+
 export default function Panel({ beat, onOpenResume, onOpenGame, gameLink, headingLevel = 2, compact = false, animate = false }) {
   const H = `h${headingLevel}`;
+  if (beat.contact && compact) return <DeskStrip beat={beat} H={H} />;
   const cls = `panel${beat.warm ? ' panel--warm' : ''}${beat.transition ? ' panel--transition' : ''}${beat.bare ? ' panel--bare' : ''}${beat.contact ? ' panel--contact' : ''}${compact ? ' panel--compact' : ''}`;
   const { detail, stats, rest, about } = parts(beat, compact);
   const statsInView = !compact || !beat.readout;
