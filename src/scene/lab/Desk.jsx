@@ -518,6 +518,9 @@ for (const [k, v] of Object.entries(DESK_PROPS)) PIN_TARGETS[k] = { ...v, rot: 0
 // 0.079 behind the station's centre). Clicking it opens Signal to Noise; the camera comes square
 // onto it like a pinboard item.
 PIN_TARGETS.monitor = { pos: [QC_X, TOP + 0.39, stations.qc.pos[2] - 0.079 + 0.001], w: 0.64, h: 0.36, rot: 0 };
+// The printed résumé lying on the desk (phones: tapping it opens the résumé, which has the contact
+// details). `flat`: the box lies in the desk plane, turned by rotY like the sheet, not upright.
+PIN_TARGETS.resume = { pos: RESUME_SHEET.pos, w: RESUME_SHEET.w, h: RESUME_SHEET.h, rot: RESUME_SHEET.rotY, flat: true };
 
 const DESK_SHADOWS = [
   [BOOKS.x, TOP + 0.0016, BOOKS.z + 0.004, 0.3, 0.22],

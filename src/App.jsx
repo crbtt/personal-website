@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { beats, person, scaleSteps, press, presentations, education, deskTips, signalToNoise, stillsNote } from './content.js';
+import { beats, person, scaleSteps, press, presentations, education, deskTips, deskNav, signalToNoise, stillsNote } from './content.js';
 import { scrollState, smooth, clamp } from './scene/store.js';
 import { cameraAt, depthToPower } from './scene/keyframes.js';
 import { tagAnchors, stations } from './scene/lab/layout.js';
@@ -162,6 +162,11 @@ const PIN_HOTSPOTS = [
     t.clickable ? [{ target: t.target, page: 'talks', index: i, label: `${t.title}, ${t.date}. Open Presentations`, tip: `Talk · ${t.title.split(' ')[0]}` }] : []
   ),
 ];
+
+// Phones: the desk is the menu, so one item in each group carries a short visible label (there's no
+// hover to show the tips). Keys are PIN_TARGETS names.
+const DESK_LEADS = { resume: deskNav.resume, 'clip-1': deskNav.press, datathon: deskNav.talks, 'dip-0': deskNav.edu, monitor: deskNav.game };
+const Lead = ({ k, on }) => (on && DESK_LEADS[k] ? <span className="press-hotspot__lead label" aria-hidden="true">{DESK_LEADS[k]}</span> : null);
 
 export default function App() {
   const reduced = useMedia('(prefers-reduced-motion: reduce)');
@@ -837,11 +842,19 @@ export default function App() {
           {PIN_HOTSPOTS.map((h) => (
             <button key={h.target} ref={(el) => (pinEls.current[h.target] = el)} type="button" className="press-hotspot" onClick={() => openPin(h.page, h.index)} aria-label={h.label}>
               <span className="press-hotspot__tip label">{h.tip}</span>
+              <Lead k={h.target} on={phone} />
             </button>
           ))}
           <button ref={(el) => (pinEls.current.monitor = el)} type="button" className="press-hotspot" onClick={openGame} aria-label={signalToNoise.hotspotLabel}>
             <span className="press-hotspot__tip label">{signalToNoise.hotspotTip}</span>
+            <Lead k="monitor" on={phone} />
           </button>
+          {/* phones: the printed résumé on the desk opens the résumé (the strip there has no button) */}
+          {phone && (
+            <button ref={(el) => (pinEls.current.resume = el)} type="button" className="press-hotspot" onClick={openResume} aria-label={deskNav.resumeLabel}>
+              <Lead k="resume" on />
+            </button>
+          )}
           {deskTips.map((d) => (
             <button
               key={d.target}

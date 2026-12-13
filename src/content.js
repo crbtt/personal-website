@@ -192,6 +192,21 @@ export const deskTips = [
   { target: 'molecule', text: 'Major Honors in Chemistry: a year of DFT research'},
 ];
 
+/*
+ * Phones (3D run): the desk is the menu. The contact card shrinks to a strip with this hint, and the
+ * things on the desk carry short labels: tap one to open its page.
+ * New copy: John to approve the wording.
+ */
+export const deskNav = {
+  hint: 'Tap anything on my desk. The résumé has my contact details.',
+  resume: 'Résumé · contact',
+  resumeLabel: 'The printed résumé on the desk: open my résumé, with contact details',
+  press: 'Featured in',
+  talks: 'Talks',
+  edu: 'Education',
+  game: 'Play',
+};
+
 export const beats = [
   {
     // Layer 1: the 30-second pitch. Thesis, his field, and three recent accomplishments that show it.
