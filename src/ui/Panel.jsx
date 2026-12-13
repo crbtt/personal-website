@@ -82,6 +82,17 @@ function Readout({ r, animate }) {
   );
 }
 
+// The system share sheet (Messages, Mail, LinkedIn…), on touch devices that have one; desktops keep
+// the card as it was. Shares the site's front page, not whatever beat or page is open.
+const canShare = typeof navigator !== 'undefined' && !!navigator.share && typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+const share = () => {
+  // the base is relative ('./'), so resolve it against the page: the front page without ?query or #hash
+  const url = new URL(import.meta.env.BASE_URL || '/', window.location.href).href;
+  navigator.share({ title: document.title, url }).catch(() => {
+    /* the visitor closed the sheet */
+  });
+};
+
 export function ContactBlock({ onOpenResume, onOpenGame, gameLink = false }) {
   const base = import.meta.env.BASE_URL || '/';
   const labHref = base + handoff.href.replace(/^\//, '') + '/';
@@ -116,6 +127,13 @@ export function ContactBlock({ onOpenResume, onOpenGame, gameLink = false }) {
         </a>
         <span className="contact__note label">{handoff.note}</span>
       </div>
+      {canShare && (
+        <p className="contact__share">
+          <button type="button" className="contact__share-btn" onClick={share}>
+            {contact.share.label}
+          </button>
+        </p>
+      )}
       {gameLink && onOpenGame && (
         <p className="contact__game">
           <a href="#signal-to-noise" onClick={(e) => (e.preventDefault(), onOpenGame())}>

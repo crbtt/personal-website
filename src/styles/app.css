@@ -925,3 +925,11 @@ picture { display: contents; }
   .stn__field.is-shake { animation: none; }
 }
 .contact__game { margin: 10px 0 0; font-size: 14px; }
+.contact__share { margin: -12px 0 0; font-size: 14px; }
+.contact__share + .contact__game { margin-top: -16px; }
+/* looks like the links around it; 44 px tall to tap, the extra height above and below the text */
+.contact__share-btn {
+  min-height: 44px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; color: var(--signal); text-decoration: underline; text-underline-offset: 3px;
+}
+.panel--warm .contact__share-btn { color: var(--amber); }

@@ -22,6 +22,9 @@ export const contact = {
   github: { value: 'https://github.com/crbtt', label: 'crbtt' },
   // One public résumé PDF; source in resume/ (see README).
   resumePdf: { value: 'john-corbett-resume.pdf' },
+  // Phones and tablets with a share sheet get a Share link under the contact actions (share area).
+  // New copy: John to approve the wording.
+  share: { label: 'Share this site' },
 };
 
 /*
