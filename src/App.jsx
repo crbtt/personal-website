@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { beats, person, scaleSteps, press, presentations, education, deskTips, deskNav, signalToNoise, stillsNote } from './content.js';
+import { beats, person, scaleSteps, press, presentations, education, deskTips, deskNav, signalToNoise, stillsNote, analyticsNote } from './content.js';
 import { scrollState, smooth, clamp } from './scene/store.js';
 import { cameraAt, depthToPower } from './scene/keyframes.js';
 import { tagAnchors, stations } from './scene/lab/layout.js';
@@ -14,6 +14,7 @@ import LookSwitcher from './ui/LookSwitcher.jsx';
 import ScrollCue from './ui/ScrollCue.jsx';
 import { look, lookId } from './scene/looks.js';
 import Lenis from 'lenis';
+import { track, analyticsOn } from './analytics.js';
 import 'lenis/dist/lenis.css';
 
 // Announces when the Stage chunk has arrived, so the loader can move on from "Loading".
@@ -190,6 +191,13 @@ export default function App() {
   const [stillsReason, setStillsReason] = useState(startReason);
   const immersive = webgl && !reduced && !forceStill;
 
+  // how this visit starts out (analytics.js): 3D or stills, phone or desktop, and why stills
+  useEffect(() => {
+    track(`mode/${immersive ? '3d' : 'stills'}-${phone ? 'phone' : 'desktop'}`, `Shown as ${immersive ? '3D' : 'stills'} on ${phone ? 'a phone' : 'desktop'}`);
+    if (!immersive) track(`stills/${startReason || (!webgl ? 'no-webgl' : 'reduced-motion')}`, 'Started on stills');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const [resumeOpen, setResumeOpen] = useState(false);
   // A pinboard page (PIN_PAGES): null when closed, else { page, start } (the slide it opened on)
   const [pinPage, setPinPage] = useState(null);
@@ -245,6 +253,7 @@ export default function App() {
   const toStills = useCallback(
     (reason) => {
       keepBeat.current = beatNow();
+      track(`stills/${reason}`, `Switched to stills: ${reason}`);
       setStillsReason(reason);
       setForceStill(true);
     },
@@ -256,6 +265,7 @@ export default function App() {
     toStills('slow');
   }, [toStills]);
   const try3d = useCallback(() => {
+    track('stills/try-3d', 'Tapped Try 3D');
     writeStills('3d');
     keepBeat.current = beatNow();
     setStillsReason(null);
@@ -445,6 +455,7 @@ export default function App() {
       if (stage) stage.style.setProperty('--scrim', Math.min(1, scrim).toFixed(3));
       const idx = Math.round(clamp(t, 0, beats.length - 1));
       setActiveStep(beats[idx].step);
+      track(`beat/${beats[idx].id}`, `Reached: ${beats[idx].kicker}`);
       setReadout(readoutFor(t));
     };
     const onScroll = () => {
@@ -658,6 +669,7 @@ export default function App() {
   useEffect(() => {
     const ours = history.state?.page;
     if (openPage) {
+      track(`page/${openPage}`, `Opened: ${openPage}`);
       if (ours === openPage) return;
       if (ours) history.replaceState({ page: openPage }, '', PAGE_HASH[openPage]);
       else history.pushState({ page: openPage }, '', PAGE_HASH[openPage]);
@@ -880,6 +892,7 @@ export default function App() {
         <p className="label">
           © 2026 {person.name} · built with React and three.js · <a href="#resume" onClick={(e) => (e.preventDefault(), openResume())}>Résumé view</a> · <a href="#press" onClick={(e) => (e.preventDefault(), openPin('press', 0))}>Publications and press</a> · <a href="#talks" onClick={(e) => (e.preventDefault(), openPin('talks', 0))}>Presentations</a> · <a href="#education" onClick={(e) => (e.preventDefault(), openPin('edu', 0))}>Education</a> · <a href="#signal-to-noise" onClick={(e) => (e.preventDefault(), openGame())}>{signalToNoise.link}</a>
         </p>
+        {analyticsOn && <p className="label footer__note">{analyticsNote}</p>}
       </footer>
 
       <ResumeView open={resumeOpen} onClose={closeResume} />

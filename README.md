@@ -50,6 +50,24 @@ Config lives in `src/scene/looks.js`.
 - Mobile (< 768 px): lighter scene, panels docked at the bottom, horizontal scale bar.
 - No JavaScript: the full content and résumé are injected into `index.html` at build time.
 
+## Analytics
+
+Anonymous visit counts with [GoatCounter](https://www.goatcounter.com): no cookies, nothing stored on
+the visitor's device, no personal data. Everything is in `src/analytics.js`, and it stays off until
+`GOATCOUNTER_CODE` is set there (sign up at goatcounter.com and use the site code you pick). It never
+counts in `npm run dev`, on localhost, or when the browser sends Do Not Track or Global Privacy
+Control. A footer line (`analyticsNote` in `content.js`) says so when it's on.
+
+Besides page views it records these events, each at most once per visit:
+
+- `beat/<id>`: reached that beat. The drop-off between beats shows where people stop scrolling.
+- `page/<id>`: opened the résumé, a pinboard page (`press`, `talks`, `edu`) or the game.
+- `out/…`: `email`, `linkedin`, `github`, `resume-pdf`, or the host of any other link out.
+- `mode/3d-phone`, `mode/stills-desktop`, …: how the visit was shown.
+- `stills/<reason>`: started on or switched to the stills (`slow`, `lost`, `saver`,
+  `reduced-motion`, `no-webgl`), and `stills/try-3d`.
+- `share`, `game/finished`.
+
 ## Résumé PDF
 
 `public/john-corbett-resume.pdf` is printed from `resume/john-corbett-resume.html`. After editing the
