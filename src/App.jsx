@@ -190,7 +190,18 @@ export default function App() {
   const [pinPage, setPinPage] = useState(null);
   // Signal to Noise, the game on John's desk monitor
   const [gameOpen, setGameOpen] = useState(false);
-  const gameOpener = useRef(null);
+  // what opened the current page (a button, hotspot or link): focus goes back to it on close, so
+  // keyboard and VoiceOver users carry on where they were. Kept when one page hands over to another.
+  const pageOpener = useRef(null);
+  const noteOpener = () => {
+    if (!pageOpener.current) pageOpener.current = document.activeElement;
+  };
+  // returns a function that puts focus back once the scene behind is usable again
+  const takeOpener = () => {
+    const opener = pageOpener.current;
+    pageOpener.current = null;
+    return () => setTimeout(() => opener?.isConnected && opener.focus({ preventScroll: true }), 60);
+  };
   const pageOpen = resumeOpen || pinPage !== null || gameOpen;
   // The résumé and the game cover the scene and nothing moves behind them, so once the camera dive has
   // landed the stage only redraws on demand (a resize). Saves the phone's battery and heat. The
@@ -524,6 +535,7 @@ export default function App() {
   }, []);
   const openResume = useCallback(() => {
     clearTimeout(diveTimer.current);
+    noteOpener();
     // from a pinboard page: drop it and go straight to the résumé
     if (scrollState.press > 0 || pinPage !== null || gameOpen) {
       cancelAnimationFrame(diveRaf.current);
@@ -545,13 +557,15 @@ export default function App() {
     (instant) => {
       clearTimeout(diveTimer.current);
       setResumeOpen(false);
+      const refocus = takeOpener();
+      if (instant !== true && scrollState.dive <= 0) refocus();
       if (scrollState.dive <= 0) return setDiving(false);
       if (instant === true) {
         cancelAnimationFrame(diveRaf.current);
         scrollState.dive = 0;
         return setDiving(false);
       }
-      animateDive(0, 1300, () => setDiving(false));
+      animateDive(0, 1300, () => (setDiving(false), refocus()));
     },
     [animateDive]
   );
@@ -562,6 +576,7 @@ export default function App() {
   const openPin = useCallback(
     (page, i) => {
       clearTimeout(diveTimer.current);
+      noteOpener();
       scrollState.pinTarget = PIN_PAGES[page].items[i].target;
       if (immersive && scrollState.tScroll > 7.5 && scrollState.dive === 0) {
         setDiving(true);
@@ -577,13 +592,15 @@ export default function App() {
     (instant) => {
       clearTimeout(diveTimer.current);
       setPinPage(null);
+      const refocus = takeOpener();
+      if (instant !== true && scrollState.press <= 0) refocus();
       if (scrollState.press <= 0) return setDiving(false);
       if (instant === true) {
         cancelAnimationFrame(diveRaf.current);
         scrollState.press = 0;
         return setDiving(false);
       }
-      animateDive(0, 1300, () => setDiving(false), 'press');
+      animateDive(0, 1300, () => (setDiving(false), refocus()), 'press');
     },
     [animateDive]
   );
@@ -592,7 +609,7 @@ export default function App() {
   // on phones, from the footer link or #signal-to-noise, the page simply opens.
   const openGame = useCallback(() => {
     clearTimeout(diveTimer.current);
-    gameOpener.current = document.activeElement;
+    noteOpener();
     if (immersive && !phone && scrollState.tScroll > 7.5 && scrollState.dive === 0 && scrollState.press === 0) {
       scrollState.pinTarget = 'monitor';
       setDiving(true);
@@ -607,9 +624,7 @@ export default function App() {
       clearTimeout(diveTimer.current);
       setGameOpen(false);
       // focus goes back to what opened the game (the monitor hotspot, or the link) once it is usable again
-      const opener = gameOpener.current;
-      gameOpener.current = null;
-      const refocus = () => setTimeout(() => opener?.isConnected && opener.focus({ preventScroll: true }), 60);
+      const refocus = takeOpener();
       if (scrollState.press <= 0) {
         setDiving(false);
         if (instant !== true) refocus();
