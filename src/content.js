@@ -207,6 +207,9 @@ export const deskNav = {
   game: 'Play',
 };
 
+// Footer line shown when visit counting is on (analytics.js). New copy: John to approve the wording.
+export const analyticsNote = 'Anonymous visit counts with GoatCounter: no cookies, nothing personal.';
+
 export const beats = [
   {
     // Layer 1: the 30-second pitch. Thesis, his field, and three recent accomplishments that show it.

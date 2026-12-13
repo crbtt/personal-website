@@ -331,6 +331,7 @@ a { color: var(--signal); text-underline-offset: 3px; }
 
 .footer { position: relative; z-index: 10; padding: 24px calc(clamp(20px, 6vw, 96px) + var(--safe-right)) calc(40px + var(--safe-bottom)) calc(clamp(20px, 6vw, 96px) + var(--safe-left)); border-top: 1px solid var(--line); background: var(--void); }
 .footer p { margin: 0; }
+.footer .footer__note { margin-top: 8px; color: var(--ink-muted); }
 
 /* ---------- static mode: reduced motion or no WebGL ---------- */
 .is-static .beats { padding-top: calc(var(--top-edge) + 24px); padding-right: clamp(20px, 19vw, 260px); }

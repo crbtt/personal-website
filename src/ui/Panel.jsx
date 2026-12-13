@@ -1,5 +1,6 @@
 import { person, contact, handoff, press, beats, workExample, signalToNoise, deskNav } from '../content.js';
 import { countable, formatCount } from './countUp.js';
+import { track } from '../analytics.js';
 
 // "Work example · 2 of 6": beats with an `example` number (content.js) are examples of John's work.
 const EXAMPLES = beats.filter((b) => b.example).length;
@@ -86,6 +87,7 @@ function Readout({ r, animate }) {
 // the card as it was. Shares the site's front page, not whatever beat or page is open.
 const canShare = typeof navigator !== 'undefined' && !!navigator.share && typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 const share = () => {
+  track('share', 'Opened the share sheet');
   // the base is relative ('./'), so resolve it against the page: the front page without ?query or #hash
   const url = new URL(import.meta.env.BASE_URL || '/', window.location.href).href;
   navigator.share({ title: document.title, url }).catch(() => {

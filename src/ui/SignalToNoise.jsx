@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { signalToNoise as T } from '../content.js';
+import { track } from '../analytics.js';
 import { nationalities } from '../signal-to-noise/artworks.js';
 import {
   BLUR, ATTEMPTS, matches, nationalityOk, pickGame, choicesFor, scoreField, scoreTimeline,
@@ -430,6 +431,7 @@ function OrderRound({ arts, onTimeline, onResults, say }) {
   };
   const check = () => {
     const r = scoreTimeline(order);
+    track('game/finished', 'Finished Signal to Noise');
     setResult(r);
     setSel(null);
     onTimeline(r);
