@@ -33,11 +33,12 @@ export const press = [
     source: 'Westmont Magazine, Fall 2021 (cover)',
     title: 'Faithful service through internships',
     note: 'My Santa Barbara Rescue Mission internship',
-    // image: the uncropped photo for the press page (the pinboard clipping uses a 2:1 crop, desk/press-N.jpg)
+    // image: the uncropped photo for the press page (the pinboard clipping uses a 2:1 crop, desk/press-N.jpg);
+    // webp is the same photo, smaller, for browsers that take it
     href: 'https://www.westmont.edu/magazine/fall-2021/faithful-service-through-internships.html',
     abstract:
       'Campus ministry leaders chose me for the cover of this issue, a story on Westmont’s ministry internships. I interned at the Santa Barbara Rescue Mission, where I helped guests settle in, coordinated dinner, handed out donations, helped resolve conflicts and ran COVID-19 tests.',
-    image: { src: 'desk/press-1-full.jpg', w: 600, h: 900, alt: 'John in a Westmont sweatshirt outside the Santa Barbara Rescue Mission' },
+    image: { src: 'desk/press-1-full.jpg', webp: 'desk/press-1-full.webp', w: 600, h: 900, alt: 'John in a Westmont sweatshirt outside the Santa Barbara Rescue Mission' },
   },
   {
     source: 'Westmont News, May 2022',
@@ -46,7 +47,7 @@ export const press = [
     href: 'https://www.westmont.edu/westmont-news/celebrating-outstanding-graduates-2022.html',
     abstract:
       'Before Commencement each year, Westmont names an Outstanding Graduate in every department. I was the 2022 Outstanding Graduate in Religious Studies, recognized for pairing academic excellence with servant-leadership and engagement with issues that matter, in and out of the classroom.',
-    image: { src: 'desk/press-2-full.jpg', w: 900, h: 900, alt: 'Portrait of John Corbett' },
+    image: { src: 'desk/press-2-full.jpg', webp: 'desk/press-2-full.webp', w: 900, h: 900, alt: 'Portrait of John Corbett' },
   },
   {
     source: 'Westmont, June 2022',
@@ -55,7 +56,7 @@ export const press = [
     href: 'https://www.westmont.edu/faculty-research/summer-program-awakens-passion-research.html',
     abstract:
       'A look at Westmont’s 2021 summer research program. I worked with chemistry professor Brandon Haines, computing the energies of organic products on a supercomputer, and came away wanting to pursue chemical research in graduate school, with an eye to cheaper, more durable medical diagnostic tools for low-income communities.',
-    image: { src: 'desk/press-3-full.jpg', w: 768, h: 1024, alt: 'John pointing to his research poster, Keeping an Ion Oxygen: A Computational Study of Oxenium Intermediates' },
+    image: { src: 'desk/press-3-full.jpg', webp: 'desk/press-3-full.webp', w: 768, h: 1024, alt: 'John pointing to his research poster, Keeping an Ion Oxygen: A Computational Study of Oxenium Intermediates' },
   },
 ];
 

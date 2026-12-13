@@ -104,7 +104,10 @@ export default function PinboardPage({ id, title, label, items, start, onClose, 
               <article key={it.key} className="press__slide" aria-roledescription="slide" aria-label={`${i + 1} of ${N}`} inert={i !== index}>
                 {it.image && (
                   <figure className="press__photo">
-                    <img src={BASE + it.image.src} alt={it.image.alt} width={it.image.w} height={it.image.h} loading={i === start ? 'eager' : 'lazy'} />
+                    <picture>
+                      {it.image.webp && <source srcSet={BASE + it.image.webp} type="image/webp" />}
+                      <img src={BASE + it.image.src} alt={it.image.alt} width={it.image.w} height={it.image.h} loading={i === start ? 'eager' : 'lazy'} />
+                    </picture>
                   </figure>
                 )}
                 <div className="press__text">

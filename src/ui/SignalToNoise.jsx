@@ -13,6 +13,15 @@ import {
 
 const BASE = import.meta.env.BASE_URL || '/';
 const src = (a) => BASE + a.image;
+// Each painting also has a WebP beside its JPEG at about 60% of the size (images area); browsers that
+// can't show WebP fall back to the JPEG.
+const webp = (a) => src(a).replace(/\.jpg$/, '.webp');
+const Painting = ({ art, ...img }) => (
+  <picture>
+    <source srcSet={webp(art)} type="image/webp" />
+    <img src={src(art)} {...img} />
+  </picture>
+);
 const CHOICES_KEY = 'signal-to-noise.choices';
 const BEST_KEY = 'signal-to-noise.best';
 const FIELDS = ['title', 'artist', 'nationality'];
@@ -117,7 +126,7 @@ export default function SignalToNoise({ open, onClose }) {
   // preload the next painting while this one is played
   useEffect(() => {
     const next = arts[idx + 1];
-    if (next) new Image().src = src(next);
+    if (next) new Image().src = webp(next); // every browser the site supports (iOS 16+) shows WebP
   }, [arts, idx]);
 
   return (
@@ -266,7 +275,7 @@ function NameRound({ art, first, last, choices, onChoices, onPoints, onNext, say
       {first && <p className="stn__intro">{T.intro}</p>}
       <div className="stn__stage">
         <figure className={`stn__frame${revealed ? " is-clear" : ""}`} style={{ '--blur': `${blur}px` }}>
-          <img src={src(art)} alt={revealed ? `${art.title}, ${art.artist}` : 'A blurred painting to identify'} draggable="false" />
+          <Painting art={art} alt={revealed ? `${art.title}, ${art.artist}` : 'A blurred painting to identify'} draggable="false" />
         </figure>
         <div className="stn__meter">
           <span className="stn__pips" aria-hidden="true">
@@ -449,7 +458,7 @@ function OrderRound({ arts, onTimeline, onResults, say }) {
               >
                 <span className="stn__badge" aria-hidden="true">{i + 1}</span>
                 <span className="stn__thumb">
-                  <img src={src(a)} alt="" draggable="false" />
+                  <Painting art={a} alt="" draggable="false" />
                 </span>
                 <span className="stn__card-title">{a.title}</span>
                 <span className="stn__card-year">

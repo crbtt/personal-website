@@ -555,6 +555,8 @@ a { color: var(--signal); text-underline-offset: 3px; }
 /* the photo, uncropped at its own shape, as a print on paper; tall ones are held to the viewport */
 .press__photo { justify-self: center; width: fit-content; max-width: 100%; margin: 0; padding: 8px; background: #ece6d6; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); rotate: -0.6deg; }
 .press__slide:nth-child(even) .press__photo { rotate: 0.5deg; }
+/* <picture> only picks the file; the <img> inside sizes itself as if the wrapper weren't there */
+picture { display: contents; }
 .press__photo img { display: block; width: auto; height: auto; max-width: 100%; max-height: min(58vh, 540px); background: #a59d8b; }
 .press__source { margin: 0; color: var(--amber); }
 .press__title { margin: 8px 0 12px; font-family: var(--font-display); font-size: clamp(24px, 2.5vw, 34px); font-weight: 600; line-height: 1.15; }
