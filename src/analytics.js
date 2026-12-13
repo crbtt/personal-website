@@ -13,7 +13,7 @@
 //   stills/<reason>   switched to the stills (slow, lost, saver) or back (try-3d)
 //   share, game/finished
 
-export const GOATCOUNTER_CODE = ''; // e.g. 'johncorbett' for https://johncorbett.goatcounter.com
+export const GOATCOUNTER_CODE = 'johncorbett'; // dashboard: https://johncorbett.goatcounter.com
 
 const LOCAL = /^(localhost|127\.|0\.0\.0\.0|\[::1\]|.*\.local$)/;
 
