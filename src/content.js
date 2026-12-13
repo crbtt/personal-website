@@ -22,6 +22,9 @@ export const contact = {
   github: { value: 'https://github.com/crbtt', label: 'crbtt' },
   // One public résumé PDF; source in resume/ (see README).
   resumePdf: { value: 'john-corbett-resume.pdf' },
+  // Phones and tablets with a share sheet get a Share link under the contact actions (share area).
+  // New copy: John to approve the wording.
+  share: { label: 'Share this site' },
 };
 
 /*
@@ -33,11 +36,12 @@ export const press = [
     source: 'Westmont Magazine, Fall 2021 (cover)',
     title: 'Faithful service through internships',
     note: 'My Santa Barbara Rescue Mission internship',
-    // image: the uncropped photo for the press page (the pinboard clipping uses a 2:1 crop, desk/press-N.jpg)
+    // image: the uncropped photo for the press page (the pinboard clipping uses a 2:1 crop, desk/press-N.jpg);
+    // webp is the same photo, smaller, for browsers that take it
     href: 'https://www.westmont.edu/magazine/fall-2021/faithful-service-through-internships.html',
     abstract:
       'Campus ministry leaders chose me for the cover of this issue, a story on Westmont’s ministry internships. I interned at the Santa Barbara Rescue Mission, where I helped guests settle in, coordinated dinner, handed out donations, helped resolve conflicts and ran COVID-19 tests.',
-    image: { src: 'desk/press-1-full.jpg', w: 600, h: 900, alt: 'John in a Westmont sweatshirt outside the Santa Barbara Rescue Mission' },
+    image: { src: 'desk/press-1-full.jpg', webp: 'desk/press-1-full.webp', w: 600, h: 900, alt: 'John in a Westmont sweatshirt outside the Santa Barbara Rescue Mission' },
   },
   {
     source: 'Westmont News, May 2022',
@@ -46,7 +50,7 @@ export const press = [
     href: 'https://www.westmont.edu/westmont-news/celebrating-outstanding-graduates-2022.html',
     abstract:
       'Before Commencement each year, Westmont names an Outstanding Graduate in every department. I was the 2022 Outstanding Graduate in Religious Studies, recognized for pairing academic excellence with servant-leadership and engagement with issues that matter, in and out of the classroom.',
-    image: { src: 'desk/press-2-full.jpg', w: 900, h: 900, alt: 'Portrait of John Corbett' },
+    image: { src: 'desk/press-2-full.jpg', webp: 'desk/press-2-full.webp', w: 900, h: 900, alt: 'Portrait of John Corbett' },
   },
   {
     source: 'Westmont, June 2022',
@@ -55,7 +59,7 @@ export const press = [
     href: 'https://www.westmont.edu/faculty-research/summer-program-awakens-passion-research.html',
     abstract:
       'A look at Westmont’s 2021 summer research program. I worked with chemistry professor Brandon Haines, computing the energies of organic products on a supercomputer, and came away wanting to pursue chemical research in graduate school, with an eye to cheaper, more durable medical diagnostic tools for low-income communities.',
-    image: { src: 'desk/press-3-full.jpg', w: 768, h: 1024, alt: 'John pointing to his research poster, Keeping an Ion Oxygen: A Computational Study of Oxenium Intermediates' },
+    image: { src: 'desk/press-3-full.jpg', webp: 'desk/press-3-full.webp', w: 768, h: 1024, alt: 'John pointing to his research poster, Keeping an Ion Oxygen: A Computational Study of Oxenium Intermediates' },
   },
 ];
 
@@ -87,6 +91,19 @@ export const scrollCue = {
   // the last stop (the desk): nothing below it, so the cue points to the clickable desk items
   desk: 'Click for detail',
   deskTouch: 'Tap for detail',
+};
+
+// Phones: the note shown when the visit switches from the 3D lab to the still images (App → stillsNote).
+// New copy for the phone fallback: John to approve the wording.
+export const stillsNote = {
+  slow: 'Showing still images: the 3D lab was running slowly on this phone.',
+  lost: 'Showing still images: this phone stopped drawing the 3D lab.',
+  // data-saver: Android reported Data Saver or a slow connection, so the 3D download waits to be asked for.
+  // The size is the gzipped three.js + scene + post-processing chunks from `npm run build` (Dec 2026).
+  saver: 'Showing still images to save data on this connection.',
+  try3d: 'Try 3D',
+  load3d: 'Load the 3D lab (about 420 KB)',
+  dismiss: 'OK',
 };
 
 /*

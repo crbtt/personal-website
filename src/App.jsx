@@ -1,5 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { beats, person, scaleSteps, press, presentations, education, deskTips, signalToNoise } from './content.js';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { beats, person, scaleSteps, press, presentations, education, deskTips, signalToNoise, stillsNote } from './content.js';
 import { scrollState, smooth, clamp } from './scene/store.js';
 import { cameraAt, depthToPower } from './scene/keyframes.js';
 import { tagAnchors, stations } from './scene/lab/layout.js';
@@ -50,6 +50,61 @@ function useMedia(query) {
   }, [query]);
   return m;
 }
+
+// A phone on its side: wide but short. It keeps the desktop arrangement (panel on the left, scene and
+// camera framing to the right) but takes the phone's compact panel and lite scene. The coarse pointer
+// keeps short desktop windows out of it, and iPads are too tall to match.
+const PHONE_LANDSCAPE = '(orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
+
+// The pages that open over the run, and the hash each one has in the address bar. Opening one adds a
+// history entry, so the phone's Back gesture (or Android's Back button) closes the page rather than
+// leaving the site; the same hashes open a page straight from a link.
+const PAGE_HASH = { resume: '#resume', press: '#press', talks: '#talks', edu: '#education', game: '#signal-to-noise' };
+const HASH_PAGE = Object.fromEntries(Object.entries(PAGE_HASH).map(([k, v]) => [v, k]));
+
+// The viewport height the scroll maths uses: the *large* viewport (CSS 100lvh, which is what vh means in
+// the beat heights). window.innerHeight changes by ~80 px whenever Safari's or Chrome's toolbar
+// collapses or comes back, which made the camera jump mid-scroll; 100lvh doesn't. It is re-measured
+// after any resize, so a desktop window resized in height still gets the right value (there lvh is the
+// window height, the same as innerHeight).
+let stableVH = 0;
+if (typeof window !== 'undefined') window.addEventListener('resize', () => (stableVH = 0), { capture: true });
+function viewportH() {
+  if (stableVH) return stableVH;
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:100vh';
+  probe.style.height = '100lvh'; // ignored where lvh isn't supported, leaving 100vh
+  document.body.appendChild(probe);
+  stableVH = probe.offsetHeight || window.innerHeight;
+  probe.remove();
+  return stableVH;
+}
+
+// This visit's choice between the 3D lab and the stills, kept for the session: 'slow' (a phone that
+// couldn't keep up; later pages start on the stills) or '3d' (the visitor asked for 3D; never switch
+// on its own again). ?3d in the address forces 3D and turns the check off.
+const STILLS_KEY = 'jc-stills';
+const readStills = () => {
+  try {
+    if (new URLSearchParams(window.location.search).has('3d')) return '3d';
+    return sessionStorage.getItem(STILLS_KEY);
+  } catch {
+    return null;
+  }
+};
+// Android Chrome reports Data Saver and slow connections (Safari reports neither, so iPhones are
+// unaffected; desktops are left alone). On those, start on the stills and let the visitor ask for the 3D download.
+const saveData = () => {
+  const c = navigator.connection;
+  return !!c && window.matchMedia('(pointer: coarse)').matches && (c.saveData === true || ['slow-2g', '2g', '3g'].includes(c.effectiveType));
+};
+const writeStills = (v) => {
+  try {
+    sessionStorage.setItem(STILLS_KEY, v);
+  } catch {
+    /* private mode or storage off: the choice lasts this page only */
+  }
+};
 
 const SUPERSCRIPT = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
 const sup = (n) => String(n).split('').map((c) => SUPERSCRIPT[c] ?? c).join('');
@@ -110,17 +165,53 @@ const PIN_HOTSPOTS = [
 
 export default function App() {
   const reduced = useMedia('(prefers-reduced-motion: reduce)');
-  const mobile = useMedia('(max-width: 767px)');
+  const landscape = useMedia(PHONE_LANDSCAPE);
+  // mobile: the docked bottom-sheet layout (phones held upright); phone: either orientation, for
+  // the lite scene and compact panels, so turning the phone doesn't rebuild the scene
+  const mobile = useMedia('(max-width: 767px)') && !landscape;
+  const phone = mobile || landscape;
   const webgl = useMemo(hasWebGL, []);
-  const immersive = webgl && !reduced;
+  // the stills instead of the scene for the rest of the visit: the GPU lost the scene and couldn't get it
+  // back (gpu), or a phone couldn't keep up (auto-stills)
+  // ...or (data-saver) the connection asked us to go easy, until the visitor asks for the 3D
+  const [startReason] = useState(() => {
+    const s = readStills();
+    if (s === '3d') return null;
+    if (s === 'slow' && window.matchMedia('(pointer: coarse)').matches) return 'slow';
+    return saveData() ? 'saver' : null;
+  });
+  const [forceStill, setForceStill] = useState(startReason !== null);
+  // why the stills are showing, for the note with "Try 3D": 'slow' | 'lost' | 'saver' | null
+  const [stillsReason, setStillsReason] = useState(startReason);
+  const immersive = webgl && !reduced && !forceStill;
 
   const [resumeOpen, setResumeOpen] = useState(false);
   // A pinboard page (PIN_PAGES): null when closed, else { page, start } (the slide it opened on)
   const [pinPage, setPinPage] = useState(null);
   // Signal to Noise, the game on John's desk monitor
   const [gameOpen, setGameOpen] = useState(false);
-  const gameOpener = useRef(null);
+  // what opened the current page (a button, hotspot or link): focus goes back to it on close, so
+  // keyboard and VoiceOver users carry on where they were. Kept when one page hands over to another.
+  const pageOpener = useRef(null);
+  const noteOpener = () => {
+    if (!pageOpener.current) pageOpener.current = document.activeElement;
+  };
+  // returns a function that puts focus back once the scene behind is usable again
+  const takeOpener = () => {
+    const opener = pageOpener.current;
+    pageOpener.current = null;
+    return () => setTimeout(() => opener?.isConnected && opener.focus({ preventScroll: true }), 60);
+  };
   const pageOpen = resumeOpen || pinPage !== null || gameOpen;
+  // The résumé and the game cover the scene and nothing moves behind them, so once the camera dive has
+  // landed the stage only redraws on demand (a resize). Saves the phone's battery and heat. The
+  // pinboard pages keep rendering: the camera glides along the board as the carousel turns.
+  const [covered, setCovered] = useState(false);
+  useEffect(() => {
+    if (!resumeOpen && !gameOpen) return setCovered(false);
+    const id = setTimeout(() => setCovered(true), 700);
+    return () => clearTimeout(id);
+  }, [resumeOpen, gameOpen]);
   const pinEls = useRef({});
   // the desk prop whose tooltip a tap has opened (touch screens; hover and focus need no state)
   const [openTip, setOpenTip] = useState(null);
@@ -135,6 +226,65 @@ export default function App() {
   const labelEls = useRef({});
   const tagEls = useRef({});
   const lenisRef = useRef(null);
+
+  // Switch the visit to the stills, keeping the visitor on the beat they were on (the static page lays
+  // out differently, so the same scroll offset would be somewhere else).
+  const keepBeat = useRef(null);
+  const beatNow = () => {
+    if (immersive) return Math.round(clamp(scrollState.tScroll, 0, beats.length - 1));
+    // the static page: the last section whose top has passed the upper third of the screen
+    let i = 0;
+    sectionEls.current.forEach((el, k) => el && el.getBoundingClientRect().top < window.innerHeight / 3 && (i = k));
+    return i;
+  };
+  const toStills = useCallback(
+    (reason) => {
+      keepBeat.current = beatNow();
+      setStillsReason(reason);
+      setForceStill(true);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [immersive]
+  );
+  const onSlow = useCallback(() => {
+    writeStills('slow');
+    toStills('slow');
+  }, [toStills]);
+  const try3d = useCallback(() => {
+    writeStills('3d');
+    keepBeat.current = beatNow();
+    setStillsReason(null);
+    setForceStill(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [immersive]);
+  useLayoutEffect(() => {
+    const i = keepBeat.current;
+    if (i === null) return;
+    keepBeat.current = null;
+    const el = sectionEls.current[i];
+    if (!el) return;
+    const top = window.scrollY + el.getBoundingClientRect().top;
+    window.scrollTo(0, i === 0 ? 0 : immersive ? top - viewportH() * SETTLE + 2 : top - 72);
+  }, [immersive]);
+
+  // The GPU dropped the WebGL context (iOS does this under memory pressure, or after a while in the
+  // background). If it comes back, rebuild the scene on a fresh canvas; if it doesn't within a few
+  // seconds, or it happens twice, finish the visit on the stills.
+  const [stageKey, setStageKey] = useState(0);
+  const losses = useRef({ n: 0, timer: 0 });
+  const onContextLost = useCallback(() => {
+    const l = losses.current;
+    l.n++;
+    clearTimeout(l.timer);
+    l.timer = setTimeout(() => toStills('lost'), 3000);
+  }, [toStills]);
+  const onContextRestored = useCallback(() => {
+    const l = losses.current;
+    clearTimeout(l.timer);
+    if (l.n >= 2) toStills('lost');
+    else setStageKey((k) => k + 1);
+  }, [toStills]);
+  useEffect(() => () => clearTimeout(losses.current.timer), []);
 
   // Smooth scrolling (Lenis) for the 3D run: wheel notches become one eased glide, so the camera,
   // which follows scroll position, moves continuously instead of in steps. Touch keeps native
@@ -172,7 +322,7 @@ export default function App() {
 
     const restRange = (i) => {
       const secs = sectionEls.current;
-      const vh = window.innerHeight;
+      const vh = viewportH();
       const y = window.scrollY;
       const start = i === 0 ? 0 : y + secs[i].getBoundingClientRect().top - vh * SETTLE;
       const end = i < secs.length - 1 ? y + secs[i + 1].getBoundingClientRect().top - vh * ENTER : lenis.limit;
@@ -240,13 +390,16 @@ export default function App() {
     scrollState.layout = mobile ? 'mobile' : 'desktop';
   }, [mobile]);
 
-  // Open the résumé view from a #resume link.
+  // Open a page from its link (#resume, #press, …). The entry is first rewritten to the plain address,
+  // so the history sync below pushes the page on top of it and Back closes the page into the run.
   useEffect(() => {
-    if (window.location.hash === '#resume') setResumeOpen(true);
-    else if (window.location.hash === '#press') setPinPage({ page: 'press', start: 0 });
-    else if (window.location.hash === '#talks') setPinPage({ page: 'talks', start: 0 });
-    else if (window.location.hash === '#education') setPinPage({ page: 'edu', start: 0 });
-    else if (window.location.hash === '#signal-to-noise') setGameOpen(true);
+    const page = HASH_PAGE[window.location.hash];
+    if (!page) return;
+    // a reload with the page open: this is already our entry, so leave history as it is
+    if (history.state?.page !== page) history.replaceState(null, '', window.location.pathname + window.location.search);
+    if (page === 'resume') setResumeOpen(true);
+    else if (page === 'game') setGameOpen(true);
+    else setPinPage({ page, start: 0 });
   }, []);
 
   // Scroll → continuous beat position. Native scrolling only: we read positions, never steer.
@@ -254,7 +407,7 @@ export default function App() {
     let raf = 0;
     const update = () => {
       raf = 0;
-      const vh = window.innerHeight;
+      const vh = viewportH();
       const secs = sectionEls.current;
       let t = 0;
       const tops = secs.map((el) => (el ? el.getBoundingClientRect().top : 0));
@@ -302,16 +455,67 @@ export default function App() {
     };
   }, [immersive]);
 
+  // Turning a phone or tablet re-lays the page out in new vh units, so the same scroll offset would
+  // land on another beat, and Safari has no scroll anchoring to correct it. Keep the visitor on the
+  // beat they were on. Height-only changes (Safari's address bar) are left alone. Touch screens only:
+  // a desktop window being resized behaves as before.
+  useEffect(() => {
+    if (!immersive || !window.matchMedia('(pointer: coarse)').matches) return;
+    let w = window.innerWidth;
+    let keep = null;
+    let raf = 0;
+    const onResize = () => {
+      if (window.innerWidth === w) return;
+      w = window.innerWidth;
+      // read before the scroll effect's next frame recomputes t from the new layout
+      if (keep === null) keep = Math.round(clamp(scrollState.tScroll, 0, beats.length - 1));
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() =>
+        (raf = requestAnimationFrame(() => {
+          const i = keep;
+          keep = null;
+          const el = sectionEls.current[i];
+          if (!el) return;
+          const y = i === 0 ? 0 : window.scrollY + el.getBoundingClientRect().top - viewportH() * SETTLE + 2;
+          const lenis = lenisRef.current;
+          if (lenis) {
+            lenis.resize(); // its scroll limit updates late; the page may just have grown
+            lenis.scrollTo(y, { immediate: true, force: true });
+          } else window.scrollTo(0, y);
+        }))
+      );
+    };
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      cancelAnimationFrame(raf);
+    };
+  }, [immersive]);
+
+  // Back to this page from another site (iOS and Chrome keep it whole in the back-forward cache): the
+  // window may have changed size or the toolbar state while it was away, so measure again and redraw
+  // the camera where the page actually is. (A lost WebGL context there is handled by onContextLost.)
+  useEffect(() => {
+    const onShow = (e) => {
+      if (!e.persisted) return;
+      stableVH = 0;
+      lenisRef.current?.resize();
+      window.dispatchEvent(new Event('scroll'));
+    };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
+
   // Pointer parallax (desktop only; nothing depends on it).
   useEffect(() => {
-    if (!immersive || mobile) return;
+    if (!immersive || phone) return;
     const on = (e) => {
       scrollState.pointerX = (e.clientX / window.innerWidth) * 2 - 1;
       scrollState.pointerY = (e.clientY / window.innerHeight) * 2 - 1;
     };
     window.addEventListener('pointermove', on, { passive: true });
     return () => window.removeEventListener('pointermove', on);
-  }, [immersive, mobile]);
+  }, [immersive, phone]);
 
   // "View résumé" from the contact beat: the camera dives onto the printed résumé on John's desk
   // (Stage → CameraRig reads scrollState.dive), and the résumé page fades in as it lands.
@@ -331,6 +535,7 @@ export default function App() {
   }, []);
   const openResume = useCallback(() => {
     clearTimeout(diveTimer.current);
+    noteOpener();
     // from a pinboard page: drop it and go straight to the résumé
     if (scrollState.press > 0 || pinPage !== null || gameOpen) {
       cancelAnimationFrame(diveRaf.current);
@@ -352,13 +557,15 @@ export default function App() {
     (instant) => {
       clearTimeout(diveTimer.current);
       setResumeOpen(false);
+      const refocus = takeOpener();
+      if (instant !== true && scrollState.dive <= 0) refocus();
       if (scrollState.dive <= 0) return setDiving(false);
       if (instant === true) {
         cancelAnimationFrame(diveRaf.current);
         scrollState.dive = 0;
         return setDiving(false);
       }
-      animateDive(0, 1300, () => setDiving(false));
+      animateDive(0, 1300, () => (setDiving(false), refocus()));
     },
     [animateDive]
   );
@@ -369,6 +576,7 @@ export default function App() {
   const openPin = useCallback(
     (page, i) => {
       clearTimeout(diveTimer.current);
+      noteOpener();
       scrollState.pinTarget = PIN_PAGES[page].items[i].target;
       if (immersive && scrollState.tScroll > 7.5 && scrollState.dive === 0) {
         setDiving(true);
@@ -384,13 +592,15 @@ export default function App() {
     (instant) => {
       clearTimeout(diveTimer.current);
       setPinPage(null);
+      const refocus = takeOpener();
+      if (instant !== true && scrollState.press <= 0) refocus();
       if (scrollState.press <= 0) return setDiving(false);
       if (instant === true) {
         cancelAnimationFrame(diveRaf.current);
         scrollState.press = 0;
         return setDiving(false);
       }
-      animateDive(0, 1300, () => setDiving(false), 'press');
+      animateDive(0, 1300, () => (setDiving(false), refocus()), 'press');
     },
     [animateDive]
   );
@@ -399,8 +609,8 @@ export default function App() {
   // on phones, from the footer link or #signal-to-noise, the page simply opens.
   const openGame = useCallback(() => {
     clearTimeout(diveTimer.current);
-    gameOpener.current = document.activeElement;
-    if (immersive && !mobile && scrollState.tScroll > 7.5 && scrollState.dive === 0 && scrollState.press === 0) {
+    noteOpener();
+    if (immersive && !phone && scrollState.tScroll > 7.5 && scrollState.dive === 0 && scrollState.press === 0) {
       scrollState.pinTarget = 'monitor';
       setDiving(true);
       animateDive(1, 1500, null, 'press');
@@ -408,15 +618,13 @@ export default function App() {
     } else {
       setGameOpen(true);
     }
-  }, [immersive, mobile, animateDive]);
+  }, [immersive, phone, animateDive]);
   const closeGame = useCallback(
     (instant) => {
       clearTimeout(diveTimer.current);
       setGameOpen(false);
       // focus goes back to what opened the game (the monitor hotspot, or the link) once it is usable again
-      const opener = gameOpener.current;
-      gameOpener.current = null;
-      const refocus = () => setTimeout(() => opener?.isConnected && opener.focus({ preventScroll: true }), 60);
+      const refocus = takeOpener();
       if (scrollState.press <= 0) {
         setDiving(false);
         if (instant !== true) refocus();
@@ -437,6 +645,49 @@ export default function App() {
     scrollState.pinTarget = target;
   }, []);
 
+  // History: the open page has its own entry. Opening pushes one (switching straight from one page to
+  // another replaces it); closing from the page or the site pops it, so no dead entry is left for Back.
+  // Back itself (popstate) closes the page the same way its close button does. Pinboard slides don't
+  // add entries: Back closes the page, not one slide.
+  const openPage = resumeOpen ? 'resume' : pinPage ? pinPage.page : gameOpen ? 'game' : null;
+  useEffect(() => {
+    const ours = history.state?.page;
+    if (openPage) {
+      if (ours === openPage) return;
+      if (ours) history.replaceState({ page: openPage }, '', PAGE_HASH[openPage]);
+      else history.pushState({ page: openPage }, '', PAGE_HASH[openPage]);
+    } else if (ours) {
+      history.back();
+    }
+  }, [openPage]);
+  const closers = useRef({});
+  // a scroll waiting for our page entry to be popped (jumpToBeat from an open page): going back restores
+  // the old scroll position, which would cancel a scroll started before it
+  const afterPop = useRef(null);
+  closers.current = { closeResume, closePin, closeGame, resumeOpen, pinOpen: pinPage !== null, gameOpen };
+  useEffect(() => {
+    const onPop = (e) => {
+      const page = e.state?.page;
+      const c = closers.current;
+      const run = afterPop.current;
+      afterPop.current = null;
+      if (run) requestAnimationFrame(run);
+      if (!page) {
+        // back to the entry below ours: close the open page, camera and all
+        if (c.resumeOpen) c.closeResume();
+        if (c.pinOpen) c.closePin();
+        if (c.gameOpen) c.closeGame();
+        return;
+      }
+      // Forward onto a page entry: open it directly, without the camera dive
+      if (page === 'resume') setResumeOpen(true);
+      else if (page === 'game') setGameOpen(true);
+      else setPinPage({ page, start: 0 });
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
   const jumpToBeat = useCallback(
     (beatId) => {
       closeResume(true);
@@ -445,10 +696,15 @@ export default function App() {
       const i = beats.findIndex((b) => b.id === beatId);
       const el = sectionEls.current[i];
       if (!el) return;
-      const top = window.scrollY + el.getBoundingClientRect().top;
-      const y = i === 0 ? 0 : immersive ? top - window.innerHeight * SETTLE + 2 : top - 72;
-      if (lenisRef.current) lenisRef.current.scrollTo(y, { duration: 1.8, force: true });
-      else window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
+      const go = () => {
+        const top = window.scrollY + el.getBoundingClientRect().top;
+        const y = i === 0 ? 0 : immersive ? top - viewportH() * SETTLE + 2 : top - 72;
+        if (lenisRef.current) lenisRef.current.scrollTo(y, { duration: 1.8, force: true });
+        else window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
+      };
+      // a page was open: its history entry is about to be popped, so scroll once that has landed
+      if (history.state?.page) afterPop.current = go;
+      else go();
       // move focus to the beat's heading for keyboard and screen-reader users
       const h = el.querySelector('h2, h1');
       if (h) {
@@ -475,7 +731,7 @@ export default function App() {
 
 
   return (
-    <div className={`app ${immersive ? 'is-immersive' : 'is-static'} ${mobile ? 'is-mobile' : ''}${diving ? ' is-diving' : ''}${resumeOpen ? ' has-resume' : ''}${pinPage !== null ? ' has-press' : ''}${gameOpen ? ' has-game' : ''}`} data-look={lookId} data-ui={look.ui || 'dark'}>
+    <div className={`app ${immersive ? 'is-immersive' : 'is-static'} ${mobile ? 'is-mobile' : ''}${phone ? ' is-phone' : ''}${landscape ? ' is-phone-landscape' : ''}${diving ? ' is-diving' : ''}${resumeOpen ? ' has-resume' : ''}${pinPage !== null ? ' has-press' : ''}${gameOpen ? ' has-game' : ''}`} data-look={lookId} data-ui={look.ui || 'dark'}>
       <LookSwitcher />
       <a className="skip-link" href="#beat-lab">
         Skip to content
@@ -506,7 +762,7 @@ export default function App() {
       {immersive && (
         <div className="stage" aria-hidden="true">
           <Suspense fallback={null}>
-            <StageReady lite={mobile} labelEls={labelEls} tagEls={tagEls} pressEls={pinEls} onReady={markReady} onProgress={onWarmProgress} />
+            <StageReady key={stageKey} lite={phone} paused={covered} watchSlow={phone && ready && !pageOpen && !diving && readStills() !== '3d'} onSlow={onSlow} onContextLost={onContextLost} onContextRestored={onContextRestored} labelEls={labelEls} tagEls={tagEls} pressEls={pinEls} onReady={markReady} onProgress={onWarmProgress} />
           </Suspense>
           {/* first paint: the lab drawn as a still, framed like the opening shot, until the scene draws */}
           <div className={`loading-still${ready || loadStep === 'warming' ? ' is-done' : ''}`}>
@@ -541,6 +797,18 @@ export default function App() {
 
       {immersive && <ScrollCue ready={ready} blocked={pageOpen || diving} mobile={mobile} onNext={jumpToBeat} />}
 
+      {stillsReason && !immersive && webgl && !reduced && (
+        <div className="stills-note" role="status">
+          <p>{stillsNote[stillsReason]}</p>
+          <button type="button" className="btn btn--ghost" onClick={try3d}>
+            {stillsReason === 'saver' ? stillsNote.load3d : stillsNote.try3d}
+          </button>
+          <button type="button" className="btn btn--ghost" onClick={() => setStillsReason(null)}>
+            {stillsNote.dismiss}
+          </button>
+        </div>
+      )}
+
       <main id="top" className="beats" inert={pageOpen}>
         {beats.map((b, i) => (
           <section
@@ -556,7 +824,7 @@ export default function App() {
               </div>
             )}
             <div className="beat__panel" ref={(el) => (panelEls.current[i] = el)}>
-              <Panel beat={b} onOpenResume={openResume} onOpenGame={openGame} gameLink={!immersive || mobile} compact={immersive && mobile} animate={immersive} />
+              <Panel beat={b} onOpenResume={openResume} onOpenGame={openGame} gameLink={!immersive || phone} compact={immersive && phone} animate={immersive} />
             </div>
           </section>
         ))}

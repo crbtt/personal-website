@@ -776,12 +776,63 @@ function PressHotspots({ els }) {
   return null;
 }
 
-export default function Stage({ lite = false, tagEls, labelEls, pressEls, onWarm, onWarmProgress }) {
+// The WebGL context can be taken away (iOS does it under memory pressure, or after a while in the
+// background). preventDefault() lets the browser offer it back; the App decides what then (App →
+// onContextLost / onContextRestored: rebuild the scene, or finish the visit on the stills).
+function ContextWatch({ onLost, onRestored }) {
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    const c = gl.domElement;
+    const lost = (e) => {
+      e.preventDefault();
+      onLost?.();
+    };
+    const restored = () => onRestored?.();
+    c.addEventListener('webglcontextlost', lost);
+    c.addEventListener('webglcontextrestored', restored);
+    return () => {
+      c.removeEventListener('webglcontextlost', lost);
+      c.removeEventListener('webglcontextrestored', restored);
+    };
+  }, [gl, onLost, onRestored]);
+  return null;
+}
+
+// Phones: is the scene keeping up? While `watch` is on (App: a phone, the scene ready, no page over it),
+// averages the frame time over 3 s windows, after a 1 s settle. Under 20 fps, onSlow (App switches the
+// visit to the stills). A window restarts whenever watching stops, so a hitch from opening a page or
+// rotating doesn't count. Reports once.
+const SLOW_FPS = 20;
+function SlowWatch({ watch, onSlow }) {
+  const st = useRef({ t: 0, n: 0, settle: 0, done: false });
+  useEffect(() => {
+    Object.assign(st.current, { t: 0, n: 0, settle: 0 });
+  }, [watch]);
+  useFrame((_, dt) => {
+    const s = st.current;
+    if (!watch || s.done) return;
+    if (s.settle < 1) return void (s.settle += dt);
+    s.t += dt;
+    s.n++;
+    if (s.t < 3) return;
+    if (s.n / s.t < SLOW_FPS) {
+      s.done = true;
+      onSlow?.();
+    }
+    s.t = 0;
+    s.n = 0;
+  });
+  return null;
+}
+
+export default function Stage({ lite = false, paused = false, watchSlow = false, onSlow, onContextLost, onContextRestored, tagEls, labelEls, pressEls, onWarm, onWarmProgress }) {
   const maxDpr = lite ? 1 : Math.min(1.75, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
   return (
     <Canvas
       className="stage-canvas"
       dpr={lite ? 1 : [1, 1.75]}
+      // a page covers the scene (App → covered): draw only when something asks (a resize)
+      frameloop={paused ? 'demand' : 'always'}
       gl={{ antialias: !lite, powerPreference: 'high-performance', alpha: false }}
       camera={{ fov: 13, near: 0.01, far: 260, position: [30, 25, 30] }}
       // PCF: three r187 filters it by each light's shadow.radius ('soft' no longer exists and warned)
@@ -791,6 +842,8 @@ export default function Stage({ lite = false, tagEls, labelEls, pressEls, onWarm
       data-look={lookId}
     >
       <SceneClock />
+      <ContextWatch onLost={onContextLost} onRestored={onContextRestored} />
+      <SlowWatch watch={watchSlow} onSlow={onSlow} />
       <Environment />
       <CameraRig />
       <Lights />

@@ -5,6 +5,8 @@ import { Pending, Featured } from "./Panel.jsx";
 // The quick-read path: a plain, printable résumé. It opens as a page under the site's top bar
 // (a non-modal <dialog>, so the nav stays usable; the rest of the page is made inert by App),
 // arriving as the camera lands on the printed copy on John's desk.
+const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+
 export default function ResumeView({ open, onClose }) {
   const ref = useRef();
   const closeBtn = useRef();
@@ -48,7 +50,10 @@ export default function ResumeView({ open, onClose }) {
             <a
               className="btn btn--ghost"
               href={(import.meta.env.BASE_URL || "/") + contact.resumePdf.value}
-              download
+              // Phones open the PDF in the browser's viewer (Back returns here) rather than
+              // downloading it: in-app browsers (LinkedIn, Gmail) often ignore a download link,
+              // and Safari would ask where to save it.
+              download={touch ? undefined : true}
             >
               PDF{contact.resumePdf.confirm && <Pending />}
             </a>
