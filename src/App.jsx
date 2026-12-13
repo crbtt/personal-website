@@ -371,7 +371,8 @@ export default function App() {
   useEffect(() => {
     const page = HASH_PAGE[window.location.hash];
     if (!page) return;
-    history.replaceState(null, '', window.location.pathname + window.location.search);
+    // a reload with the page open: this is already our entry, so leave history as it is
+    if (history.state?.page !== page) history.replaceState(null, '', window.location.pathname + window.location.search);
     if (page === 'resume') setResumeOpen(true);
     else if (page === 'game') setGameOpen(true);
     else setPinPage({ page, start: 0 });
@@ -466,6 +467,20 @@ export default function App() {
       cancelAnimationFrame(raf);
     };
   }, [immersive]);
+
+  // Back to this page from another site (iOS and Chrome keep it whole in the back-forward cache): the
+  // window may have changed size or the toolbar state while it was away, so measure again and redraw
+  // the camera where the page actually is. (A lost WebGL context there is handled by onContextLost.)
+  useEffect(() => {
+    const onShow = (e) => {
+      if (!e.persisted) return;
+      stableVH = 0;
+      lenisRef.current?.resize();
+      window.dispatchEvent(new Event('scroll'));
+    };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
 
   // Pointer parallax (desktop only; nothing depends on it).
   useEffect(() => {
