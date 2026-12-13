@@ -94,7 +94,11 @@ export const scrollCue = {
 export const stillsNote = {
   slow: 'Showing still images: the 3D lab was running slowly on this phone.',
   lost: 'Showing still images: this phone stopped drawing the 3D lab.',
+  // data-saver: Android reported Data Saver or a slow connection, so the 3D download waits to be asked for.
+  // The size is the gzipped three.js + scene + post-processing chunks from `npm run build` (Dec 2026).
+  saver: 'Showing still images to save data on this connection.',
   try3d: 'Try 3D',
+  load3d: 'Load the 3D lab (about 420 KB)',
   dismiss: 'OK',
 };
 

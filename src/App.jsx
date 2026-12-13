@@ -92,6 +92,12 @@ const readStills = () => {
     return null;
   }
 };
+// Android Chrome reports Data Saver and slow connections (Safari reports neither, so iPhones are
+// unaffected; desktops are left alone). On those, start on the stills and let the visitor ask for the 3D download.
+const saveData = () => {
+  const c = navigator.connection;
+  return !!c && window.matchMedia('(pointer: coarse)').matches && (c.saveData === true || ['slow-2g', '2g', '3g'].includes(c.effectiveType));
+};
 const writeStills = (v) => {
   try {
     sessionStorage.setItem(STILLS_KEY, v);
@@ -167,9 +173,16 @@ export default function App() {
   const webgl = useMemo(hasWebGL, []);
   // the stills instead of the scene for the rest of the visit: the GPU lost the scene and couldn't get it
   // back (gpu), or a phone couldn't keep up (auto-stills)
-  const [forceStill, setForceStill] = useState(() => readStills() === 'slow' && window.matchMedia('(pointer: coarse)').matches);
-  // why the stills are showing, for the note with "Try 3D": 'slow' | 'lost' | null
-  const [stillsReason, setStillsReason] = useState(() => (forceStill ? 'slow' : null));
+  // ...or (data-saver) the connection asked us to go easy, until the visitor asks for the 3D
+  const [startReason] = useState(() => {
+    const s = readStills();
+    if (s === '3d') return null;
+    if (s === 'slow' && window.matchMedia('(pointer: coarse)').matches) return 'slow';
+    return saveData() ? 'saver' : null;
+  });
+  const [forceStill, setForceStill] = useState(startReason !== null);
+  // why the stills are showing, for the note with "Try 3D": 'slow' | 'lost' | 'saver' | null
+  const [stillsReason, setStillsReason] = useState(startReason);
   const immersive = webgl && !reduced && !forceStill;
 
   const [resumeOpen, setResumeOpen] = useState(false);
@@ -773,7 +786,7 @@ export default function App() {
         <div className="stills-note" role="status">
           <p>{stillsNote[stillsReason]}</p>
           <button type="button" className="btn btn--ghost" onClick={try3d}>
-            {stillsNote.try3d}
+            {stillsReason === 'saver' ? stillsNote.load3d : stillsNote.try3d}
           </button>
           <button type="button" className="btn btn--ghost" onClick={() => setStillsReason(null)}>
             {stillsNote.dismiss}
