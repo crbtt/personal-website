@@ -583,7 +583,8 @@ a { color: var(--signal); text-underline-offset: 3px; }
   .press__sheet { margin: 12px auto; }
   .press__bar { padding: 10px 14px; gap: 10px; }
   .press__heading { font-size: 17px; }
-  .press__slide { grid-template-columns: 1fr; gap: 18px; padding: 18px 16px; align-items: start; }
+  /* 22 px sides: clear of the edge-swipe zones (iOS back from the left, Android from both) */
+  .press__slide { grid-template-columns: 1fr; gap: 18px; padding: 18px 22px; align-items: start; }
   .press__abstract { font-size: 15px; }
   .press__photo img { max-height: 44vh; }
   .press__controls { padding: 0 16px 18px; }
@@ -762,6 +763,8 @@ a { color: var(--signal); text-underline-offset: 3px; }
   background: rgba(5, 7, 8, 0.55); backdrop-filter: blur(5px); color: var(--ink);
 }
 .stn[open] { display: block; animation: resume-in 0.5s var(--ease) both; }
+/* room under the page for the on-screen keyboard (SignalToNoise → --kb) */
+.stn { padding-bottom: calc(var(--safe-bottom) + var(--kb, 0px)); }
 .stn__sheet { width: min(1080px, 100vw - 24px); margin: 24px auto 56px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55); }
 .stn__bar {
   position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;

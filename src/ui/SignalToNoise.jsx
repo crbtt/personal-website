@@ -44,6 +44,37 @@ export default function SignalToNoise({ open, onClose }) {
     }
     if (!open && d.open) d.close();
   }, [open]);
+  // Phones: the on-screen keyboard shrinks only the visible part of the screen, not this fixed page,
+  // so an answer field low on the page could sit under it. While the keyboard is up, the page gets
+  // that much room at its foot (--kb, app.css) and the focused field is brought above the keyboard.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const d = ref.current;
+    if (!open || !vv || !d) return;
+    let timer = 0;
+    const fit = () => {
+      const covered = Math.max(0, Math.round(window.innerHeight - (vv.height + vv.offsetTop)));
+      d.style.setProperty('--kb', `${covered}px`);
+      const el = document.activeElement;
+      if (!covered || !el || el.tagName !== 'INPUT' || !d.contains(el)) return;
+      const r = el.getBoundingClientRect();
+      const visibleBottom = vv.offsetTop + vv.height - 16;
+      if (r.bottom > visibleBottom) d.scrollBy({ top: r.bottom - visibleBottom, behavior: 'smooth' });
+    };
+    // the keyboard animates in after focus; measure once it has settled as well
+    const onFocus = () => {
+      clearTimeout(timer);
+      timer = setTimeout(fit, 350);
+    };
+    vv.addEventListener('resize', fit);
+    d.addEventListener('focusin', onFocus);
+    return () => {
+      clearTimeout(timer);
+      vv.removeEventListener('resize', fit);
+      d.removeEventListener('focusin', onFocus);
+      d.style.removeProperty('--kb');
+    };
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => {
