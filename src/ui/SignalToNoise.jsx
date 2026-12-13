@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { signalToNoise as T } from '../content.js';
 import { track } from '../analytics.js';
 import { nationalities } from '../signal-to-noise/artworks.js';
@@ -173,6 +173,8 @@ export default function SignalToNoise({ open, onClose }) {
     </dialog>
   );
 }
+
+const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 let gameId = 0;
 function newGame(avoid) {
@@ -408,6 +410,12 @@ function OrderRound({ arts, onTimeline, onResults, say }) {
   const [sel, setSel] = useState(null);
   const [result, setResult] = useState(null);
   const resultsBtn = useRef();
+  const list = useRef();
+  const drag = useRef(null);
+  const [dragId, setDragId] = useState(null);
+  const justDragged = useRef(false);
+  const cards = useRef(new Map()); // id → <li>
+  const lastPos = useRef(new Map()); // id → { x, y } layout position, for the slide animation
 
   const swap = (a, b) => {
     setOrder((o) => {
@@ -417,7 +425,7 @@ function OrderRound({ arts, onTimeline, onResults, say }) {
     });
   };
   const tap = (i) => {
-    if (result) return;
+    if (result || justDragged.current) return;
     if (sel === null) return setSel(i);
     if (sel !== i) swap(sel, i);
     setSel(null);
@@ -435,21 +443,168 @@ function OrderRound({ arts, onTimeline, onResults, say }) {
     setResult(r);
     setSel(null);
     onTimeline(r);
-    say(`${r.n} of ${order.length} in the right place. +${r.points} points.`);
+    say(T.live.ordered(r.n, order.length, r.points));
   };
   useEffect(() => {
     if (result) resultsBtn.current?.focus();
   }, [result]);
 
+  // ---- drag to reorder ----
+  // Mouse and pen drag once moved a few px; touch needs a short press and hold first, so a swipe
+  // over the cards still scrolls the page. A quick tap stays a tap (swap), and the arrows still work.
+  // While dragging, the card follows the pointer and the others make room as it passes their middle.
+  const place = useCallback(() => {
+    const d = drag.current;
+    const ol = list.current;
+    if (!d?.active || !ol) return;
+    const el = cards.current.get(d.id);
+    const box = ol.getBoundingClientRect();
+    const left = d.px - box.left - d.grabX;
+    const top = d.py - box.top - d.grabY;
+    const cx = left + el.offsetWidth / 2;
+    const cy = top + el.offsetHeight / 2;
+    const kids = [...ol.children];
+    let to = 0;
+    let best = Infinity;
+    kids.forEach((k, i) => {
+      const dist = Math.hypot(k.offsetLeft + k.offsetWidth / 2 - cx, k.offsetTop + k.offsetHeight / 2 - cy);
+      if (dist < best) (best = dist), (to = i);
+    });
+    const from = kids.indexOf(el);
+    if (to !== from) {
+      setOrder((o) => {
+        const n = o.slice();
+        const [a] = n.splice(n.findIndex((x) => x.id === d.id), 1);
+        n.splice(to, 0, a);
+        return n;
+      });
+    }
+    el.style.transform = `translate(${left - el.offsetLeft}px, ${top - el.offsetTop}px)`;
+  }, []);
+
+  const endDrag = useCallback(() => {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    clearTimeout(d.timer);
+    cancelAnimationFrame(d.raf);
+    d.off();
+    if (!d.active) return;
+    const el = cards.current.get(d.id);
+    if (el) {
+      const t = el.style.transform;
+      el.style.transform = '';
+      if (t && !reduceMotion()) el.animate([{ transform: t }, { transform: 'none' }], { duration: 140, easing: 'ease-out' });
+      if (list.current) say(`${d.title}: position ${[...list.current.children].indexOf(el) + 1}`);
+    }
+    setDragId(null);
+    justDragged.current = true;
+    setTimeout(() => (justDragged.current = false), 0);
+  }, [say]);
+
+  const startDrag = (e, a) => {
+    if (result || drag.current || e.button !== 0 || e.target.closest('.stn__move')) return;
+    const el = cards.current.get(a.id);
+    const r = el.getBoundingClientRect();
+    const d = {
+      id: a.id,
+      title: a.title,
+      pointerId: e.pointerId,
+      touch: e.pointerType === 'touch',
+      x0: e.clientX,
+      y0: e.clientY,
+      px: e.clientX,
+      py: e.clientY,
+      grabX: e.clientX - r.left,
+      grabY: e.clientY - r.top,
+      active: false,
+      timer: 0,
+      raf: 0,
+    };
+    const begin = () => {
+      d.active = true;
+      setSel(null);
+      setDragId(a.id);
+      place();
+      // scroll the page while the card is held near its top or bottom edge
+      const page = list.current.closest('dialog');
+      const tick = () => {
+        if (!d.active || drag.current !== d) return;
+        const pr = page.getBoundingClientRect();
+        const edge = 80;
+        const v = d.py < pr.top + edge + 50 ? -1 : d.py > pr.bottom - edge ? 1 : 0;
+        if (v) {
+          page.scrollTop += v * 12;
+          place();
+        }
+        d.raf = requestAnimationFrame(tick);
+      };
+      d.raf = requestAnimationFrame(tick);
+    };
+    const move = (ev) => {
+      if (ev.pointerId !== d.pointerId) return;
+      d.px = ev.clientX;
+      d.py = ev.clientY;
+      if (!d.active) {
+        const dist = Math.hypot(d.px - d.x0, d.py - d.y0);
+        if (d.touch) {
+          if (dist > 8) endDrag(); // a scroll, not a press and hold
+          return;
+        }
+        if (dist < 6) return;
+        begin();
+      }
+      place();
+    };
+    const up = (ev) => ev.pointerId === d.pointerId && endDrag();
+    // once a touch drag is on, the finger must move the card, not the page
+    const noScroll = (ev) => d.active && ev.cancelable && ev.preventDefault();
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    window.addEventListener('touchmove', noScroll, { passive: false });
+    d.off = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      window.removeEventListener('touchmove', noScroll);
+    };
+    if (d.touch) d.timer = setTimeout(begin, 220);
+    drag.current = d;
+  };
+  useEffect(() => endDrag, [endDrag]);
+
+  // After any reorder (drag, swap, arrows, reset), cards slide from where they were. The card being
+  // dragged is re-pinned under the pointer instead.
+  useLayoutEffect(() => {
+    const motion = !reduceMotion();
+    for (const [id, el] of cards.current) {
+      const x = el.offsetLeft;
+      const y = el.offsetTop;
+      const was = lastPos.current.get(id);
+      lastPos.current.set(id, { x, y });
+      if (id === drag.current?.id && drag.current.active) continue;
+      if (motion && was && (was.x !== x || was.y !== y)) {
+        el.animate([{ transform: `translate(${was.x - x}px, ${was.y - y}px)` }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
+      }
+    }
+    place();
+  }, [order, place]);
+
   return (
     <div className="stn__body stn__body--order">
       <p className="stn__prompt">{T.orderPrompt}</p>
       {!result && <p className="stn__hint">{T.orderHint}</p>}
-      <ol className="stn__cards">
+      <ol ref={list} className={`stn__cards${dragId ? ' is-dragging' : ''}`} onContextMenu={(e) => drag.current && e.preventDefault()}>
         {order.map((a, i) => {
           const ok = result?.right[i];
           return (
-            <li key={a.id} className={`stn__card${sel === i ? ' is-sel' : ''}${result ? (ok ? ' is-ok' : ' is-wrong') : ''}`}>
+            <li
+              key={a.id}
+              ref={(el) => (el ? cards.current.set(a.id, el) : cards.current.delete(a.id))}
+              className={`stn__card${sel === i ? ' is-sel' : ''}${dragId === a.id ? ' is-drag' : ''}${result ? (ok ? ' is-ok' : ' is-wrong') : ''}`}
+              onPointerDown={(e) => startDrag(e, a)}
+            >
               <button
                 type="button"
                 className="stn__card-pick"
@@ -551,7 +706,7 @@ function Results({ arts, pts, timeline, total, onAgain }) {
             <th scope="row">
               {T.timeline}
               <span className="stn__table-sub">
-                {timeline ? `${timeline.n} / ${arts.length}${timeline.all ? ` · ${T.allRight}` : ''}` : '·'}
+                {timeline ? (timeline.all ? T.allRight : T.inOrder(timeline.n, arts.length)) : '·'}
               </span>
             </th>
             <td colSpan={3} />

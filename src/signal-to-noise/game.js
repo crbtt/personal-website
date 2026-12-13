@@ -100,11 +100,26 @@ export function scoreField(field, look, mode = 'typed') {
   return base + (CLARITY[look] ?? 0);
 }
 
-// The timeline: `order` is the player's list of artworks, oldest first. A card is right when its
-// year matches the year that belongs in its slot (so ties count either way round).
+// The timeline: `order` is the player's list of artworks, oldest first. Scores the longest run of
+// cards already in date order (not necessarily next to each other; ties count either way round),
+// so one card in the wrong place costs one card, not every card it pushed along.
 export function scoreTimeline(order) {
-  const sorted = order.map((a) => a.year).sort((a, b) => a - b);
-  const right = order.map((a, i) => a.year === sorted[i]);
+  const len = order.map(() => 1);
+  const prev = order.map(() => -1);
+  for (let i = 0; i < order.length; i++) {
+    for (let j = 0; j < i; j++) {
+      if (order[j].year <= order[i].year && len[j] + 1 > len[i]) {
+        len[i] = len[j] + 1;
+        prev[i] = j;
+      }
+    }
+  }
+  const right = order.map(() => false);
+  let k = len.indexOf(Math.max(0, ...len));
+  while (k >= 0) {
+    right[k] = true;
+    k = prev[k];
+  }
   const n = right.filter(Boolean).length;
   const all = n === order.length;
   return { right, n, points: n * POINTS.slot + (all ? POINTS.allSlots : 0), all };

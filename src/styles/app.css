@@ -881,7 +881,13 @@ picture { display: contents; }
 .stn__body--order, .stn__body--done { grid-template-columns: 1fr; gap: 16px; }
 .stn__prompt { margin: 0; font-size: clamp(20px, 2.2vw, 26px); font-weight: 600; }
 .stn__hint { margin: -8px 0 0; color: var(--ink-muted); font-size: 14px; }
-.stn__cards { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.stn__cards { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; position: relative; }
+.stn__card { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* drag to reorder (OrderRound): the held card lifts above the others */
+.stn__card.is-drag { position: relative; z-index: 3; }
+.stn__card.is-drag .stn__card-pick { border-color: var(--signal); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(182, 255, 59, 0.35); cursor: grabbing; }
+.stn__cards.is-dragging, .stn__cards.is-dragging * { cursor: grabbing; }
+@media (hover: hover) { .stn__card-pick:not(:disabled) { cursor: grab; } }
 .stn__card { display: grid; grid-template-rows: 1fr auto; gap: 6px; }
 .stn__card-pick { height: 100%; }
 .stn__card-pick {
