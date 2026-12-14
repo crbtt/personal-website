@@ -306,7 +306,9 @@ export default function App() {
   // scrolling (already smooth); reduced motion and the static page get none.
   useEffect(() => {
     if (!immersive || reduced) return;
-    const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, autoRaf: true });
+    // lerp 0.12 / ×1.15: trackpads already add momentum, so a slower lerp stacked a second glide on top
+    // and felt laggy; a mouse notch now covers a bit more ground.
+    const lenis = new Lenis({ lerp: 0.12, wheelMultiplier: 1.15, autoRaf: true });
     lenisRef.current = lenis;
     return () => {
       lenis.destroy();

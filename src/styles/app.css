@@ -169,6 +169,11 @@ a { color: var(--signal); text-underline-offset: 3px; }
 .beat--lab { padding-top: 20vh; height: 95vh; }
 .beat--transition { height: 95vh; }
 .beat--contact { height: 120vh; }
+/* Desktop 3D run: a beat is the 75vh transition (ENTER − SETTLE) plus a hold where the camera rests and
+   the panel stays pinned. At 140vh the hold was 65vh of scrolling where nothing moved, which read as
+   the page being stuck; 108vh leaves a 33vh hold. Phones keep the longer beats. */
+.is-immersive:not(.is-mobile):not(.is-phone-landscape) .beat:not(.beat--lab):not(.beat--transition):not(.beat--contact) { height: 108vh; }
+.is-immersive:not(.is-mobile):not(.is-phone-landscape) .beat--contact { height: 100vh; }
 .beat__panel { position: sticky; top: 20vh; width: min(460px, 38vw); opacity: var(--o, 1); translate: 0 var(--y, 0px); }
 .panel {
   background: rgba(13, 23, 20, 0.92); border: 1px solid var(--line-strong); padding: 26px 28px 24px;
