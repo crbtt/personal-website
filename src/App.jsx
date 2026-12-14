@@ -126,6 +126,8 @@ const SCRIM_BASE = 0.5;
 
 const ENTER = 0.95;
 const SETTLE = 0.2;
+// Seconds a swipe's glide takes to carry a whole transition into the next beat (App → scroll rules).
+const GLIDE_S = 1.2;
 
 // Panel i fades in over t ∈ [i − 0.55, i − 0.3] and out over [i + 0.3, i + 0.5], so it is gone
 // before panel i + 1 is past ~0.1 opacity. The first panel starts shown; the last never leaves.
@@ -326,9 +328,11 @@ export default function App() {
   // 1. Directional snap: if scrolling stops mid-transition, finish it the way the visitor was going (never
   //    pull back against them), after 160 ms of quiet with no finger or mouse button down. Only a nudge
   //    of under ~80 px settles back to the beat it left, so the camera always comes to rest on a beat.
-  // 2. The snap's length scales with the distance left (0.25–0.9 s), so short corrections are quick.
-  // 3. One beat per swipe: a single swipe and its trackpad momentum can't carry past the next beat's rest;
-  //    it eases to a stop there and the rest of that momentum is dropped. A new swipe goes on.
+  // 2. Arriving at a beat is an eased glide whose length scales with the distance left: a whole
+  //    transition takes GLIDE_S, so the zoom is watchable; a short correction is quick.
+  // 3. One beat per swipe: once a swipe has carried ~80 px into a transition, the whole transition plays
+  //    as one glide (rule 2) to the next beat and the rest of that swipe, momentum included, is dropped.
+  //    A new swipe goes on. So the swipe decides where to go and the glide sets the pace.
   // Any new wheel, key or touch input still interrupts a snap.
   const snapBlocked = useRef(false);
   snapBlocked.current = pageOpen || diving;
@@ -350,6 +354,14 @@ export default function App() {
       const end = i < secs.length - 1 ? y + secs[i + 1].getBoundingClientRect().top - vh * ENTER : lenis.limit;
       return [start + 2, Math.max(start + 2, end - 2)];
     };
+    // Glide to y from wherever the page is now (sine ease-out: picks up the visitor's motion without a
+    // lurch and settles gently). Returns the duration in seconds.
+    const glideTo = (y, onComplete) => {
+      const dist = Math.abs(y - lenis.animatedScroll);
+      const duration = clamp((dist / (viewportH() * (ENTER - SETTLE))) * GLIDE_S, 0.35, GLIDE_S);
+      lenis.scrollTo(y, { duration, easing: (x) => Math.sin((x * Math.PI) / 2), onComplete });
+      return duration;
+    };
     const check = () => {
       timer = 0;
       if (snapBlocked.current || snapping() || mouseDown || lenis.isTouching || lenis.isStopped) return;
@@ -363,45 +375,49 @@ export default function App() {
       const to = nudge ? Math.round(t) : dir > 0 ? i + 1 : i;
       const [a, b] = restRange(clamp(to, 0, beats.length - 1));
       const y = clamp(window.scrollY, a, b);
-      const duration = clamp((Math.abs(y - window.scrollY) / (viewportH() * (ENTER - SETTLE))) * 0.9, 0.25, 0.9);
+      const duration = glideTo(y, () => (snapUntil = 0));
       snapUntil = performance.now() + duration * 1000 + 100;
-      lenis.scrollTo(y, {
-        duration,
-        easing: (x) => 1 - Math.pow(1 - x, 3),
-        onComplete: () => (snapUntil = 0),
-      });
     };
 
     // One beat per swipe. Browsers don't say which wheel events are trackpad momentum, so this uses the
     // usual heuristic (as in lethargy): a gesture is a run of same-direction wheel events with no gap over
-    // 200 ms. Once caught at a beat, the gesture's later events are dropped while they fade (momentum);
-    // three in a row that don't fade (a fresh swipe, a mouse wheel still spinning) release it.
-    let g = null; // { sign, catchAt, caught, last, lastAbs, steady }
-    const catchPoint = (from, sign) => {
-      let best = null;
-      for (let k = 0; k < beats.length; k++) {
-        const [a, b] = restRange(k);
-        if (sign > 0 && a > from + 4) return a;
-        if (sign < 0 && b < from - 4) best = b;
+    // 200 ms. Once committed, its events are dropped until it looks like new input: speeding up again
+    // after fading (a fresh swipe), or eight near-equal mouse-wheel-sized steps in a row (a wheel still spinning).
+    let g = null; // { sign, at, line, caught, last, lastAbs, peak, min, steady }
+    const NUDGE = 80; // px into a transition before a swipe commits (matches the snap's nudge, rule 1)
+    const gesture = (sign, abs, now) => {
+      const from = lenis.targetScroll;
+      const r = beats.map((_, k) => restRange(k));
+      let at = null;
+      let edge = from;
+      if (sign > 0) {
+        const k = r.findIndex(([a]) => a > from + 4);
+        if (k >= 0) [at, edge] = [r[k][0], k > 0 ? Math.max(from, r[k - 1][1]) : from];
+      } else {
+        const k = r.findLastIndex(([, b]) => b < from - 4);
+        if (k >= 0) [at, edge] = [r[k][1], k < r.length - 1 ? Math.min(from, r[k + 1][0]) : from];
       }
-      return best;
+      return { sign, at, line: edge + sign * NUDGE, caught: false, last: now, lastAbs: abs, peak: abs, min: abs, steady: 0 };
     };
     lenis.options.virtualScroll = ({ deltaY, event }) => {
       if (!event.type.includes('wheel') || event.ctrlKey || !deltaY || snapBlocked.current) return true;
       const now = performance.now();
       const sign = Math.sign(deltaY);
       const abs = Math.abs(deltaY);
-      if (!g || now - g.last > 200 || sign !== g.sign) {
-        g = { sign, catchAt: catchPoint(lenis.targetScroll, sign), caught: false, last: now, lastAbs: abs, steady: 0 };
-      } else if (g.caught) {
-        g.steady = abs >= 8 && abs >= g.lastAbs ? g.steady + 1 : 0;
-        if (g.steady >= 3) g = { sign, catchAt: catchPoint(lenis.targetScroll, sign), caught: false, last: now, lastAbs: abs, steady: 0 };
+      if (!g || now - g.last > 200 || sign !== g.sign) g = gesture(sign, abs, now);
+      else if (g.caught) {
+        g.peak = Math.max(g.peak, abs);
+        g.min = Math.min(g.min, abs);
+        const reaccel = g.min < g.peak * 0.6 && abs > g.min * 1.8 + 8;
+        g.steady = abs >= 40 && Math.abs(abs - g.lastAbs) <= Math.max(2, g.lastAbs * 0.15) ? g.steady + 1 : 0;
+        if (reaccel || g.steady >= 8) g = gesture(sign, abs, now);
       }
       g.last = now;
       g.lastAbs = abs;
-      if (!g.caught && g.catchAt !== null && (lenis.targetScroll + deltaY - g.catchAt) * sign >= 0) {
+      if (!g.caught && g.at !== null && (lenis.targetScroll + deltaY - g.line) * sign >= 0) {
         g.caught = true;
-        lenis.scrollTo(g.catchAt);
+        g.peak = g.min = abs;
+        glideTo(g.at);
       }
       if (!g.caught) return true;
       if (event.cancelable) event.preventDefault();
