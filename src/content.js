@@ -288,7 +288,7 @@ export const beats = [
     bright: true,
     readout: { value: 'Proteomics', unit: 'top-down & bottom-up', label: 'complex protein breakdowns worked out from raw TOF data' },
     more: [
-      'Behind it, three years of trace-level LC-MS/MS as the lab’s primary operator.',
+      'Behind it, three years of trace-level LC-MS/MS as the instrument’s primary operator.',
       'In 2026, alongside the software: preparing chemist on ~200 projects and ~3,500 samples, across ~50 analytes and ~50 methods.',
     ],
   },
