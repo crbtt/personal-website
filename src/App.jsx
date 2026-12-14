@@ -322,9 +322,14 @@ export default function App() {
     else l.start();
   }, [pageOpen]);
 
-  // Soft snap: if scrolling stops mid-transition, ease on to the nearest beat at rest so the camera
-  // never freezes half-way. Waits for 160 ms of quiet with no finger or mouse button down, leans the
-  // way the visitor was going, and gives way to any new wheel, key or touch input.
+  // Scroll rules, after GSAP ScrollTrigger's snap and CSS scroll-snap-stop: always:
+  // 1. Directional snap: if scrolling stops mid-transition, finish it the way the visitor was going (never
+  //    pull back against them), after 160 ms of quiet with no finger or mouse button down. Only a nudge
+  //    of under ~80 px settles back to the beat it left, so the camera always comes to rest on a beat.
+  // 2. The snap's length scales with the distance left (0.25–0.9 s), so short corrections are quick.
+  // 3. One beat per swipe: a single swipe and its trackpad momentum can't carry past the next beat's rest;
+  //    it eases to a stop there and the rest of that momentum is dropped. A new swipe goes on.
+  // Any new wheel, key or touch input still interrupts a snap.
   const snapBlocked = useRef(false);
   snapBlocked.current = pageOpen || diving;
   useEffect(() => {
@@ -352,17 +357,55 @@ export default function App() {
       const t = scrollState.tScroll;
       const i = Math.floor(t);
       const frac = t - i;
-      if (frac < 0.12 || frac > 0.88) return;
-      let to = Math.round(t);
-      if (dir > 0 && frac > 0.35) to = i + 1;
-      else if (dir < 0 && frac < 0.65) to = i;
+      if (frac < 0.002 || frac > 0.998) return;
+      // past a small nudge (~80 px) the transition commits the way the visitor was going; a nudge settles back
+      const nudge = dir > 0 ? frac < 0.05 : frac > 0.95;
+      const to = nudge ? Math.round(t) : dir > 0 ? i + 1 : i;
       const [a, b] = restRange(clamp(to, 0, beats.length - 1));
-      snapUntil = performance.now() + 1000;
-      lenis.scrollTo(clamp(window.scrollY, a, b), {
-        duration: 0.9,
+      const y = clamp(window.scrollY, a, b);
+      const duration = clamp((Math.abs(y - window.scrollY) / (viewportH() * (ENTER - SETTLE))) * 0.9, 0.25, 0.9);
+      snapUntil = performance.now() + duration * 1000 + 100;
+      lenis.scrollTo(y, {
+        duration,
         easing: (x) => 1 - Math.pow(1 - x, 3),
         onComplete: () => (snapUntil = 0),
       });
+    };
+
+    // One beat per swipe. Browsers don't say which wheel events are trackpad momentum, so this uses the
+    // usual heuristic (as in lethargy): a gesture is a run of same-direction wheel events with no gap over
+    // 200 ms. Once caught at a beat, the gesture's later events are dropped while they fade (momentum);
+    // three in a row that don't fade (a fresh swipe, a mouse wheel still spinning) release it.
+    let g = null; // { sign, catchAt, caught, last, lastAbs, steady }
+    const catchPoint = (from, sign) => {
+      let best = null;
+      for (let k = 0; k < beats.length; k++) {
+        const [a, b] = restRange(k);
+        if (sign > 0 && a > from + 4) return a;
+        if (sign < 0 && b < from - 4) best = b;
+      }
+      return best;
+    };
+    lenis.options.virtualScroll = ({ deltaY, event }) => {
+      if (!event.type.includes('wheel') || event.ctrlKey || !deltaY || snapBlocked.current) return true;
+      const now = performance.now();
+      const sign = Math.sign(deltaY);
+      const abs = Math.abs(deltaY);
+      if (!g || now - g.last > 200 || sign !== g.sign) {
+        g = { sign, catchAt: catchPoint(lenis.targetScroll, sign), caught: false, last: now, lastAbs: abs, steady: 0 };
+      } else if (g.caught) {
+        g.steady = abs >= 8 && abs >= g.lastAbs ? g.steady + 1 : 0;
+        if (g.steady >= 3) g = { sign, catchAt: catchPoint(lenis.targetScroll, sign), caught: false, last: now, lastAbs: abs, steady: 0 };
+      }
+      g.last = now;
+      g.lastAbs = abs;
+      if (!g.caught && g.catchAt !== null && (lenis.targetScroll + deltaY - g.catchAt) * sign >= 0) {
+        g.caught = true;
+        lenis.scrollTo(g.catchAt);
+      }
+      if (!g.caught) return true;
+      if (event.cancelable) event.preventDefault();
+      return false;
     };
     const onScroll = () => {
       if (lenis.direction) dir = lenis.direction;
@@ -394,6 +437,7 @@ export default function App() {
     return () => {
       clearTimeout(timer);
       offScroll();
+      lenis.options.virtualScroll = undefined;
       window.removeEventListener('wheel', cancel, { capture: true });
       window.removeEventListener('touchstart', cancel, { capture: true });
       window.removeEventListener('keydown', cancel, { capture: true });
