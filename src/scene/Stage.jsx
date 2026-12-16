@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { cameraAt, keyframes, deskAt, deskPhone, towardPose } from './keyframes.js';
+import { cameraAt, keyframes, deskAt, deskPhone, towardPose, hoodPose, recipePanelRight } from './keyframes.js';
 import { scrollState, smooth } from './store.js';
 import { useLevel, levelOpacity } from './useLevel.js';
 import { C } from './palette.js';
 import LabModel from './lab/LabModel.jsx';
 import { RESUME_SHEET, PIN_TARGETS } from './lab/Desk.jsx';
-import { tagAnchors, practicals } from './lab/layout.js';
+import { flicker } from './lab/Burner.jsx';
+import { tagAnchors, practicals, hoodOpening } from './lab/layout.js';
 import BenchLevel, { BenchLights, benchAt } from './levels/BenchLevel.jsx';
 import VialLevel, { VialRig } from './levels/VialLevel.jsx';
 import MassSpecLevel, { MassSpecRig, MS_ZOOM } from './levels/MassSpecLevel.jsx';
@@ -45,6 +46,9 @@ const coreOffset = (t) => pullbackAt(t).core;
 // Phones: the panel docks as a compact sheet (about 30% of the screen) under the topbar and scale
 // strip, so the subject is raised to the middle of the window left between them (~40% down).
 const MOBILE_SHIFT = 0.1;
+// Phones: the top bar's height and the share of the screen the recipe sheet takes (app.css → .rec).
+const PHONE_BAR = 56;
+const PHONE_SHEET = 0.58;
 
 const BG_BASE = new THREE.Color(look.bg?.base ?? '#05090a');
 const BG_TRIP = new THREE.Color(look.bg?.trip ?? '#0a0710');
@@ -77,7 +81,7 @@ function SceneClock() {
   useFrame((_, dt) => {
     const s = st.current;
     const goal = scrollState.tScroll;
-    if (s.first || dt > 0.25 || scrollState.dive > 0 || scrollState.press > 0) {
+    if (s.first || dt > 0.25 || scrollState.dive > 0 || scrollState.press > 0 || scrollState.hood > 0) {
       s.first = false;
       s.v = 0;
       scrollState.t = goal;
@@ -144,12 +148,14 @@ function CameraRig({ lite }) {
     const dv = scrollState.dive || 0;
     const pv = scrollState.press || 0;
     const still = 1 - Math.max(dv, pv);
+    const hv = scrollState.hood || 0;
+    const steer = still * (1 - 0.75 * hv); // pointer parallax: barely there at the burner
     // drift: full at rest, faded mid-move; the mass-spec trip keeps its bigger, slower sway
     const rest = 1 - smooth((Math.abs(t - Math.round(t)) - 0.1) / 0.25);
     const dYaw = DRIFT_DEG * 1.4 * drift(time, 1.7) * rest + Math.sin(time * 0.13) * trip * 2.5;
     const dPitch = DRIFT_DEG * drift(time, 9.3) * rest;
-    let yaw = THREE.MathUtils.degToRad(k.yaw + (px * 3 + dYaw) * still);
-    let pitch = THREE.MathUtils.degToRad(k.pitch + (-py * 2 + dPitch) * still);
+    let yaw = THREE.MathUtils.degToRad(k.yaw + px * 3 * steer + dYaw * still);
+    let pitch = THREE.MathUtils.degToRad(k.pitch + -py * 2 * steer + dPitch * still);
     target.set(k.target[0], k.target[1], k.target[2]);
     // narrow screens: pull the long-lens overview shots back so the whole lab fits the width
     const aspect = size.width / size.height;
@@ -189,6 +195,19 @@ function CameraRig({ lite }) {
       pitch += (0 - pitch) * pv;
       dist += (dEnd - dist) * pv;
     } else aim.live = false;
+    // The recipes: from the opening view (56 m out) to the burner in the fume hood (about 2 m). Distance
+    // shrinks by equal ratios, so the zoom is even all the way in, and the target moves in step with it.
+    // The pitch comes down late, to pass over the liquid handler.
+    let fov = k.fov;
+    if (hv > 0) {
+      const q = hoodPose[scrollState.layout === 'mobile' ? 'portrait' : 'desktop'];
+      const d0 = dist;
+      dist = d0 * Math.pow(q.dist / d0, hv);
+      target.lerp(dive.set(...q.target), (d0 - dist) / (d0 - q.dist));
+      yaw += (THREE.MathUtils.degToRad(q.yaw) - THREE.MathUtils.degToRad(k.yaw)) * hv;
+      pitch += (THREE.MathUtils.degToRad(q.pitch) - THREE.MathUtils.degToRad(k.pitch)) * hv * hv * hv;
+      fov += (q.fov - fov) * hv;
+    }
     camera.position.set(
       target.x + Math.sin(yaw) * Math.cos(pitch) * dist,
       target.y + Math.sin(pitch) * dist,
@@ -197,16 +216,25 @@ function CameraRig({ lite }) {
     camera.lookAt(target);
     // Fog follows the narrow-screen pull-back, so phones (camera up to ~2.6x farther out) don't
     // fog the whole lab to black. On desktop fogK is 1.
-    const fogK = dist / k.dist;
+    // At the burner it goes back to 1: scaled down with the distance, it would haze the close-up.
+    const fogK = dist / k.dist + (1 - dist / k.dist) * hv;
     scene.fog.near = (look.fog?.near ?? 60) * fogK;
     scene.fog.far = (look.fog?.far ?? 160) * fogK;
-    if (Math.abs(camera.fov - k.fov) > 0.01) camera.fov = k.fov;
+    if (Math.abs(camera.fov - fov) > 0.001) camera.fov = fov;
     // Near plane follows the camera distance. A fixed 0.01 near at 56 m left ~2 cm of depth
     // precision, so screens, LEDs, labels and floor traces (1–8 mm proud) z-fought and shimmered.
     camera.near = THREE.MathUtils.clamp(dist * 0.012, 0.01, 1);
     const w = size.width, h = size.height;
-    if (scrollState.layout === 'desktop') camera.setViewOffset(w, h, -w * 0.17 * still, 0, w, h);
-    else camera.setViewOffset(w, h, 0, h * MOBILE_SHIFT * still, w, h);
+    // the burner sits in the middle of the space the recipe menu leaves: right of the panel, or on
+    // phones between the top bar and the sheet
+    if (scrollState.layout === 'desktop') {
+      const ox = -w * 0.17 * still;
+      camera.setViewOffset(w, h, ox + (-recipePanelRight(w) / 2 - ox) * hv, 0, w, h);
+    } else {
+      const oy = h * MOBILE_SHIFT * still;
+      const gap = (PHONE_BAR + window.innerHeight * (1 - PHONE_SHEET)) / 2;
+      camera.setViewOffset(w, h, 0, oy + (h / 2 - gap - oy) * hv, w, h);
+    }
     camera.updateProjectionMatrix();
     bg.copy(BG_BASE).lerp(BG_TRIP, trip).lerp(BG_WARM, amberAt(t) * 0.8);
     scene.fog.color.copy(bg);
@@ -262,6 +290,8 @@ function TagProjector({ tagEls, labelEls }) {
   }, [tagEls, labelEls]);
 
   useFrame(() => {
+    // flying to the fume hood: the tags are fading out (app.css → .is-diving); leave them where they are
+    if (scrollState.hood > 0) return;
     const L = lay.current;
     const t = scrollState.t;
     const { d } = cameraAt(t);
@@ -385,7 +415,7 @@ function PracticalLights({ lite }) {
   const refs = useRef([]);
   const list = useMemo(() => practicals.filter((p) => p.door || look.practicals), []);
   const targets = useMemo(() => list.map((p) => (p.spot ? new THREE.Object3D() : null)), [list]);
-  useFrame(() => {
+  useFrame(({ clock }) => {
     const t = scrollState.t;
     const { d } = cameraAt(t);
     const s = Math.pow(10, 1 - d);
@@ -398,7 +428,7 @@ function PracticalLights({ lite }) {
       if (!l) return;
       l.position.set(p.pos[0] * s, p.pos[1] * s, p.pos[2] * s).add(off);
       l.distance = p.distance * s;
-      const base = p.door ? (0.3 + 8 * a) * (look.ui === 'light' ? 0.3 : 1) : p.desk ? p.intensity + (p.desk - p.intensity) * desk : p.intensity;
+      const base = p.hood ? (p.intensity + (p.hood - p.intensity) * scrollState.hood) * (p.flame ? 1 + 0.08 * flicker(clock.elapsedTime, 3) : 1) : p.door ? (0.3 + 8 * a) * (look.ui === 'light' ? 0.3 : 1) : p.desk ? p.intensity + (p.desk - p.intensity) * desk : p.intensity;
       l.intensity = base * o * Math.pow(s, p.decay); // keep the same pools as the room scales
       const tg = targets[i];
       if (tg) {
@@ -699,26 +729,24 @@ function Lights() {
 }
 
 // Click targets for items on John's pinboard (contact beat): the press clippings, the Czech map and
-// the DAMS card. The App renders one button per item (els, keyed by PIN_TARGETS key); each frame
+// the DAMS card; and the fume hood's opening in the opening view (layout.js → hoodOpening). The App renders one button per item (els, keyed by PIN_TARGETS key); each frame
 // this projects the item's corners and lays its button over them, so the paper itself is what you
-// click (and tab to). Shown only at rest on the contact beat,
-// with nothing else in motion, and never under the contact panel or the top bar.
+// click (and tab to). Shown only at rest on the target's beat
+// (contact unless it says otherwise), with nothing else in motion, and never under that beat's panel or the top bar.
 const HOT_MIN = 44; // px, smallest tap target
 function PressHotspots({ els }) {
   const { camera, size } = useThree();
   const v = useMemo(() => new THREE.Vector3(), []);
-  const box = useRef({ panel: null, ceil: 0, rail: null });
+  const box = useRef({ panels: [], ceil: 0, rail: null });
   const shown = useRef({});
   useEffect(() => {
     const measure = () => {
-      const wraps = document.querySelectorAll('.beat__panel');
-      const wrap = wraps[wraps.length - 1];
-      if (wrap) {
+      box.current.panels = [...document.querySelectorAll('.beat__panel')].map((wrap) => {
         const r = (wrap.firstElementChild || wrap).getBoundingClientRect();
         const top = parseFloat(getComputedStyle(wrap).top);
         const t = Number.isFinite(top) ? top : r.top;
-        box.current.panel = { l: r.left, r: r.right, t, b: t + r.height };
-      }
+        return { l: r.left, r: r.right, t, b: t + r.height };
+      });
       const rail = document.querySelector('.scalebar')?.getBoundingClientRect();
       box.current.rail = rail ? { l: rail.left, r: rail.right, t: rail.top, b: rail.bottom } : null;
       box.current.ceil = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0;
@@ -731,14 +759,15 @@ function PressHotspots({ els }) {
   const LAST = keyframes.length - 1;
   useFrame(() => {
     const t = scrollState.t;
-    const atRest = Math.abs(t - LAST) < 0.06 && scrollState.dive === 0 && scrollState.press === 0;
+    const free = scrollState.dive === 0 && scrollState.press === 0 && scrollState.hood === 0;
     const { d } = cameraAt(t);
     const s = Math.pow(10, 1 - d);
     const lab = pullbackAt(t).lab;
     for (const [key, el] of Object.entries(els.current || {})) {
-      const c = PIN_TARGETS[key];
+      const c = key === 'hood' ? hoodOpening : PIN_TARGETS[key];
       if (!el || !c) continue;
-      let on = atRest;
+      const beat = c.beat ?? LAST;
+      let on = free && Math.abs(t - beat) < 0.06;
       if (on) {
         let l = Infinity, r = -Infinity, tp = Infinity, b = -Infinity;
         const cs = Math.cos(c.rot), sn = Math.sin(c.rot);
@@ -746,7 +775,9 @@ function PressHotspots({ els }) {
           const px = (sx * c.w) / 2, py = (sy * c.h) / 2;
           // upright boxes turn by rot about z; a flat one (the résumé sheet) lies in the desk plane,
           // turned like its mesh (rotation [-π/2, 0, rot]: local y runs toward -z)
-          if (c.flat) v.set(c.pos[0] + px * cs - py * sn, c.pos[1], c.pos[2] - (px * sn + py * cs));
+          // a side one (the fume hood) faces +x: its width runs along z
+          if (c.side) v.set(c.pos[0], c.pos[1] + py, c.pos[2] + px);
+          else if (c.flat) v.set(c.pos[0] + px * cs - py * sn, c.pos[1], c.pos[2] - (px * sn + py * cs));
           else v.set(c.pos[0] + px * cs - py * sn, c.pos[1] + px * sn + py * cs, c.pos[2]);
           v.multiplyScalar(s).add(lab).project(camera);
           const x = (v.x * 0.5 + 0.5) * size.width, y = (-v.y * 0.5 + 0.5) * size.height;
@@ -761,7 +792,8 @@ function PressHotspots({ els }) {
         if (r - l < whole - 0.5 && r - l < 28) l = r = NaN;
         // never over the contact panel: keep only the part of the clipping clear of it (the side
         // with more paper left), or hide it if too little shows
-        const { panel, rail, ceil } = box.current;
+        const { panels, rail, ceil } = box.current;
+        const panel = panels[beat];
         const G = 6;
         if (hit({ l, r, t: tp, b }, panel, G)) {
           const above = panel.t - G - tp, right = r - (panel.r + G);

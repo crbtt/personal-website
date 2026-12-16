@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { beats, person, scaleSteps, press, presentations, education, deskTips, deskNav, signalToNoise, stillsNote, analyticsNote } from './content.js';
+import { beats, person, scaleSteps, press, presentations, education, deskTips, deskNav, signalToNoise, recipesCopy, stillsNote, analyticsNote } from './content.js';
 import { scrollState, smooth, clamp } from './scene/store.js';
 import { cameraAt, depthToPower } from './scene/keyframes.js';
 import { tagAnchors, stations } from './scene/lab/layout.js';
@@ -8,6 +8,7 @@ import ScaleBar from './ui/ScaleBar.jsx';
 import { runCountUp } from './ui/countUp.js';
 import ResumeView from './ui/ResumeView.jsx';
 import PinboardPage from './ui/PinboardPage.jsx';
+import RecipesPage from './ui/RecipesPage.jsx';
 import SignalToNoise from './ui/SignalToNoise.jsx';
 import Still from './ui/Stills.jsx';
 import LookSwitcher from './ui/LookSwitcher.jsx';
@@ -62,7 +63,7 @@ const PHONE_LANDSCAPE = '(orientation: landscape) and (max-height: 500px) and (p
 // The pages that open over the run, and the hash each one has in the address bar. Opening one adds a
 // history entry, so the phone's Back gesture (or Android's Back button) closes the page rather than
 // leaving the site; the same hashes open a page straight from a link.
-const PAGE_HASH = { resume: '#resume', press: '#press', talks: '#talks', edu: '#education', game: '#signal-to-noise' };
+const PAGE_HASH = { resume: '#resume', press: '#press', talks: '#talks', edu: '#education', game: '#signal-to-noise', recipes: '#recipes' };
 const HASH_PAGE = Object.fromEntries(Object.entries(PAGE_HASH).map(([k, v]) => [v, k]));
 
 // The viewport height the scroll maths uses: the *large* viewport (CSS 100lvh, which is what vh means in
@@ -170,7 +171,7 @@ const PIN_HOTSPOTS = [
 
 // Phones: the desk is the menu, so one item in each group carries a short visible label (there's no
 // hover to show the tips). Keys are PIN_TARGETS names.
-const DESK_LEADS = { resume: deskNav.resume, 'clip-1': deskNav.press, datathon: deskNav.talks, 'dip-0': deskNav.edu, monitor: deskNav.game };
+const DESK_LEADS = { resume: deskNav.resume, 'clip-1': deskNav.press, datathon: deskNav.talks, 'dip-0': deskNav.edu, monitor: deskNav.game, hood: recipesCopy.hotspotTip };
 const Lead = ({ k, on }) => (on && DESK_LEADS[k] ? <span className="press-hotspot__lead label" aria-hidden="true">{DESK_LEADS[k]}</span> : null);
 
 export default function App() {
@@ -207,6 +208,11 @@ export default function App() {
   const [pinPage, setPinPage] = useState(null);
   // Signal to Noise, the game on John's desk monitor
   const [gameOpen, setGameOpen] = useState(false);
+  // Family recipes, at the burner in the fume hood
+  const [recipesOpen, setRecipesOpen] = useState(false);
+  // the camera is at the hood or on its way there or back: hold the scroll still, or the lab would
+  // move under the flight (unlike the desk, there is more page below)
+  const [hoodMove, setHoodMove] = useState(false);
   // what opened the current page (a button, hotspot or link): focus goes back to it on close, so
   // keyboard and VoiceOver users carry on where they were. Kept when one page hands over to another.
   const pageOpener = useRef(null);
@@ -219,10 +225,11 @@ export default function App() {
     pageOpener.current = null;
     return () => setTimeout(() => opener?.isConnected && opener.focus({ preventScroll: true }), 60);
   };
-  const pageOpen = resumeOpen || pinPage !== null || gameOpen;
+  const pageOpen = resumeOpen || pinPage !== null || gameOpen || recipesOpen;
   // The résumé and the game cover the scene and nothing moves behind them, so once the camera dive has
   // landed the stage only redraws on demand (a resize). Saves the phone's battery and heat. The
-  // pinboard pages keep rendering: the camera glides along the board as the carousel turns.
+  // pinboard pages keep rendering: the camera glides along the board as the carousel turns. So do the
+  // recipes: the flame burns beside the menu.
   const [covered, setCovered] = useState(false);
   useEffect(() => {
     if (!resumeOpen && !gameOpen) return setCovered(false);
@@ -322,9 +329,9 @@ export default function App() {
   useEffect(() => {
     const l = lenisRef.current;
     if (!l) return;
-    if (pageOpen) l.stop();
+    if (pageOpen || hoodMove) l.stop();
     else l.start();
-  }, [pageOpen]);
+  }, [pageOpen, hoodMove]);
 
   // Scroll rules, after GSAP ScrollTrigger's snap and CSS scroll-snap-stop: always:
   // 1. Directional snap: if scrolling stops mid-transition, finish it the way the visitor was going (never
@@ -478,6 +485,7 @@ export default function App() {
     if (history.state?.page !== page) history.replaceState(null, '', window.location.pathname + window.location.search);
     if (page === 'resume') setResumeOpen(true);
     else if (page === 'game') setGameOpen(true);
+    else if (page === 'recipes') setRecipesOpen(true);
     else setPinPage({ page, start: 0 });
   }, []);
 
@@ -616,12 +624,15 @@ export default function App() {
   const openResume = useCallback(() => {
     clearTimeout(diveTimer.current);
     noteOpener();
-    // from a pinboard page: drop it and go straight to the résumé
-    if (scrollState.press > 0 || pinPage !== null || gameOpen) {
+    // from another page: drop it and go straight to the résumé
+    if (scrollState.press > 0 || scrollState.hood > 0 || pinPage !== null || gameOpen || recipesOpen) {
       cancelAnimationFrame(diveRaf.current);
       scrollState.press = 0;
       setPinPage(null);
       setGameOpen(false);
+      scrollState.hood = 0;
+      setRecipesOpen(false);
+      setHoodMove(false);
       setDiving(false);
       return setResumeOpen(true);
     }
@@ -632,7 +643,7 @@ export default function App() {
     } else {
       setResumeOpen(true);
     }
-  }, [immersive, animateDive, pinPage, gameOpen]);
+  }, [immersive, animateDive, pinPage, gameOpen, recipesOpen]);
   const closeResume = useCallback(
     (instant) => {
       clearTimeout(diveTimer.current);
@@ -720,6 +731,42 @@ export default function App() {
     [animateDive]
   );
 
+  // The fume hood in the opening view: the camera flies in to the burner and the recipes open beside it
+  // as it lands (Stage → CameraRig, scrollState.hood). Phones fly too. From anywhere else (the footer,
+  // #recipes), and with reduced motion or no WebGL, the menu simply opens.
+  const openRecipes = useCallback(() => {
+    clearTimeout(diveTimer.current);
+    noteOpener();
+    if (immersive && scrollState.tScroll < 0.06 && scrollState.dive === 0 && scrollState.press === 0) {
+      setHoodMove(true);
+      setDiving(true);
+      animateDive(1, 1500, null, 'hood');
+      diveTimer.current = setTimeout(() => setRecipesOpen(true), 1050);
+    } else {
+      setRecipesOpen(true);
+    }
+  }, [immersive, animateDive]);
+  const closeRecipes = useCallback(
+    (instant) => {
+      clearTimeout(diveTimer.current);
+      setRecipesOpen(false);
+      const refocus = takeOpener();
+      const landed = () => (setDiving(false), setHoodMove(false));
+      if (scrollState.hood <= 0) {
+        landed();
+        if (instant !== true) refocus();
+        return;
+      }
+      if (instant === true) {
+        cancelAnimationFrame(diveRaf.current);
+        scrollState.hood = 0;
+        return landed();
+      }
+      animateDive(0, 1300, () => (landed(), refocus()), 'hood');
+    },
+    [animateDive]
+  );
+
   // the carousel turned: the camera glides along the board to that slide's item
   const onPinTarget = useCallback((target) => {
     scrollState.pinTarget = target;
@@ -729,7 +776,7 @@ export default function App() {
   // another replaces it); closing from the page or the site pops it, so no dead entry is left for Back.
   // Back itself (popstate) closes the page the same way its close button does. Pinboard slides don't
   // add entries: Back closes the page, not one slide.
-  const openPage = resumeOpen ? 'resume' : pinPage ? pinPage.page : gameOpen ? 'game' : null;
+  const openPage = resumeOpen ? 'resume' : pinPage ? pinPage.page : gameOpen ? 'game' : recipesOpen ? 'recipes' : null;
   useEffect(() => {
     const ours = history.state?.page;
     if (openPage) {
@@ -745,7 +792,7 @@ export default function App() {
   // a scroll waiting for our page entry to be popped (jumpToBeat from an open page): going back restores
   // the old scroll position, which would cancel a scroll started before it
   const afterPop = useRef(null);
-  closers.current = { closeResume, closePin, closeGame, resumeOpen, pinOpen: pinPage !== null, gameOpen };
+  closers.current = { closeResume, closePin, closeGame, closeRecipes, resumeOpen, pinOpen: pinPage !== null, gameOpen, recipesOpen };
   useEffect(() => {
     const onPop = (e) => {
       const page = e.state?.page;
@@ -758,11 +805,13 @@ export default function App() {
         if (c.resumeOpen) c.closeResume();
         if (c.pinOpen) c.closePin();
         if (c.gameOpen) c.closeGame();
+        if (c.recipesOpen) c.closeRecipes();
         return;
       }
       // Forward onto a page entry: open it directly, without the camera dive
       if (page === 'resume') setResumeOpen(true);
       else if (page === 'game') setGameOpen(true);
+      else if (page === 'recipes') setRecipesOpen(true);
       else setPinPage({ page, start: 0 });
     };
     window.addEventListener('popstate', onPop);
@@ -774,6 +823,7 @@ export default function App() {
       closeResume(true);
       closePin(true);
       closeGame(true);
+      closeRecipes(true);
       const i = beats.findIndex((b) => b.id === beatId);
       const el = sectionEls.current[i];
       if (!el) return;
@@ -793,7 +843,7 @@ export default function App() {
         h.focus({ preventScroll: true });
       }
     },
-    [immersive, reduced, closeResume, closePin, closeGame]
+    [immersive, reduced, closeResume, closePin, closeGame, closeRecipes]
   );
   const jumpTo = useCallback((stepId) => jumpToBeat(beats.find((b) => b.step === stepId).id), [jumpToBeat]);
   const markReady = useCallback(() => setReady(true), []);
@@ -812,7 +862,7 @@ export default function App() {
 
 
   return (
-    <div className={`app ${immersive ? 'is-immersive' : 'is-static'} ${mobile ? 'is-mobile' : ''}${phone ? ' is-phone' : ''}${landscape ? ' is-phone-landscape' : ''}${diving ? ' is-diving' : ''}${resumeOpen ? ' has-resume' : ''}${pinPage !== null ? ' has-press' : ''}${gameOpen ? ' has-game' : ''}`} data-look={lookId} data-ui={look.ui || 'dark'}>
+    <div className={`app ${immersive ? 'is-immersive' : 'is-static'} ${mobile ? 'is-mobile' : ''}${phone ? ' is-phone' : ''}${landscape ? ' is-phone-landscape' : ''}${diving ? ' is-diving' : ''}${resumeOpen ? ' has-resume' : ''}${pinPage !== null ? ' has-press' : ''}${gameOpen ? ' has-game' : ''}${recipesOpen ? ' has-recipes' : ''}`} data-look={lookId} data-ui={look.ui || 'dark'}>
       <LookSwitcher />
       <a className="skip-link" href="#beat-lab">
         Skip to content
@@ -911,10 +961,14 @@ export default function App() {
         ))}
       </main>
 
-      {/* the clickable items on John's pinboard (press clippings, Czech map, DAMS card); the stage lays
+      {/* the fume hood in the opening view, and the clickable items on John's pinboard (press clippings, Czech map, DAMS card); the stage lays
           each button over its item */}
       {immersive && (
-        <div className="press-hotspots" inert={pageOpen || diving}>
+        <div className="press-hotspots" inert={pageOpen || diving || !ready}>
+          <button ref={(el) => (pinEls.current.hood = el)} type="button" className="press-hotspot" onClick={openRecipes} aria-label={recipesCopy.hotspotLabel}>
+            <span className="press-hotspot__tip label">{recipesCopy.hotspotTip}</span>
+            <Lead k="hood" on={phone} />
+          </button>
           {PIN_HOTSPOTS.map((h) => (
             <button key={h.target} ref={(el) => (pinEls.current[h.target] = el)} type="button" className="press-hotspot" onClick={() => openPin(h.page, h.index)} aria-label={h.label}>
               <span className="press-hotspot__tip label">{h.tip}</span>
@@ -954,13 +1008,14 @@ export default function App() {
 
       <footer className="footer" inert={pageOpen}>
         <p className="label">
-          © 2026 {person.name} · built with React and three.js · <a href="#resume" onClick={(e) => (e.preventDefault(), openResume())}>Résumé view</a> · <a href="#press" onClick={(e) => (e.preventDefault(), openPin('press', 0))}>Publications and press</a> · <a href="#talks" onClick={(e) => (e.preventDefault(), openPin('talks', 0))}>Presentations</a> · <a href="#education" onClick={(e) => (e.preventDefault(), openPin('edu', 0))}>Education</a> · <a href="#signal-to-noise" onClick={(e) => (e.preventDefault(), openGame())}>{signalToNoise.link}</a>
+          © 2026 {person.name} · built with React and three.js · <a href="#resume" onClick={(e) => (e.preventDefault(), openResume())}>Résumé view</a> · <a href="#press" onClick={(e) => (e.preventDefault(), openPin('press', 0))}>Publications and press</a> · <a href="#talks" onClick={(e) => (e.preventDefault(), openPin('talks', 0))}>Presentations</a> · <a href="#education" onClick={(e) => (e.preventDefault(), openPin('edu', 0))}>Education</a> · <a href="#signal-to-noise" onClick={(e) => (e.preventDefault(), openGame())}>{signalToNoise.link}</a> · <a href="#recipes" onClick={(e) => (e.preventDefault(), openRecipes())}>{recipesCopy.link}</a>
         </p>
         {analyticsOn && <p className="label footer__note">{analyticsNote}</p>}
       </footer>
 
       <ResumeView open={resumeOpen} onClose={closeResume} />
       <SignalToNoise open={gameOpen} onClose={closeGame} />
+      <RecipesPage open={recipesOpen} onClose={closeRecipes} sheet={mobile} still={reduced} />
       {Object.entries(PIN_PAGES).map(([id, pg]) => (
         <PinboardPage key={id} id={id} title={pg.title} label={pg.label} items={pg.items} start={pinPage?.page === id ? pinPage.start : null} onClose={closePin} onTarget={onPinTarget} reduced={reduced} />
       ))}

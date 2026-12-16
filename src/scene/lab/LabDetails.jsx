@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
-import { FLOOR_Y, ROOM, stations } from './layout.js';
+import { FLOOR_Y, ROOM, stations, hoodBurner } from './layout.js';
 import { boxGeo } from '../geo.js';
+import Burner from './Burner.jsx';
 import { look } from '../looks.js';
 import { whiteboardTex, keyboardTex, tipBoxTex, notebookTex } from '../lookTextures.js';
 
@@ -23,6 +24,7 @@ function useMats() {
       top: std('#22313a', { roughness: 0.6 }),
       paper: std('#d4dcda'),
       vent: std('#7f8d8f', { roughness: 0.7 }),
+      baffle: std('#262d30', { roughness: 0.55, metalness: 0.2 }),
       metal: std('#c3cbcc', { metalness: 0.85, roughness: 0.28 }),
       glass: new THREE.MeshStandardMaterial({ color: '#d8ecf0', transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide }),
       amberGlass: std('#7a4a1e', { transparent: true, opacity: 0.8, roughness: 0.12 }),
@@ -125,6 +127,10 @@ function FumeHood({ m }) {
       <B s={[0.9, 1.5, 0.06]} p={[0, 0.79, zw / 2 - 0.03]} m={m.shell} />
       <B s={[0.9, 0.45, zw]} p={[0, 1.765, 0]} m={m.shell} />
       <B s={[0.04, 1.5, zw - 0.1]} p={[-0.42, 0.79, 0]} m={m.dark} />
+      {/* baffle: plates standing off the back panel, with the exhaust slots between them */}
+      {[[0.2, 0.2], [0.505, 0.36], [1.1, 0.78]].map(([y, h]) => (
+        <B key={y} s={[0.014, h, zw - 0.16]} p={[-0.375, y, 0]} m={m.baffle} />
+      ))}
       <mesh position={[0, 1.5, 0]} rotation={[Math.PI / 2, 0, 0]} material={m.hoodLight}><planeGeometry args={[0.6, zw - 0.2]} /></mesh>
       {/* sash, raised to working height */}
       <mesh position={[0.43, 1.0, 0]} rotation={[0, Math.PI / 2, 0]} material={m.glass}><planeGeometry args={[zw - 0.12, 0.9]} /></mesh>
@@ -133,9 +139,11 @@ function FumeHood({ m }) {
       {/* airflow monitor */}
       <B s={[0.02, 0.1, 0.07]} p={[0.455, 1.2, zw / 2 - 0.03]} m={m.dark} />
       <mesh position={[0.467, 1.22, zw / 2 - 0.03]} rotation={[0, Math.PI / 2, 0]} material={m.led}><planeGeometry args={[0.04, 0.015]} /></mesh>
-      {/* bottles inside */}
-      <Cyl rt={0.05} h={0.22} p={[-0.15, 0.15, -0.3]} m={m.amberGlass} />
-      <Cyl rt={0.04} h={0.18} p={[-0.05, 0.13, 0.25]} m={m.white} />
+      {/* what the opening view's hood button opens (App → openRecipes); see layout.js → hoodBurner */}
+      <Burner position={[hoodBurner[0] - x, hoodBurner[1], hoodBurner[2] - z]} />
+      {/* bottles inside, the solvent well away from the flame */}
+      <Cyl rt={0.05} h={0.22} p={[-0.15, 0.15, -0.6]} m={m.amberGlass} />
+      <Cyl rt={0.04} h={0.18} p={[-0.05, 0.13, 0.64]} m={m.white} />
       {m.lit && look.practicals && <pointLight position={[0.1, 1.3, 0]} color="#e6f3ff" intensity={1.4} distance={2} decay={2} />}
     </group>
   );

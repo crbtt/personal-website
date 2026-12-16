@@ -33,6 +33,13 @@ export const tagAnchors = {
   intake: [-3.6, 0.6, 1.6],
   rack: [4.1, 1.25, 2.2],
 };
+// The fume hood on the left wall (LabDetails → FumeHood) opens toward +x. Its burner stands here, far
+// enough forward that the raised sash's handle doesn't hide the flame from the opening view.
+export const hoodBurner = [-4.35, 0.04, -0.5];
+// The hood's click target (Stage → PressHotspots): its opening, a box facing +x. `beat`: shown at rest
+// on that beat only.
+export const hoodOpening = { pos: [-4.1, 0.295, -0.5], w: 1.48, h: 0.51, rot: 0, side: true, beat: 0 };
+
 // Practical lights (lab frame, metres). Rendered at stage level so the light count never changes
 // between beats (Stage.jsx → PracticalLights); each sits under its visible source in LabDetails.
 export const practicals = [
@@ -40,7 +47,8 @@ export const practicals = [
   // over John's desk: a spot aimed down from the strip, so the desk, pinboard and diplomas take its
   // light (falling off down the wall) and every object casts a shadow away from it
   { id: 'cabinetR', pos: [2.15, 1.21, -3.1], color: '#ffd9a3', intensity: 2.0, distance: 2.8, decay: 2, spot: { target: [2.3, 0, -2.85], angle: 1.12, penumbra: 0.85 }, shadow: true, desk: 3.4 }, // desk: intensity at rest on the desk (keyframes → deskAt)
-  { id: 'hood', pos: [-4.45, 1.3, -0.5], color: '#e6f3ff', intensity: 1.4, distance: 2, decay: 2 }, // fume-hood lamp
+  { id: 'hood', pos: [-4.45, 1.3, -0.5], color: '#e6f3ff', intensity: 1.4, distance: 2, decay: 2, hood: 0.5 }, // fume-hood lamp (hood: intensity once the camera is at the burner)
+  { id: 'flame', pos: [-4.33, 0.2, -0.5], color: '#7fb4ff', intensity: 0.006, distance: 0.6, decay: 2, hood: 0.05, flame: true }, // the burner, flickering with it; low from afar, so the other beats keep their light
   { id: 'fridge', pos: [-4.44, 0.2, 2.95], color: '#d8f0ff', intensity: 0.8, distance: 1.4, decay: 2 }, // fridge interior
   { id: 'overhead', pos: [0, 2.4, 0.2], color: '#ffe2b8', intensity: 2.2, distance: 4, decay: 2 },
   { id: 'door', pos: [3.9, 0.5, -2.6], color: '#ffb347', intensity: 0.3, distance: 7, decay: 1.6, door: true }, // C.amber; driven by amber()

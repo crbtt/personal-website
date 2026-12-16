@@ -7,7 +7,7 @@
 //
 // Events (each counted at most once per visit, so the numbers read as "visits that ..."):
 //   beat/<id>         reached that beat (the furthest beats show where people stop)
-//   page/<id>         opened the résumé, a pinboard page or the game
+//   page/<id>         opened the résumé, a pinboard page, the game or the recipes
 //   out/<where>       followed a link out: email, linkedin, github, resume-pdf, or the site's host
 //   mode/<mode>       how the visit was shown: 3d or stills, on a phone or desktop
 //   stills/<reason>   switched to the stills (slow, lost, saver) or back (try-3d)

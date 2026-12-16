@@ -89,8 +89,8 @@ export default function Post({ lite }) {
   // quality ladder: AO off from rung 2 (a disabled pass is skipped, nothing rebuilds)
   useFrame(() => {
     if (ao.current) ao.current.enabled = scrollState.quality < 2;
-    // the desk (contact beat): less bloom, grain and vignette, so the shot reads clear, not foggy
-    const dk = p?.desk ? deskAt(scrollState.t) : 0;
+    // the desk (contact beat) and the burner in the hood: less bloom, grain and vignette, so the shot reads clear, not foggy
+    const dk = p?.desk ? Math.max(deskAt(scrollState.t), scrollState.hood) : 0;
     if (bloom.current) bloom.current.intensity = p.bloom.intensity + ((p.desk?.bloom ?? p.bloom.intensity) - p.bloom.intensity) * dk;
     if (noise.current) noise.current.blendMode.opacity.value = p.noise + ((p.desk?.noise ?? p.noise) - p.noise) * dk;
     if (vignette.current) vignette.current.darkness = p.vignette + ((p.desk?.vignette ?? p.vignette) - p.vignette) * dk;

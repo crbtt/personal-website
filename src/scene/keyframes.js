@@ -54,6 +54,15 @@ export const deskPhone = {
   landscape: { yaw: 14, pitch: 18, dist: 5.6, fov: 24, target: [2.2, 0.95, -2.95] },
 };
 
+// The recipes (Stage → CameraRig, scrollState.hood): from the opening view down to the burner in the
+// fume hood, a little off square. `portrait` is for phones held upright, where the menu is a sheet below.
+export const hoodPose = {
+  desktop: { yaw: 78, pitch: 6, dist: 1.85, fov: 13, target: [-4.35, 0.2, -0.5] },
+  portrait: { yaw: 78, pitch: 6, dist: 2.4, fov: 28, target: [-4.35, 0.2, -0.5] },
+};
+// The menu's right edge in px (app.css → .rec uses the same numbers); the burner is centred in the space past it.
+export const recipePanelRight = (w) => Math.min(96, Math.max(20, w * 0.06)) + Math.min(540, Math.max(340, w * 0.4));
+
 const DEPTH_TO_POWER = [
   [1, 1],
   [0, 0],

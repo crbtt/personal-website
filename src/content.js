@@ -477,6 +477,25 @@ export const onTheBench = [
   { id: 'cheminformatics-model', title: 'Public toxicity / property model on Tox21 or ChEMBL', inProgress: true, hidden: true },
 ];
 
+// The recipe menu (the fume hood in the opening view → RecipesPage.jsx). The recipes are in recipes.js.
+export const recipesCopy = {
+  name: 'Family recipes',
+  hotspotTip: 'Family recipes',
+  hotspotLabel: 'Fume hood: open my family recipes',
+  link: 'Family recipes',
+  back: 'All recipes',
+  close: 'Close',
+  serves: (n) => `Serves ${n}`,
+  feeds: 'Feeds',
+  fewer: 'One fewer person',
+  more: 'One more person',
+  scaled: (n) => `Weights for ${n} ${n === 1 ? 'person' : 'people'}`,
+  ingredients: 'Ingredients',
+  steps: 'Steps',
+  notes: 'Notes',
+  footnotes: ['Cooking times don’t scale with servings.', 'Weights converted from spoon measures are approximate.'],
+};
+
 // Signal to Noise: the art history game on John's desk monitor (src/ui/SignalToNoise.jsx).
 // Every user-facing string in the game lives here.
 export const signalToNoise = {
