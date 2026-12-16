@@ -31,6 +31,8 @@ const LOAD_STEPS = { loading: 'Loading', building: 'Building the lab', warming: 
 
 // Status tags over the opening view: staggered leader heights so neighbours don't collide.
 const STATUS_COLOR = { running: '#b6ff3b', online: '#b6ff3b', scanning: '#b6ff3b', 'batch 3 of 4': '#ffb347', idle: '#9db0ab', review: '#9db0ab' };
+// The intake tag is left out: it covered the fume hood. (Its LIMS label in the system beat stays.)
+const STATUS_TAGS = Object.keys(tagAnchors).filter((k) => k !== 'intake');
 
 function hasWebGL() {
   try {
@@ -861,7 +863,7 @@ export default function App() {
             ))}
           </div>
           <div className="status-tags">
-            {Object.keys(tagAnchors).map((k) => (
+            {STATUS_TAGS.map((k) => (
               <span key={k} ref={(el) => (tagEls.current[k] = el)} className="status-tag" style={{ '--lift': '34px', '--c': STATUS_COLOR[stations[k].status] || '#9db0ab' }}>
                 <span className="status-tag__box">
                   <i />
