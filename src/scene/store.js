@@ -14,6 +14,9 @@ export const scrollState = {
   dive: 0, // 0..1, camera dive onto the résumé on John's desk (App eases it)
   press: 0, // 0..1, camera move onto an item on the pinboard (App eases it)
   hood: 0, // 0..1, camera move from the opening view to the burner in the fume hood (App eases it)
+  recipeRight: 0, // px: the recipe panel's right edge (RecipesPage; 0: its normal width). The scene fits beside it
+  recipeTop: 0, // px: the top edge of the phone's recipe sheet (0: its normal height)
+  labels: null, // the spice bottles' weights, { ingredient id: '20 g' } (RecipesPage); null: names only
   pinTarget: 'clip-0', // which pinboard item (Desk.jsx → PIN_TARGETS) the camera aims at; it glides between them
 };
 

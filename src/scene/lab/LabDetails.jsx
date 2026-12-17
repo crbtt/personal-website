@@ -1,9 +1,12 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { FLOOR_Y, ROOM, stations, hoodBurner } from './layout.js';
 import { boxGeo } from '../geo.js';
 import Burner from './Burner.jsx';
+import SpiceShelf from './SpiceShelf.jsx';
 import { look } from '../looks.js';
+import { scrollState } from '../store.js';
 import { whiteboardTex, keyboardTex, tipBoxTex, notebookTex } from '../lookTextures.js';
 
 // The detail pass for the look directions: the things that make a room read as a working lab
@@ -18,13 +21,14 @@ function useMats() {
     const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05, ...o });
     return {
       shell: std('#dfe6e7', { roughness: 0.42 }),
+      hoodSide: std('#dfe6e7', { roughness: 0.42 }), // as shell; dims at the recipes (FumeHood)
       shellMid: std('#b9c5c7', { roughness: 0.5 }),
       cabinet: std('#111a1c', { roughness: 0.8 }),
       dark: std('#1b282b', { roughness: 0.6 }),
       top: std('#22313a', { roughness: 0.6 }),
       paper: std('#d4dcda'),
       vent: std('#7f8d8f', { roughness: 0.7 }),
-      baffle: std('#262d30', { roughness: 0.55, metalness: 0.2 }),
+      baffle: std('#2f2a25', { roughness: 0.8 }),
       metal: std('#c3cbcc', { metalness: 0.85, roughness: 0.28 }),
       glass: new THREE.MeshStandardMaterial({ color: '#d8ecf0', transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide }),
       amberGlass: std('#7a4a1e', { transparent: true, opacity: 0.8, roughness: 0.12 }),
@@ -114,8 +118,23 @@ function UpperCabinet({ x, w, m }) {
   );
 }
 
-function FumeHood({ m }) {
+const SASH = 0.91, SASH_TOP = 1.45; // m: the sash's handle, and its top rail
+function FumeHood({ m, lite }) {
   const x = ROOM.minX + 0.45, z = -0.5, zw = 1.6;
+  // the hood's pale front edge would stand out behind the recipe menu: dim it as the camera lands
+  const sash = useRef(), pane = useRef();
+  const side = useRef({ hv: 0, base: new THREE.Color() });
+  useFrame(() => {
+    const hv = scrollState.hood, s = side.current;
+    if (hv === s.hv) return;
+    if (s.hv === 0) s.base.copy(m.hoodSide.color);
+    s.hv = hv;
+    m.hoodSide.color.copy(s.base).multiplyScalar(1 - 0.95 * hv);
+    const y = SASH + (SASH_TOP - 0.05 - SASH) * hv;
+    sash.current.position.y = y;
+    pane.current.position.y = (y + SASH_TOP) / 2;
+    pane.current.scale.y = (SASH_TOP - y) / (SASH_TOP - SASH);
+  });
   return (
     <group position={[x, 0, z]}>
       <B s={[0.9, -F - 0.02, zw]} p={[0, F / 2 - 0.01, 0]} m={m.cabinet} />
@@ -124,26 +143,26 @@ function FumeHood({ m }) {
       ))}
       <B s={[0.92, 0.04, zw + 0.02]} p={[0, 0.02, 0]} m={m.top} />
       <B s={[0.9, 1.5, 0.06]} p={[0, 0.79, -zw / 2 + 0.03]} m={m.shell} />
-      <B s={[0.9, 1.5, 0.06]} p={[0, 0.79, zw / 2 - 0.03]} m={m.shell} />
+      <B s={[0.9, 1.5, 0.06]} p={[0, 0.79, zw / 2 - 0.03]} m={m.hoodSide} />
       <B s={[0.9, 0.45, zw]} p={[0, 1.765, 0]} m={m.shell} />
       <B s={[0.04, 1.5, zw - 0.1]} p={[-0.42, 0.79, 0]} m={m.dark} />
-      {/* baffle: plates standing off the back panel, with the exhaust slots between them */}
-      {[[0.2, 0.2], [0.505, 0.36], [1.1, 0.78]].map(([y, h]) => (
-        <B key={y} s={[0.014, h, zw - 0.16]} p={[-0.375, y, 0]} m={m.baffle} />
-      ))}
+      {/* a dark liner on the near side wall (its inner face can't be seen from the opening view), so it doesn't glare beside the close-up */}
+      <B s={[0.84, 1.4, 0.004]} p={[0.02, 0.75, zw / 2 - 0.062]} m={m.baffle} />
+      {/* baffle: one plain plate standing off the back panel, so nothing competes with the bottles in the close-up */}
+      <B s={[0.014, 1.45, zw - 0.16]} p={[-0.375, 0.765, 0]} m={m.baffle} />
       <mesh position={[0, 1.5, 0]} rotation={[Math.PI / 2, 0, 0]} material={m.hoodLight}><planeGeometry args={[0.6, zw - 0.2]} /></mesh>
-      {/* sash, raised to working height */}
-      <mesh position={[0.43, 1.0, 0]} rotation={[0, Math.PI / 2, 0]} material={m.glass}><planeGeometry args={[zw - 0.12, 0.9]} /></mesh>
-      <B s={[0.04, 0.05, zw - 0.1]} p={[0.44, 0.55, 0]} m={m.metal} />
+      {/* sash, raised well above the shelf; it slides up out of the close-up as the camera lands (useFrame above) */}
+      <mesh ref={pane} position={[0.43, (SASH + SASH_TOP) / 2, 0]} rotation={[0, Math.PI / 2, 0]} material={m.glass}><planeGeometry args={[zw - 0.12, SASH_TOP - SASH]} /></mesh>
+      <group ref={sash} position={[0.44, SASH, 0]}><B s={[0.04, 0.05, zw - 0.1]} p={[0, 0, 0]} m={m.shellMid} /></group>
       <B s={[0.03, 0.04, zw - 0.1]} p={[0.44, 1.45, 0]} m={m.shellMid} />
       {/* airflow monitor */}
       <B s={[0.02, 0.1, 0.07]} p={[0.455, 1.2, zw / 2 - 0.03]} m={m.dark} />
       <mesh position={[0.467, 1.22, zw / 2 - 0.03]} rotation={[0, Math.PI / 2, 0]} material={m.led}><planeGeometry args={[0.04, 0.015]} /></mesh>
       {/* what the opening view's hood button opens (App → openRecipes); see layout.js → hoodBurner */}
-      <Burner position={[hoodBurner[0] - x, hoodBurner[1], hoodBurner[2] - z]} />
-      {/* bottles inside, the solvent well away from the flame */}
-      <Cyl rt={0.05} h={0.22} p={[-0.15, 0.15, -0.6]} m={m.amberGlass} />
-      <Cyl rt={0.04} h={0.18} p={[-0.05, 0.13, 0.64]} m={m.white} />
+      <group position={[hoodBurner[0] - x, hoodBurner[1], hoodBurner[2] - z]}>
+        <Burner lite={lite} />
+        <SpiceShelf />
+      </group>
       {m.lit && look.practicals && <pointLight position={[0.1, 1.3, 0]} color="#e6f3ff" intensity={1.4} distance={2} decay={2} />}
     </group>
   );
@@ -440,7 +459,7 @@ function PowerCords({ m }) {
   return cords.map((pts, i) => <Tube key={i} pts={pts} r={0.0045} m={m.cable} />);
 }
 
-export default function LabDetails({ lights = true }) {
+export default function LabDetails({ lights = true, lite = false }) {
   const base = useMats();
   const m = useMemo(() => ({ ...base, lit: lights }), [base, lights]);
   const { lcms, lcms2, qc } = stations;
@@ -449,7 +468,7 @@ export default function LabDetails({ lights = true }) {
       <Baseboards m={m} />
       <UpperCabinet x={-3.2} w={2.2} m={m} />
       <UpperCabinet x={1.6} w={2.8} m={m} />
-      <FumeHood m={m} />
+      <FumeHood m={m} lite={lite} />
       <SampleFridge m={m} />
       <Whiteboard m={m} />
       <Stool p={[0.5, 0.98]} m={m} />

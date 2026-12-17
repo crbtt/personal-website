@@ -458,7 +458,7 @@ function LabContactShadows() {
   return <instancedMesh ref={ref} args={[contactPlane, mat, items.length]} frustumCulled={false} renderOrder={1} />;
 }
 
-export default function LabModel({ glow = () => 0.5, amber = () => 0, lights = true }) {
+export default function LabModel({ glow = () => 0.5, amber = () => 0, lights = true, lite = false }) {
   const mats = useMats();
   return (
     <group>
@@ -477,7 +477,7 @@ export default function LabModel({ glow = () => 0.5, amber = () => 0, lights = t
       <Rack mats={mats} />
       {look.shadows && <LabContactShadows />}
       <Traces glow={glow} />
-      {look.detail && <LabDetails lights={lights} />}
+      {look.detail && <LabDetails lights={lights} lite={lite} />}
     </group>
   );
 }

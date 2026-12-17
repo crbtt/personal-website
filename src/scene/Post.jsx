@@ -8,6 +8,7 @@ import { scrollState } from './store.js';
 import { benchAt, benchFocus } from './levels/BenchLevel.jsx';
 import { moleculeDofAt, moleculeFocus } from './levels/MoleculeLevel.jsx';
 import { ZoomBlurEffect } from './ZoomBlur.js';
+import { GradeEffect } from './Grade.js';
 import { cameraAt, deskAt } from './keyframes.js';
 
 const MOLECULE_DOF = 0.45; // lighter than the bench: just enough to set the molecule off the quadrupole behind
@@ -86,12 +87,17 @@ export default function Post({ lite }) {
   const bloom = useRef();
   const noise = useRef();
   const vignette = useRef();
+  const grade = useMemo(() => new GradeEffect(), []);
   // quality ladder: AO off from rung 2 (a disabled pass is skipped, nothing rebuilds)
   useFrame(() => {
     if (ao.current) ao.current.enabled = scrollState.quality < 2;
     // the desk (contact beat) and the burner in the hood: less bloom, grain and vignette, so the shot reads clear, not foggy
     const dk = p?.desk ? Math.max(deskAt(scrollState.t), scrollState.hood) : 0;
     if (bloom.current) bloom.current.intensity = p.bloom.intensity + ((p.desk?.bloom ?? p.bloom.intensity) - p.bloom.intensity) * dk;
+    // the recipes: less bloom, deeper blacks and richer spices, like a lit still life
+    const hv = scrollState.hood;
+    if (bloom.current) bloom.current.intensity *= 1 - 0.5 * hv;
+    grade.uniforms.get('amount').value = hv;
     if (noise.current) noise.current.blendMode.opacity.value = p.noise + ((p.desk?.noise ?? p.noise) - p.noise) * dk;
     if (vignette.current) vignette.current.darkness = p.vignette + ((p.desk?.vignette ?? p.vignette) - p.vignette) * dk;
   });
@@ -108,6 +114,7 @@ export default function Post({ lite }) {
       {p.dof && !lite ? <DepthOfField ref={dof} focusRange={p.dof.range} bokehScale={0} resolutionScale={0.5} /> : <></>}
       {p.bloom ? <Bloom ref={bloom} intensity={p.bloom.intensity} luminanceThreshold={p.bloom.threshold} luminanceSmoothing={0.2} mipmapBlur /> : <></>}
       <ToneMapping mode={p.tone === 'neutral' ? ToneMappingMode.NEUTRAL : ToneMappingMode.AGX} />
+      <primitive object={grade} />
       {p.vignette ? <Vignette ref={vignette} offset={0.3} darkness={p.vignette} /> : <></>}
       {p.noise ? <Noise ref={noise} opacity={p.noise} blendFunction={BlendFunction.OVERLAY} premultiply={false} /> : <></>}
     </EffectComposer>

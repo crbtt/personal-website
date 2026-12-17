@@ -5,6 +5,8 @@
 //   ingredients  g: base weight in grams, liquids included. Optional: `short` (the name used in steps),
 //                `count` + `unit: [one, many]` for things you count, `from` (the original measure, for
 //                reference; not shown)
+//   shelf        optional: ingredient ids whose scaled weights show on the spice bottles by the burner
+//                (SpiceShelf.jsx); without it the bottles show names only
 //   steps        { title, time?, text }; {id} in the text becomes that ingredient's scaled weight and
 //                short name, so never type an amount there
 //   notes        strings; {id} works here too, and {g:N} is a plain base weight, scaled the same way
@@ -16,6 +18,7 @@ export const recipes = [
     title: 'Spicy Czech-Hungarian Beef Goulash (Krumlov pub style)',
     description: 'Dark, thick, fiery beef goulash, best with bread dumplings or rye bread and a cold Budvar.',
     servings: 6,
+    shelf: ['sweet', 'hot', 'caraway', 'marjoram', 'pepper', 'cayenne', 'salt', 'flour'],
     ingredients: [
       { id: 'beef', g: 1000, name: 'beef shank or chuck, 1.5-inch cubes', short: 'beef' },
       { id: 'onions', g: 800, name: 'yellow onions, finely diced', short: 'yellow onions' },

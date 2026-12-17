@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { cameraAt, keyframes, deskAt, deskPhone, towardPose, hoodPose, recipePanelRight } from './keyframes.js';
+import { cameraAt, keyframes, deskAt, deskPhone, towardPose, hoodPose, hoodFit, recipePanelRight } from './keyframes.js';
 import { scrollState, smooth } from './store.js';
 import { useLevel, levelOpacity } from './useLevel.js';
 import { C } from './palette.js';
@@ -124,6 +124,7 @@ function CameraRig({ lite }) {
   // press page: where the camera aims, gliding from clipping to clipping as the carousel turns
   const aim = useMemo(() => ({ v: new THREE.Vector3(), goal: new THREE.Vector3(), h: 0, w: 0, live: false }), []);
   const bg = useMemo(() => new THREE.Color(), []);
+  const panel = useMemo(() => ({ v: 0, desk: true }), []); // the recipe menu's edge, eased
   // Damped pointer: the raw value jumps per pointermove event; easing it keeps the whole frame
   // (scene and DOM tags, which share this camera) moving together as one smooth camera drift.
   const ptr = useMemo(() => ({ x: 0, y: 0 }), []);
@@ -199,11 +200,19 @@ function CameraRig({ lite }) {
     // shrinks by equal ratios, so the zoom is even all the way in, and the target moves in step with it.
     // The pitch comes down late, to pass over the liquid handler.
     let fov = k.fov;
+    // the menu's live edge (it can be dragged wider), eased a little so key presses glide too
+    const desk = scrollState.layout === 'desktop';
+    const edge = desk ? scrollState.recipeRight || recipePanelRight(size.width) : scrollState.recipeTop || window.innerHeight * (1 - PHONE_SHEET);
+    if (hv <= 0 || !panel.v || panel.desk !== desk) panel.v = edge;
+    else panel.v += (edge - panel.v) * (1 - Math.exp(-Math.min(dt, 0.1) * 20));
+    panel.desk = desk;
+    const fit = hv > 0 && desk ? hoodFit(size.width, size.height, panel.v) : null;
     if (hv > 0) {
       const q = hoodPose[scrollState.layout === 'mobile' ? 'portrait' : 'desktop'];
       const d0 = dist;
-      dist = d0 * Math.pow(q.dist / d0, hv);
-      target.lerp(dive.set(...q.target), (d0 - dist) / (d0 - q.dist));
+      const d1 = fit ? fit.dist : q.dist;
+      dist = d0 * Math.pow(d1 / d0, hv);
+      target.lerp(dive.set(...q.target), (d0 - dist) / (d0 - d1));
       yaw += (THREE.MathUtils.degToRad(q.yaw) - THREE.MathUtils.degToRad(k.yaw)) * hv;
       pitch += (THREE.MathUtils.degToRad(q.pitch) - THREE.MathUtils.degToRad(k.pitch)) * hv * hv * hv;
       fov += (q.fov - fov) * hv;
@@ -220,19 +229,21 @@ function CameraRig({ lite }) {
     const fogK = dist / k.dist + (1 - dist / k.dist) * hv;
     scene.fog.near = (look.fog?.near ?? 60) * fogK;
     scene.fog.far = (look.fog?.far ?? 160) * fogK;
+    // less of the room's reflection at the burner, so the warm lamp and the flame light the shot
+    scene.environmentIntensity = (look.env ?? 0.45) * (1 - 0.55 * hv);
     if (Math.abs(camera.fov - fov) > 0.001) camera.fov = fov;
     // Near plane follows the camera distance. A fixed 0.01 near at 56 m left ~2 cm of depth
     // precision, so screens, LEDs, labels and floor traces (1–8 mm proud) z-fought and shimmered.
     camera.near = THREE.MathUtils.clamp(dist * 0.012, 0.01, 1);
     const w = size.width, h = size.height;
-    // the burner sits in the middle of the space the recipe menu leaves: right of the panel, or on
+    // the burner and shelf sit in the space the recipe menu leaves: right of the panel (hoodFit), or on
     // phones between the top bar and the sheet
     if (scrollState.layout === 'desktop') {
       const ox = -w * 0.17 * still;
-      camera.setViewOffset(w, h, ox + (-recipePanelRight(w) / 2 - ox) * hv, 0, w, h);
+      camera.setViewOffset(w, h, ox + ((fit ? fit.x : 0) - ox) * hv, (fit ? fit.y : 0) * hv, w, h);
     } else {
       const oy = h * MOBILE_SHIFT * still;
-      const gap = (PHONE_BAR + window.innerHeight * (1 - PHONE_SHEET)) / 2;
+      const gap = (PHONE_BAR + panel.v) / 2;
       camera.setViewOffset(w, h, 0, oy + (h / 2 - gap - oy) * hv, w, h);
     }
     camera.updateProjectionMatrix();
@@ -413,6 +424,8 @@ function TagProjector({ tagEls, labelEls }) {
 // casts shadows (not on phones), and its shadow map only re-renders while the lab is near rest scale.
 function PracticalLights({ lite }) {
   const refs = useRef([]);
+  const near = useMemo(() => new THREE.Vector3(), []);
+  const tint = useMemo(() => new THREE.Color(), []);
   const list = useMemo(() => practicals.filter((p) => p.door || look.practicals), []);
   const targets = useMemo(() => list.map((p) => (p.spot ? new THREE.Object3D() : null)), [list]);
   useFrame(({ clock }) => {
@@ -426,7 +439,13 @@ function PracticalLights({ lite }) {
     list.forEach((p, i) => {
       const l = refs.current[i];
       if (!l) return;
-      l.position.set(p.pos[0] * s, p.pos[1] * s, p.pos[2] * s).add(off);
+      const hv = scrollState.hood;
+      l.position.set(p.pos[0] * s, p.pos[1] * s, p.pos[2] * s);
+      if (p.near) {
+        l.position.lerp(near.set(...p.near.pos).multiplyScalar(s), hv);
+        l.color.set(p.color).lerp(tint.set(p.near.color), hv);
+      }
+      l.position.add(off);
       l.distance = p.distance * s;
       const base = p.hood ? (p.intensity + (p.hood - p.intensity) * scrollState.hood) * (p.flame ? 1 + 0.08 * flicker(clock.elapsedTime, 3) : 1) : p.door ? (0.3 + 8 * a) * (look.ui === 'light' ? 0.3 : 1) : p.desk ? p.intensity + (p.desk - p.intensity) * desk : p.intensity;
       l.intensity = base * o * Math.pow(s, p.decay); // keep the same pools as the room scales
@@ -897,7 +916,7 @@ export default function Stage({ lite = false, paused = false, watchSlow = false,
       {!lite && <AdaptiveDpr max={maxDpr} />}
       {DEBUG && <DebugHud />}
       <Level depth={1} offset={labOffset}>
-        <LabModel glow={() => glowAt(scrollState.t)} amber={() => amberAt(scrollState.t)} lights={false} />
+        <LabModel glow={() => glowAt(scrollState.t)} amber={() => amberAt(scrollState.t)} lights={false} lite={lite} />
       </Level>
       <Level depth={0} gate={pullGate} offset={labOffset}>
         <BenchLevel lite={lite} />

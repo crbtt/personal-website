@@ -496,6 +496,18 @@ export const recipesCopy = {
   footnotes: ['Cooking times don’t scale with servings.', 'Weights converted from spoon measures are approximate.'],
 };
 
+// The names on the spice bottles by the burner (SpiceShelf.jsx), by ingredient id (recipes.js → goulash).
+export const spiceLabels = {
+  sweet: 'Sweet paprika',
+  hot: 'Hot paprika',
+  caraway: 'Ground caraway',
+  marjoram: 'Dried marjoram',
+  pepper: 'Black pepper',
+  cayenne: 'Cayenne',
+  salt: 'Salt',
+  flour: 'Flour',
+};
+
 // Signal to Noise: the art history game on John's desk monitor (src/ui/SignalToNoise.jsx).
 // Every user-facing string in the game lives here.
 export const signalToNoise = {

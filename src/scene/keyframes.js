@@ -54,14 +54,39 @@ export const deskPhone = {
   landscape: { yaw: 14, pitch: 18, dist: 5.6, fov: 24, target: [2.2, 0.95, -2.95] },
 };
 
-// The recipes (Stage → CameraRig, scrollState.hood): from the opening view down to the burner in the
-// fume hood, a little off square. `portrait` is for phones held upright, where the menu is a sheet below.
+// The recipes (Stage → CameraRig, scrollState.hood): from the opening view down to the burner and spice
+// shelf in the fume hood, square on. `portrait` is for phones held upright, where the menu is a sheet below.
 export const hoodPose = {
-  desktop: { yaw: 78, pitch: 6, dist: 1.85, fov: 13, target: [-4.35, 0.2, -0.5] },
-  portrait: { yaw: 78, pitch: 6, dist: 2.4, fov: 28, target: [-4.35, 0.2, -0.5] },
+  desktop: { yaw: 90, pitch: 6, dist: 2.25, fov: 16.5, target: [-4.37, 0.335, -0.53] },
+  portrait: { yaw: 90, pitch: 6, dist: 2.7, fov: 28, target: [-4.35, 0.27, -0.5] },
 };
-// The menu's right edge in px (app.css → .rec uses the same numbers); the burner is centred in the space past it.
-export const recipePanelRight = (w) => Math.min(96, Math.max(20, w * 0.06)) + Math.min(540, Math.max(340, w * 0.4));
+// The menu's normal left edge, width and right edge in px (app.css → .rec uses the same numbers).
+export const recipePanelLeft = (w) => Math.min(96, Math.max(20, w * 0.06));
+export const recipePanelWidth = (w) => Math.min(540, Math.max(340, w * 0.4));
+export const recipePanelRight = (w) => recipePanelLeft(w) + recipePanelWidth(w);
+
+// Fits the close-up into the space right of the menu, whose right edge is at `right` px of a w × h window.
+// The camera backs off until shelf and bottles fit, down to 73% of their size at the menu's normal width;
+// past that the menu covers them. Returns the distance and the view offset (px) that centres the shot in
+// that space and keeps the bench at the bottom of the frame.
+const HOOD_SPAN = 0.71; // m: the shelf and the flour bottle, with a little air
+const HOOD_BEHIND = 0.19; // m: the shelf stands this far behind the target
+const HOOD_MIN = 0.73;
+export function hoodFit(w, h, right) {
+  const q = hoodPose.desktop;
+  const f = h / (2 * Math.tan((q.fov * Math.PI) / 360)); // px per unit of slope
+  const need = (space) => Math.max(q.dist, (HOOD_SPAN * f) / Math.max(1, space) - HOOD_BEHIND);
+  const normal = need(w - recipePanelRight(w));
+  const most = (normal + HOOD_BEHIND) / HOOD_MIN - HOOD_BEHIND;
+  const dist = Math.min(need(w - right), most);
+  const span = (HOOD_SPAN * f) / (dist + HOOD_BEHIND);
+  const centre = Math.min((right + w) / 2, w - span / 2);
+  // the bench, below the target, would rise as the camera backs off: shift the frame to hold it down
+  const p = (q.pitch * Math.PI) / 180;
+  const drop = q.target[1] - 0.01;
+  const below = (d) => (f * drop * Math.cos(p)) / (d + drop * Math.sin(p));
+  return { dist, x: w / 2 - centre, y: below(dist) - below(q.dist) };
+}
 
 const DEPTH_TO_POWER = [
   [1, 1],
