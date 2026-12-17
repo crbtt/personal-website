@@ -1,13 +1,18 @@
 // John's family recipes (the fume hood in the opening view → RecipesPage.jsx).
 //
 // To add a recipe, add an object to the array below; the menu's list picks it up.
+//   short        optional: a shorter name, used beside a running timer
 //   servings     how many people the base weights feed
 //   ingredients  g: base weight in grams, liquids included. Optional: `short` (the name used in steps),
 //                `count` + `unit: [one, many]` for things you count, `from` (the original measure, for
 //                reference; not shown)
 //   shelf        optional: ingredient ids whose scaled weights show on the spice bottles by the burner
 //                (SpiceShelf.jsx); without it the bottles show names only
-//   steps        { title, time?, text }; {id} in the text becomes that ingredient's scaled weight and
+//   steps        { title, time?, timer?, timerLabel?, text }; `timer` is the recommended time in seconds
+//                (the low end of a range: when to start checking) and `timerLabel` what to add to it, such
+//                as the whole range. A step with `time` but no `timer` takes days: it shows the time and
+//                no timer. With neither, its timer starts empty.
+//                {id} in the text becomes that ingredient's scaled weight and
 //                short name, so never type an amount there
 //   notes        strings; {id} works here too, and {g:N} is a plain base weight, scaled the same way
 // Scaling and rounding: recipeMath.js.
@@ -15,6 +20,7 @@
 export const recipes = [
   {
     id: 'goulash',
+    short: 'Goulash',
     title: 'Spicy Czech-Hungarian Beef Goulash (Krumlov pub style)',
     description: 'Dark, thick, fiery beef goulash, best with bread dumplings or rye bread and a cold Budvar.',
     servings: 6,
@@ -39,11 +45,11 @@ export const recipes = [
       { id: 'flour', g: 16, name: 'all-purpose flour (for thickening)', short: 'flour', from: '2 tbsp' }, // TODO confirm
     ],
     steps: [
-      { title: 'Brown the onions', time: '25 minutes', text: 'Melt {lard} in a heavy pot and cook {onions} over medium heat until deep golden brown. Don’t rush this; the onions give the sauce its body.' },
-      { title: 'Bloom the spices', text: 'Take the pot off the heat and stir in {sweet}, {hot}, {cayenne} and {caraway}. Paprika scorches fast, so give it about 30 seconds in the hot fat.' },
-      { title: 'Add beef', time: '5 minutes', text: 'Return to heat, add {beef}, {tomato}, {salt} and {pepper}, and stir until the meat is coated and lightly seared.' },
-      { title: 'Braise', time: '2 hours', text: 'Pour in {lager} and {stock} and add {bay}. Cover and simmer gently, stirring occasionally.' },
-      { title: 'Finish', time: '15 minutes', text: 'Add {garlic}, {marjoram} and {peppers}. Whisk {flour} with a little cold water, stir it in and simmer uncovered until thick and glossy. Taste and adjust heat and salt.' },
+      { title: 'Brown the onions', time: '25 minutes', timer: 1500, text: 'Melt {lard} in a heavy pot and cook {onions} over medium heat until deep golden brown. Don’t rush this; the onions give the sauce its body.' }, // TODO confirm timer
+      { title: 'Bloom the spices', timer: 30, text: 'Take the pot off the heat and stir in {sweet}, {hot}, {cayenne} and {caraway}. Paprika scorches fast, so give it about 30 seconds in the hot fat.' }, // TODO confirm timer
+      { title: 'Add beef', time: '5 minutes', timer: 300, text: 'Return to heat, add {beef}, {tomato}, {salt} and {pepper}, and stir until the meat is coated and lightly seared.' }, // TODO confirm timer
+      { title: 'Braise', time: '2 hours', timer: 7200, text: 'Pour in {lager} and {stock} and add {bay}. Cover and simmer gently, stirring occasionally.' }, // TODO confirm timer
+      { title: 'Finish', time: '15 minutes', timer: 900, text: 'Add {garlic}, {marjoram} and {peppers}. Whisk {flour} with a little cold water, stir it in and simmer uncovered until thick and glossy. Taste and adjust heat and salt.' }, // TODO confirm timer
     ],
     notes: [
       'Serve with houskové knedlíky (bread dumplings) or rye bread. Pile raw onion rings and extra sliced chili on top.',
@@ -69,12 +75,12 @@ export const recipes = [
       { id: 'wash', g: 15, name: 'water, for the wash', short: 'water', from: '1 tbsp' },
     ],
     steps: [
-      { title: 'Wake the yeast', time: '5 minutes', text: 'Whisk {yeast} and {sugar} into {water}, cover and let it stand.' },
-      { title: 'Mix and knead', time: '8–9 minutes', text: 'Add {flour} and {salt} and mix for 2 minutes into a stiff, fairly dry dough. Knead for 6–7 minutes, by hand or with a dough hook on low, until smooth and elastic.' },
-      { title: 'Rise', time: '1½–2 hours', text: 'Cover in a lightly oiled bowl and leave at room temperature until doubled.' },
-      { title: 'Shape', text: 'Punch the dough down, divide into equal pieces, about 113 g per bagel, and roll into balls. Push a finger through each and widen the hole to 1½–2 inches. Cover loosely and rest 5–10 minutes while you heat the oven to 425°F.' },
-      { title: 'Boil', time: '2 minutes per batch', text: 'Bring {bath} and {honey} to a boil, then lower to medium-high. Boil 2 or 3 bagels at a time, 1 minute per side, and lift them out with a slotted spatula to drain.' },
-      { title: 'Bake', time: '20–25 minutes', text: 'Set the bagels on lined sheets. Beat {white} with {wash} and brush it over the tops and sides. Bake until dark golden, turning the sheets halfway, then cool for 20 minutes.' },
+      { title: 'Wake the yeast', time: '5 minutes', timer: 300, text: 'Whisk {yeast} and {sugar} into {water}, cover and let it stand.' }, // TODO confirm timer
+      { title: 'Mix and knead', time: '8–9 minutes', timer: 480, timerLabel: '8–9 min', text: 'Add {flour} and {salt} and mix for 2 minutes into a stiff, fairly dry dough. Knead for 6–7 minutes, by hand or with a dough hook on low, until smooth and elastic.' }, // TODO confirm timer
+      { title: 'Rise', time: '1½–2 hours', timer: 5400, timerLabel: '1½–2 hr', text: 'Cover in a lightly oiled bowl and leave at room temperature until doubled.' }, // TODO confirm timer
+      { title: 'Shape', timer: 300, timerLabel: '5–10 min rest', text: 'Punch the dough down, divide into equal pieces, about 113 g per bagel, and roll into balls. Push a finger through each and widen the hole to 1½–2 inches. Cover loosely and rest 5–10 minutes while you heat the oven to 425°F.' }, // TODO confirm timer
+      { title: 'Boil', time: '2 minutes per batch', timer: 120, timerLabel: 'per batch', text: 'Bring {bath} and {honey} to a boil, then lower to medium-high. Boil 2 or 3 bagels at a time, 1 minute per side, and lift them out with a slotted spatula to drain.' }, // TODO confirm timer
+      { title: 'Bake', time: '20–25 minutes', timer: 1200, timerLabel: '20–25 min', text: 'Set the bagels on lined sheets. Beat {white} with {wash} and brush it over the tops and sides. Bake until dark golden, turning the sheets halfway, then cool for 20 minutes.' }, // TODO confirm timer
     ],
     notes: [
       'Each person gets one bagel.',
@@ -107,9 +113,9 @@ export const recipes = [
     ],
     steps: [
       { title: 'Make the base', text: 'Heat the oven to 350°F. Cut {butter} into {flour} until it looks like coarse crumbs, then sprinkle over {water} and toss. Gather into a ball, halve it, and pat each half into a 12 × 3 inch strip on an ungreased baking sheet, 3 inches apart.' },
-      { title: 'Cook the puff', time: '5 minutes', text: 'Bring {puffButter} and {puffWater} to a rolling boil and take off the heat. Stir in {almond} and {puffFlour}, then stir over low heat for about 1 minute, until it forms a ball.' },
+      { title: 'Cook the puff', time: '5 minutes', timer: 300, text: 'Bring {puffButter} and {puffWater} to a rolling boil and take off the heat. Stir in {almond} and {puffFlour}, then stir over low heat for about 1 minute, until it forms a ball.' }, // TODO confirm timer
       { title: 'Beat in the eggs', text: 'Off the heat, beat in {eggs}, one at a time, until smooth and glossy. Spread half over each strip.' },
-      { title: 'Bake', time: '1 hour', text: 'Bake until crisp and brown, then cool completely on a rack, about 2 hours.' },
+      { title: 'Bake', time: '1 hour', timer: 3600, text: 'Bake until crisp and brown, then cool completely on a rack, about 2 hours.' }, // TODO confirm timer
       { title: 'Glaze', text: 'Mix {icing}, {glazeButter}, {vanilla} and {milk} until smooth and spreadable, adding the liquid gradually. Spread over the pastry and scatter with {nuts}.' },
     ],
     notes: [
@@ -121,6 +127,7 @@ export const recipes = [
   // A general recipe, not a family original: every amount is a starting point. TODO confirm
   {
     id: 'pozole-verde',
+    short: 'Pozole Verde',
     title: 'Pozole Verde (Green Chicken Pozole)',
     description: 'Chicken and hominy in a bright tomatillo, poblano and pepita broth, with plenty of crunchy toppings.',
     servings: 8,
@@ -144,11 +151,11 @@ export const recipes = [
       { id: 'limes', g: 130, name: 'limes, in wedges', short: 'limes', count: 2, unit: ['lime', 'limes'] },
     ],
     steps: [
-      { title: 'Poach the chicken', time: '25–30 minutes', text: 'Simmer {chicken} gently in {stock} with {oregano} and {salt} until it reaches 165°F and pulls apart easily. Lift it out and shred it; keep the broth.' },
-      { title: 'Char the vegetables', time: '10–12 minutes', text: 'Meanwhile, broil {tomatillos}, {poblanos}, {jalapenos}, {onion} and {garlic} on a sheet pan, turning once, until blistered and soft. Peel the garlic, and peel, stem and seed the poblanos. Stem the jalapeños.' },
-      { title: 'Blend the sauce', text: 'Toast {pepitas} in a dry pan for 2–3 minutes, until they pop. Blend with the charred vegetables, {cilantro} and a ladle or two of broth until very smooth. Leave the lid vented, since the liquid is hot.' },
-      { title: 'Fry the sauce', time: '8–10 minutes', text: 'Heat {oil} in a large pot, pour in the sauce and stir until it thickens and darkens slightly.' },
-      { title: 'Simmer', time: '20 minutes', text: 'Add the broth and {hominy} and simmer. Return the chicken to the pot, warm it through, and adjust the salt.' },
+      { title: 'Poach the chicken', time: '25–30 minutes', timer: 1500, timerLabel: '25–30 min', text: 'Simmer {chicken} gently in {stock} with {oregano} and {salt} until it reaches 165°F and pulls apart easily. Lift it out and shred it; keep the broth.' }, // TODO confirm timer
+      { title: 'Char the vegetables', time: '10–12 minutes', timer: 600, timerLabel: '10–12 min', text: 'Meanwhile, broil {tomatillos}, {poblanos}, {jalapenos}, {onion} and {garlic} on a sheet pan, turning once, until blistered and soft. Peel the garlic, and peel, stem and seed the poblanos. Stem the jalapeños.' }, // TODO confirm timer
+      { title: 'Blend the sauce', timer: 120, timerLabel: '2–3 min, toasting', text: 'Toast {pepitas} in a dry pan for 2–3 minutes, until they pop. Blend with the charred vegetables, {cilantro} and a ladle or two of broth until very smooth. Leave the lid vented, since the liquid is hot.' }, // TODO confirm timer
+      { title: 'Fry the sauce', time: '8–10 minutes', timer: 480, timerLabel: '8–10 min', text: 'Heat {oil} in a large pot, pour in the sauce and stir until it thickens and darkens slightly.' }, // TODO confirm timer
+      { title: 'Simmer', time: '20 minutes', timer: 1200, text: 'Add the broth and {hominy} and simmer. Return the chicken to the pot, warm it through, and adjust the salt.' }, // TODO confirm timer
       { title: 'Serve', text: 'Ladle into bowls and top with {cabbage}, {radishes}, {avocado} and a squeeze from {limes}.' },
     ],
     notes: [
@@ -173,11 +180,11 @@ export const recipes = [
       { id: 'vanilla', g: 8, name: 'vanilla sugar', from: '1 packet' }, // TODO confirm
     ],
     steps: [
-      { title: 'Make the dough', time: '5 minutes', text: 'Work {walnuts}, {flour}, {butter}, {sugar} and {yolk} together by hand, just until it forms a compact dough.' },
-      { title: 'Chill', time: '2 hours', text: 'Shape into a cylinder, wrap and refrigerate.' },
+      { title: 'Make the dough', time: '5 minutes', timer: 300, text: 'Work {walnuts}, {flour}, {butter}, {sugar} and {yolk} together by hand, just until it forms a compact dough.' }, // TODO confirm timer
+      { title: 'Chill', time: '2 hours', timer: 7200, text: 'Shape into a cylinder, wrap and refrigerate.' }, // TODO confirm timer
       { title: 'Shape', text: 'Heat the oven to 350°F. Working with half the dough at a time, roll it into a 1-inch log and slice it ½ inch thick. Roll each slice into a 2-inch strand, bend it into a crescent and set it on a lined baking sheet.' },
-      { title: 'Bake', time: '8 minutes', text: 'Bake one sheet at a time, until the crescents are only just turning golden.' },
-      { title: 'Coat', text: 'Mix {coating} with {vanilla}. Let the cookies cool on the sheet for 5 minutes, then roll them in the sugar while still warm. They’re fragile, so go gently.' },
+      { title: 'Bake', time: '8 minutes', timer: 480, text: 'Bake one sheet at a time, until the crescents are only just turning golden.' }, // TODO confirm timer
+      { title: 'Coat', timer: 300, timerLabel: 'cooling', text: 'Mix {coating} with {vanilla}. Let the cookies cool on the sheet for 5 minutes, then roll them in the sugar while still warm. They’re fragile, so go gently.' }, // TODO confirm timer
     ],
     notes: [
       'Makes about 5 small cookies per person.',
@@ -202,7 +209,7 @@ export const recipes = [
       { id: 'juice', g: 300, name: 'fruit juice, for flavoring (optional)', short: 'fruit juice' },
     ],
     steps: [
-      { title: 'Brew sweet tea', time: '10 minutes', text: 'Wash and sanitize everything that will touch the tea. Bring {hot} just to a boil, take it off the heat and steep {tea}. Strain, then stir in {sugar} until dissolved.' },
+      { title: 'Brew sweet tea', time: '10 minutes', timer: 600, text: 'Wash and sanitize everything that will touch the tea. Bring {hot} just to a boil, take it off the heat and steep {tea}. Strain, then stir in {sugar} until dissolved.' }, // TODO confirm timer
       { title: 'Cool', text: 'Pour in {cold}. Wait until the tea is at room temperature, and never above 95°F, or the heat can kill the culture.' },
       { title: 'Add the starter', text: 'Pour the tea into a clean glass jar with some headspace and stir in {starter}. Slide in the SCOBY if you have one. Cover with a tightly woven cloth or coffee filter and a rubber band.' },
       { title: 'Ferment', time: '7–10 days', text: 'Keep at 68–77°F, out of direct sun. Start tasting on day 7; it gets less sweet and more tart each day. The finished pH should be between 2.5 and 4.2.' },

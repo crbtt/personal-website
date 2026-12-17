@@ -8,7 +8,7 @@ import ScaleBar from './ui/ScaleBar.jsx';
 import { runCountUp } from './ui/countUp.js';
 import ResumeView from './ui/ResumeView.jsx';
 import PinboardPage from './ui/PinboardPage.jsx';
-import RecipesPage from './ui/RecipesPage.jsx';
+import RecipesPage, { TimerVoice } from './ui/RecipesPage.jsx';
 import SignalToNoise from './ui/SignalToNoise.jsx';
 import Still from './ui/Stills.jsx';
 import LookSwitcher from './ui/LookSwitcher.jsx';
@@ -1016,6 +1016,7 @@ export default function App() {
       <ResumeView open={resumeOpen} onClose={closeResume} />
       <SignalToNoise open={gameOpen} onClose={closeGame} />
       <RecipesPage open={recipesOpen} onClose={closeRecipes} sheet={mobile} still={reduced} />
+      <TimerVoice />
       {Object.entries(PIN_PAGES).map(([id, pg]) => (
         <PinboardPage key={id} id={id} title={pg.title} label={pg.label} items={pg.items} start={pinPage?.page === id ? pinPage.start : null} onClose={closePin} onTarget={onPinTarget} reduced={reduced} />
       ))}
