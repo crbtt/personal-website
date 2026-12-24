@@ -30,5 +30,7 @@ export const smooth = (x) => {
 // How much the molecule beat owns the frame at rest (t = 4): its grade, reflections and lower glare (Post, Stage,
 // MoleculeLevel, MassSpecLevel). In once the zoom has arrived, out as the molecule starts to become data.
 export const moleculeAt = (t) => smooth((t - 3.4) / 0.35) * (1 - smooth((t - 4.08) / 0.35));
+// The same for the data beat (t = 5): out before the lab assembles in the pull-back.
+export const dataAt = (t) => smooth((t - 4.6) / 0.35) * (1 - smooth((t - 5.1) / 0.35));
 // Peak 1 at `at`, falling to 0 at ±width.
 export const bump = (x, at, width) => smooth(1 - Math.abs(x - at) / width);

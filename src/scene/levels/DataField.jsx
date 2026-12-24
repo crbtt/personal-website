@@ -2,7 +2,7 @@ import { useMemo, useRef, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { C } from '../palette.js';
-import { scrollState, smooth } from '../store.js';
+import { scrollState, smooth, dataAt } from '../store.js';
 import { levelOpacityOf } from '../levelOpacity.js';
 import { cameraAt } from '../keyframes.js';
 import { pullbackAt } from '../pullback.js';
@@ -12,6 +12,8 @@ import { stations } from '../lab/layout.js';
 // flattened vortex of byte-strings that all spiral into one bright core ("every instrument writes
 // to one place"). Leaving the beat, the vortex collapses into the core, and the core (DataBeacon,
 // from t = 5) rides the pull-back to the lab, where it lands on the LIMS server (pullback.js).
+// Far out the digits are a mess: cool, scattered and tumbled. They straighten, fall into line and turn
+// signal green on the way in (vMess).
 // Everything is driven on the GPU from per-instance attributes plus three uniforms (time, scroll,
 // opacity), so the CPU cost per frame is a few uniform writes.
 
@@ -95,6 +97,7 @@ const vert = /* glsl */ `
   varying float vAlpha;
   varying float vBit;
   varying float vHot;
+  varying float vMess;
 
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   vec3 rotY(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(c * v.x + s * v.z, v.y, -s * v.x + c * v.z); }
@@ -116,7 +119,10 @@ const vert = /* glsl */ `
     float appear = smoothstep(4.46 + d, 4.62 + d, uT);
     float join = smoothstep(4.66 + d, 5.0 + d * 0.5, uT);
     float jw = join * join * (3.0 - 2.0 * join);
-    vec3 center = mix(aAnchor, streamPos, jw);
+    // disorder: 1 far out, 0 well before the core; only once the digit has joined its stream
+    vMess = smoothstep(1.6, 5.2, r) * jw;
+    vec3 rnd = vec3(hash(vec2(seed * 57.0 + slot, 1.0)), hash(vec2(seed * 57.0 + slot, 2.0)), hash(vec2(seed * 57.0 + slot, 5.0))) - 0.5;
+    vec3 center = mix(aAnchor, streamPos + rnd * vec3(0.7, 0.9, 0.7) * vMess, jw);
     // a little arc as it leaves the atom, so the spill reads as motion, not a cross-fade
     center.y += sin(jw * 3.14159) * (0.6 + seed * 0.8);
 
@@ -139,7 +145,11 @@ const vert = /* glsl */ `
     vec4 mv = modelViewMatrix * vec4(center, 1.0);
     // digits that drift right up to the lens would fill the frame: fade them before they get there
     vAlpha *= smoothstep(3.0, 6.5, -mv.z);
-    mv.xy += position.xy * size * lvlScale * vec2(0.62, 1.0);
+    // the far side of the vortex sits back, so the disc reads in depth
+    vAlpha *= 1.0 - 0.6 * smoothstep(15.0, 27.0, -mv.z) * jw;
+    float ang = rnd.x * 2.6 * vMess;
+    vec2 q = position.xy * vec2(0.62, 1.0);
+    mv.xy += vec2(cos(ang) * q.x - sin(ang) * q.y, sin(ang) * q.x + cos(ang) * q.y) * size * lvlScale;
     gl_Position = projectionMatrix * mv;
     vUv = uv;
   }
@@ -153,13 +163,15 @@ const frag = /* glsl */ `
   varying float vAlpha;
   varying float vBit;
   varying float vHot;
+  varying float vMess;
   void main() {
     vec2 uv = vec2((vUv.x + vBit) * 0.5, vUv.y);
     float g = texture2D(uAtlas, uv).a;
     float a = g * vAlpha * uOpacity;
     if (a < 0.003) discard;
     // signal green, heads and digits nearing the core run hotter (and only they reach bloom)
-    vec3 col = uColor * mix(0.55, 1.0, vHot) + vec3(0.55, 0.6, 0.45) * vHot * 0.5;
+    vec3 tint = mix(uColor, vec3(0.16, 0.64, 0.70), vMess * 0.85);
+    vec3 col = tint * mix(0.62, 1.0, vHot) + vec3(0.55, 0.6, 0.45) * vHot * 0.5 * (1.0 - 0.7 * vMess);
     gl_FragColor = vec4(col * (0.9 + 1.3 * vHot), a);
   }
 `;
@@ -174,7 +186,7 @@ function coreLook(t, time) {
   look.core.size = (0.85 + 0.5 * swell) * pulse;
   look.core.opacity = on;
   look.halo.size = (3.0 + 1.4 * swell) * (2 - pulse);
-  look.halo.opacity = on * (0.28 + 0.2 * swell);
+  look.halo.opacity = on * (0.28 + 0.2 * swell) * (1 - 0.5 * dataAt(t)); // at rest, a light around the core, not a disc
   return look;
 }
 

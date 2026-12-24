@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { EffectComposer, N8AO, Bloom, Vignette, Noise, ToneMapping, DepthOfField } from '@react-three/postprocessing';
 import { ToneMappingMode, BlendFunction } from 'postprocessing';
 import { look } from './looks.js';
-import { scrollState, moleculeAt } from './store.js';
+import { scrollState, moleculeAt, dataAt } from './store.js';
 import { benchAt, benchFocus } from './levels/BenchLevel.jsx';
 import { vialContextAt } from './levels/VialLevel.jsx';
 import { msAt } from './levels/MassSpecLevel.jsx';
@@ -105,12 +105,12 @@ export default function Post({ lite }) {
     if (bloom.current) bloom.current.intensity *= 1 - 0.5 * hv;
     grade.uniforms.get('amount').value = hv;
     // each restyled beat's own grade (Grade.js), and less bloom where it was hiding the subject: the mass
-    // spec's rods and beam, and the molecule's atoms
+    // spec's rods and beam, the molecule's atoms, the data's digits
     if (look.benchRig) {
       const t = scrollState.t;
-      const ms = msAt(t), mol = moleculeAt(t);
-      grade.setGrades({ steel: benchAt(t), clear: vialContextAt(t), gold: ms, ink: mol });
-      if (bloom.current) bloom.current.intensity *= 1 - 0.5 * Math.max(ms, mol);
+      const ms = msAt(t), mol = moleculeAt(t), data = dataAt(t);
+      grade.setGrades({ steel: benchAt(t), clear: vialContextAt(t), gold: ms, ink: mol, signal: data });
+      if (bloom.current) bloom.current.intensity *= 1 - 0.5 * Math.max(ms, mol, data);
     }
     if (noise.current) noise.current.blendMode.opacity.value = p.noise + ((p.desk?.noise ?? p.noise) - p.noise) * dk;
     if (vignette.current) vignette.current.darkness = p.vignette + ((p.desk?.vignette ?? p.vignette) - p.vignette) * dk;
