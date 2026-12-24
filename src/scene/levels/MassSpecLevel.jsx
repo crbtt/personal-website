@@ -2,10 +2,11 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { levelOpacityOf } from '../levelOpacity.js';
-import { scrollState, smooth } from '../store.js';
+import { scrollState, smooth, moleculeAt } from '../store.js';
 import { cameraAt } from '../keyframes.js';
 import { levelOpacity, levelLog } from '../useLevel.js';
 import { useStudio } from '../studioEnv.js';
+import { look } from '../looks.js';
 
 // Inside the QTOF (modelled loosely on a high-resolution QTOF's front end): ions enter through an
 // ion tunnel of stacked rings that narrows them into a beam, then fly down four gold quadrupole rods.
@@ -78,6 +79,7 @@ const ionFragment = /* glsl */ `
 // The open wedge, in local angle (x = 0°, y = 90°): it faces the camera at the ms rest.
 const CUT0 = -0.75;
 const CUT1 = 1.75;
+const CERAMIC = new THREE.Color('#e6e1d3');
 const PLATE_R = 3.15; // funnel plates: one outer size, shrinking apertures
 const CHAMBER_R = 5.5;
 
@@ -109,7 +111,7 @@ export default function MassSpecLevel({ lite }) {
     const gold = new THREE.MeshStandardMaterial({ color: '#e0b25a', metalness: 1, roughness: 0.16, envMapIntensity: 1.5 });
     const steel = new THREE.MeshStandardMaterial({ color: '#aeb6b9', metalness: 0.95, roughness: 0.28, envMapIntensity: 1 });
     const plate = new THREE.MeshStandardMaterial({ color: '#9ea6a8', metalness: 0.9, roughness: 0.34, envMapIntensity: 0.8 });
-    const ceramic = new THREE.MeshStandardMaterial({ color: '#e6e1d3', roughness: 0.72 });
+    const ceramic = new THREE.MeshStandardMaterial({ color: CERAMIC, roughness: 0.72 });
     const housing = new THREE.MeshStandardMaterial({ color: '#2a3034', metalness: 0.75, roughness: 0.5, side: THREE.BackSide });
     const flange = new THREE.MeshStandardMaterial({ color: '#4a5257', metalness: 0.85, roughness: 0.38 });
     const beam = new THREE.MeshBasicMaterial({ color: '#b6ff3b', transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -216,9 +218,11 @@ export default function MassSpecLevel({ lite }) {
     const sc = slideRef.current?.parent?.scale.x ?? 1;
     mats.ion.uniforms.uTime.value = t;
     const arrive = smooth((st - 3.0) / 0.4); // heading down the axis, then the molecule takes over
-    mats.ion.uniforms.uOpacity.value = o * (1 - 0.45 * arrive);
+    mats.ion.uniforms.uOpacity.value = o * (1 - 0.45 * arrive) * (1 - 0.75 * moleculeAt(st)); // and at the molecule's rest, a faint stream behind it
     mats.ion.uniforms.uScale.value = Math.pow(sc, 0.6);
     mats.ion.uniforms.uNear.value = 1.2 * sc;
+    // the pale collars drop back behind the molecule, so its grey carbons stand clear of them
+    mats.ceramic.color.copy(CERAMIC).multiplyScalar(look.benchRig ? 1 - 0.8 * moleculeAt(st) : 1);
     // the beam core eases off as the molecule arrives in it, so it doesn't run through the atoms
     // (looking straight down the additive beam stacks its glow, so it goes as the camera lines up)
     mats.beam.opacity = 0.22 * o * (1 - smooth((st - 3.02) / 0.28));

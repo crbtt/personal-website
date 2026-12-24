@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { cameraAt, keyframes, deskAt, deskPhone, towardPose, hoodPose, hoodFit, recipePanelRight } from './keyframes.js';
-import { scrollState, smooth } from './store.js';
+import { scrollState, smooth, moleculeAt } from './store.js';
 import { useLevel, levelOpacity } from './useLevel.js';
 import { C } from './palette.js';
 import LabModel from './lab/LabModel.jsx';
@@ -710,7 +710,7 @@ function Lights() {
   useFrame(() => {
     const t = scrollState.t;
     const b = look.benchRig ? benchAt(t) : 0;
-    if (fill.current) fill.current.intensity = (1.0 + tripAt(t) * 1.5) * (1 - 0.85 * b) * (look.benchRig ? 1 - 0.8 * msAt(t) : 1);
+    if (fill.current) fill.current.intensity = (1.0 + tripAt(t) * 1.5) * (1 - 0.85 * b) * (look.benchRig ? 1 - 0.8 * Math.max(msAt(t), moleculeAt(t)) : 1);
     if (!L || !look.benchRig) return;
     if (key.current) key.current.intensity = L.key.intensity * (1 - 0.9 * b);
     if (hemi.current) hemi.current.intensity = L.hemi[2] * (1 - 0.6 * b);

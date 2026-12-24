@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { EffectComposer, N8AO, Bloom, Vignette, Noise, ToneMapping, DepthOfField } from '@react-three/postprocessing';
 import { ToneMappingMode, BlendFunction } from 'postprocessing';
 import { look } from './looks.js';
-import { scrollState } from './store.js';
+import { scrollState, moleculeAt } from './store.js';
 import { benchAt, benchFocus } from './levels/BenchLevel.jsx';
 import { vialContextAt } from './levels/VialLevel.jsx';
 import { msAt } from './levels/MassSpecLevel.jsx';
@@ -104,12 +104,14 @@ export default function Post({ lite }) {
     const hv = scrollState.hood;
     if (bloom.current) bloom.current.intensity *= 1 - 0.5 * hv;
     grade.uniforms.get('amount').value = hv;
-    grade.uniforms.get('steel').value = look.benchRig ? benchAt(scrollState.t) : 0;
-    grade.uniforms.get('clear').value = look.benchRig ? vialContextAt(scrollState.t) : 0;
-    // the mass spec: gold grade, and less bloom so the rods and beam keep their shape
-    const ms = look.benchRig ? msAt(scrollState.t) : 0;
-    grade.uniforms.get('gold').value = ms;
-    if (bloom.current) bloom.current.intensity *= 1 - 0.5 * ms;
+    // each restyled beat's own grade (Grade.js), and less bloom where it was hiding the subject: the mass
+    // spec's rods and beam, and the molecule's atoms
+    if (look.benchRig) {
+      const t = scrollState.t;
+      const ms = msAt(t), mol = moleculeAt(t);
+      grade.setGrades({ steel: benchAt(t), clear: vialContextAt(t), gold: ms, ink: mol });
+      if (bloom.current) bloom.current.intensity *= 1 - 0.5 * Math.max(ms, mol);
+    }
     if (noise.current) noise.current.blendMode.opacity.value = p.noise + ((p.desk?.noise ?? p.noise) - p.noise) * dk;
     if (vignette.current) vignette.current.darkness = p.vignette + ((p.desk?.vignette ?? p.vignette) - p.vignette) * dk;
   });
