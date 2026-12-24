@@ -9,6 +9,7 @@ import { tipBoxTex } from '../lookTextures.js';
 import { cameraAt } from '../keyframes.js';
 import { scrollState } from '../store.js';
 import { levelOpacity } from '../useLevel.js';
+import { useStudio } from '../studioEnv.js';
 import { plateTopTex, deckTex, shieldTex, layerTex, meniscusTex, ventTex, contactTex, tapeTex, rackLabelTex } from './benchTextures.js';
 
 // ~1 m: the liquid handler. Modelled on a Hamilton deck with the lab's own 3D-printed vial fixture at
@@ -349,6 +350,7 @@ const HOUSING = { w: 0.46, h: 1.6, t: 0.078, y: DECK + 3.2 };
 
 export default function BenchLevel({ lite }) {
   const mats = useMats();
+  useStudio(mats, benchAt);
   const bridge = useRef();
   const head = useRef();
   const stem = useRef();

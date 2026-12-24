@@ -615,7 +615,12 @@ function Warmup({ onDone, onProgress }) {
       }
     });
     const flipped = [];
+    // The composer draws the scene into a linear half-float target, and three.js builds a different
+    // program for that than for the screen, so warm up against the same kind of target.
+    const prevTarget = gl.getRenderTarget();
+    const rt = look.post ? new THREE.WebGLRenderTarget(64, 64, { type: THREE.HalfFloatType, samples: 4 }) : null;
     try {
+      if (rt) gl.setRenderTarget(rt);
       gl.compile(scene, camera);
       // one real render with everything shown: builds the shadow-pass shaders as well (hidden
       // behind the loading screen)
@@ -652,6 +657,8 @@ function Warmup({ onDone, onProgress }) {
       // on its first draw with a given blend state
       gl.render(scene, camera);
     } finally {
+      gl.setRenderTarget(prevTarget);
+      rt?.dispose();
       for (const m of flipped) {
         m.transparent = !m.transparent;
         m.needsUpdate = true;

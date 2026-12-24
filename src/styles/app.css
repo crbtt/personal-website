@@ -783,6 +783,22 @@ picture { display: contents; }
   .scroll-cue__track { height: 22px; }
   @keyframes cue-run { from { transform: translateY(-14px); } to { transform: translateY(22px); } }
 }
+/* quiet (ScrollCue → QUIET beats): one small line, off the subject; in the corner on wider screens */
+.scroll-cue.is-quiet { --cue-size: 15px; grid-auto-flow: column; align-items: center; gap: 12px; min-height: 44px; padding: 4px 14px; }
+.scroll-cue.is-quiet::before { inset: -8px -24px; }
+.scroll-cue.is-quiet .scroll-cue__title { letter-spacing: 0; }
+.scroll-cue.is-quiet .scroll-cue__track { height: 22px; margin-top: 0; }
+/* where the scene is narrow, two small lines, so a long "next" fits */
+@media (min-width: 768px) and (max-width: 1100px) {
+  .app:not(.is-phone) .scroll-cue.is-quiet { grid-auto-flow: row; justify-items: end; gap: 3px; }
+  .app:not(.is-phone) .scroll-cue.is-quiet .scroll-cue__track { display: none; }
+}
+.is-phone .scroll-cue.is-quiet { grid-auto-flow: row; gap: 3px; }
+.is-phone .scroll-cue.is-quiet .scroll-cue__track { display: none; }
+@media (min-width: 768px) {
+  .app:not(.is-phone) .scroll-cue.is-quiet { left: auto; right: 20px; translate: 0 10px; }
+  .app:not(.is-phone) .scroll-cue.is-quiet.is-shown { translate: 0 0; }
+}
 @media (prefers-reduced-motion: reduce) { .scroll-cue__track span { animation: none; } }
 
 /* very narrow phones: stats wrap to two columns */

@@ -6,6 +6,7 @@ import { ToneMappingMode, BlendFunction } from 'postprocessing';
 import { look } from './looks.js';
 import { scrollState } from './store.js';
 import { benchAt, benchFocus } from './levels/BenchLevel.jsx';
+import { vialContextAt } from './levels/VialLevel.jsx';
 import { moleculeDofAt, moleculeFocus } from './levels/MoleculeLevel.jsx';
 import { ZoomBlurEffect } from './ZoomBlur.js';
 import { GradeEffect } from './Grade.js';
@@ -17,6 +18,7 @@ const MOLECULE_DOF = 0.45; // lighter than the bench: just enough to set the mol
 // for the molecule (focus on its centre); blur fades in with each beat. Elsewhere the effect is skipped entirely (no blur passes run), so other
 // beats pay nothing; the skip toggles once on the way in and once on the way out.
 function useBenchDof() {
+  const camera = useThree((s) => s.camera);
   const ref = useRef();
   const on = useRef(null);
   useFrame(() => {
@@ -40,6 +42,9 @@ function useBenchDof() {
       e.blendMode.blendFunction = next ? BlendFunction.NORMAL : BlendFunction.SKIP;
     }
     e.bokehScale = look.post.dof.bokeh * w;
+    // CameraRig moves the near plane every frame, but the effect copies it only once, at setup. With a stale
+    // near its distances come out wrong and the subject itself blurs, so keep it in step.
+    if (next) e.cocMaterial.copyCameraSettings(camera);
   });
   return ref;
 }
@@ -98,6 +103,8 @@ export default function Post({ lite }) {
     const hv = scrollState.hood;
     if (bloom.current) bloom.current.intensity *= 1 - 0.5 * hv;
     grade.uniforms.get('amount').value = hv;
+    grade.uniforms.get('steel').value = look.benchRig ? benchAt(scrollState.t) : 0;
+    grade.uniforms.get('clear').value = look.benchRig ? vialContextAt(scrollState.t) : 0;
     if (noise.current) noise.current.blendMode.opacity.value = p.noise + ((p.desk?.noise ?? p.noise) - p.noise) * dk;
     if (vignette.current) vignette.current.darkness = p.vignette + ((p.desk?.vignette ?? p.vignette) - p.vignette) * dk;
   });
