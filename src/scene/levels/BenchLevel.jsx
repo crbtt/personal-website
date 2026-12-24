@@ -1,5 +1,5 @@
 import { useMemo, useRef, useLayoutEffect } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { C } from '../palette.js';
 import { boxGeo } from '../geo.js';
@@ -9,6 +9,7 @@ import { tipBoxTex } from '../lookTextures.js';
 import { cameraAt } from '../keyframes.js';
 import { scrollState } from '../store.js';
 import { levelOpacity } from '../useLevel.js';
+import { studioEnv } from '../studioEnv.js';
 import { plateTopTex, deckTex, shieldTex, layerTex, meniscusTex, ventTex, contactTex, tapeTex, rackLabelTex } from './benchTextures.js';
 
 // ~1 m: the liquid handler. Modelled on a Hamilton deck with the lab's own 3D-printed vial fixture at
@@ -131,6 +132,27 @@ function useMats() {
       chain: std('#1d2326', { roughness: 0.55 }),
     };
   }, []);
+}
+
+// Studio reflections (studioEnv.js) on the bench's own materials, faded in with the beat from the room's
+// usual level. A material's own envMapIntensity (glass, liquids) scales its share.
+const STUDIO = 0.3;
+function useStudio(mats) {
+  const gl = useThree((s) => s.gl);
+  const list = useMemo(() => {
+    if (!look.benchRig) return [];
+    const env = studioEnv(gl);
+    const all = Object.values(mats).flat().filter((m) => m.isMeshStandardMaterial);
+    return all.map((m) => {
+      const own = m.envMapIntensity;
+      m.envMap = env;
+      return { m, own };
+    });
+  }, [gl, mats]);
+  useFrame(() => {
+    const b = benchAt(scrollState.t);
+    for (const { m, own } of list) m.envMapIntensity = lerp(look.env ?? 0.45, STUDIO * own, b);
+  });
 }
 
 function EBox({ size, pos, mat, edge, rot }) {
@@ -349,6 +371,7 @@ const HOUSING = { w: 0.46, h: 1.6, t: 0.078, y: DECK + 3.2 };
 
 export default function BenchLevel({ lite }) {
   const mats = useMats();
+  useStudio(mats);
   const bridge = useRef();
   const head = useRef();
   const stem = useRef();

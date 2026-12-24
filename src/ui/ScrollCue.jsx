@@ -12,6 +12,7 @@ import { scrollState } from '../scene/store.js';
 const INTRO_DELAY = 700; // ms after the loading screen clears
 const IDLE_MS = 3200; // rest on a beat this long before the cue returns
 const AT_REST = 0.04; // |t − beat| below this counts as resting on that beat
+const QUIET = new Set(['bench']); // beats where the cue is one small line, clear of the subject
 
 export default function ScrollCue({ ready, blocked, mobile, onNext }) {
   const [cue, setCue] = useState(null); // { kind: 'intro' | 'next', i } — kept through the fade-out
@@ -69,6 +70,7 @@ export default function ScrollCue({ ready, blocked, mobile, onNext }) {
   const desk = cue?.kind === 'desk';
   const target = cue && !desk ? beats[cue.i + 1] : null;
   const intro = cue?.kind === 'intro';
+  const quiet = !intro && !desk && !!cue && QUIET.has(beats[cue.i].id);
   const title = intro
     ? touch.current ? scrollCue.startTouch : scrollCue.start
     : desk ? (touch.current ? scrollCue.deskTouch : scrollCue.desk) : scrollCue.resume;
@@ -78,7 +80,7 @@ export default function ScrollCue({ ready, blocked, mobile, onNext }) {
     <button
       ref={el}
       type="button"
-      className={`scroll-cue${shown ? ' is-shown' : ''}${target?.warm || desk ? ' is-warm' : ''}${desk ? ' is-desk' : ''}`}
+      className={`scroll-cue${shown ? ' is-shown' : ''}${target?.warm || desk ? ' is-warm' : ''}${desk ? ' is-desk' : ''}${quiet ? ' is-quiet' : ''}`}
       inert={!shown}
       aria-hidden={!shown}
       aria-label={target ? `${title}. ${scrollCue.next}: ${target.kicker}` : title}

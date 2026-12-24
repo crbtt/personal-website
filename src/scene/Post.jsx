@@ -102,6 +102,7 @@ export default function Post({ lite }) {
     const hv = scrollState.hood;
     if (bloom.current) bloom.current.intensity *= 1 - 0.5 * hv;
     grade.uniforms.get('amount').value = hv;
+    grade.uniforms.get('steel').value = look.benchRig ? benchAt(scrollState.t) : 0;
     if (noise.current) noise.current.blendMode.opacity.value = p.noise + ((p.desk?.noise ?? p.noise) - p.noise) * dk;
     if (vignette.current) vignette.current.darkness = p.vignette + ((p.desk?.vignette ?? p.vignette) - p.vignette) * dk;
   });
