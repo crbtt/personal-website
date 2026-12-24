@@ -7,6 +7,7 @@ import { cameraAt } from '../keyframes.js';
 import { levelOpacity } from '../useLevel.js';
 import { levelOpacityOf } from '../levelOpacity.js';
 import { boxGeo } from '../geo.js';
+import { useStudio } from '../studioEnv.js';
 import { vialLabelTex, cardTex, septumTex, trayFrontTex } from '../textures.js';
 
 // ~10 cm: inside an LC autosampler, the moment of injection. 1 unit = 1 cm.
@@ -123,7 +124,13 @@ function glassMaterial(lite) {
       float fr = pow(clamp(1.0 - abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 2.6);
       float fk = clamp(opacity * 9.0, 0.0, 1.0);
       gl_FragColor.rgb += fr * fk * vec3(0.30, 0.36, 0.37);
-      gl_FragColor.a = clamp(gl_FragColor.a + fr * 0.55 * fk, 0.0, 1.0);
+      // reflections are as solid as they are bright, not as faint as the glass: strip highlights stay crisp
+      vec3 sp = totalSpecular;
+      #ifdef USE_CLEARCOAT
+        sp += (clearcoatSpecularDirect + clearcoatSpecularIndirect) * material.clearcoat;
+      #endif
+      float hi = smoothstep(0.08, 0.9, dot(sp, vec3(0.2126, 0.7152, 0.0722)));
+      gl_FragColor.a = clamp(gl_FragColor.a + (fr * 0.55 + hi * 0.6) * fk, 0.0, 1.0);
       #include <dithering_fragment>`
     );
   };
@@ -296,6 +303,11 @@ export default function VialLevel({ lite }) {
     mats.fadeList = fadeList;
     return mats;
   }, [lite]);
+
+  // studio reflections on the vials and the sampler's hardware. The tray and compartment around them, the QTOF
+  // front and the transfer line keep the room's: the studio is darker, and they would sink into black.
+  const studio = useMemo(() => Object.fromEntries(Object.entries(m).filter(([k, v]) => !Array.isArray(v) && !['lineT', 'tray', 'trayFront', 'floor', 'wall'].includes(k) && !m.qtofList.includes(v))), [m]);
+  useStudio(studio, vialContextAt);
 
   // neighbouring vials in the tray, one draw call per part
   const neighbours = useMemo(() => {

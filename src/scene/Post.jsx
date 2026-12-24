@@ -6,6 +6,7 @@ import { ToneMappingMode, BlendFunction } from 'postprocessing';
 import { look } from './looks.js';
 import { scrollState } from './store.js';
 import { benchAt, benchFocus } from './levels/BenchLevel.jsx';
+import { vialContextAt } from './levels/VialLevel.jsx';
 import { moleculeDofAt, moleculeFocus } from './levels/MoleculeLevel.jsx';
 import { ZoomBlurEffect } from './ZoomBlur.js';
 import { GradeEffect } from './Grade.js';
@@ -103,6 +104,7 @@ export default function Post({ lite }) {
     if (bloom.current) bloom.current.intensity *= 1 - 0.5 * hv;
     grade.uniforms.get('amount').value = hv;
     grade.uniforms.get('steel').value = look.benchRig ? benchAt(scrollState.t) : 0;
+    grade.uniforms.get('clear').value = look.benchRig ? vialContextAt(scrollState.t) : 0;
     if (noise.current) noise.current.blendMode.opacity.value = p.noise + ((p.desk?.noise ?? p.noise) - p.noise) * dk;
     if (vignette.current) vignette.current.darkness = p.vignette + ((p.desk?.vignette ?? p.vignette) - p.vignette) * dk;
   });

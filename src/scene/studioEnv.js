@@ -1,9 +1,13 @@
+import { useMemo } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { look } from './looks.js';
+import { scrollState } from './store.js';
 
 // A product-photo studio for reflections: a dark room with a few long, soft light panels, so metal and
 // moulded plastic catch crisp strip highlights. Rendered once, at load, into the same kind of prefiltered
 // map as the room environment (Stage → Environment), so it costs nothing extra per frame and needs no
-// new shaders. Used by the bench beat's materials only (BenchLevel → useStudio).
+// new shaders. Used by the bench and vial beats' own materials only (useStudio), which share one map.
 const PANELS = [
   // [position, width, height, colour, strength]; every panel faces the origin
   [[0, 7, 1.5], 9, 1.6, '#eaf2ff', 16], // overhead strip, along the deck like its LED bar
@@ -12,7 +16,9 @@ const PANELS = [
   [[1, 1.5, -9], 6, 0.8, '#7fb2cf', 4], // low glow from behind
 ];
 
-export function studioEnv(gl) {
+const made = new WeakMap(); // one map per renderer
+function studioEnv(gl) {
+  if (made.has(gl)) return made.get(gl);
   const room = new THREE.Scene();
   room.background = new THREE.Color('#0b1115');
   const geo = new THREE.PlaneGeometry(1, 1);
@@ -30,5 +36,27 @@ export function studioEnv(gl) {
   pmrem.dispose();
   geo.dispose();
   mats.forEach((m) => m.dispose());
+  made.set(gl, tex);
   return tex;
+}
+
+// Puts the studio on a level's materials (an object of materials, or arrays of them), faded in by `at(t)`
+// from the room's usual level. A material's own envMapIntensity (glass, liquids, steel) scales its share.
+const STUDIO = 0.3;
+export function useStudio(mats, at) {
+  const gl = useThree((s) => s.gl);
+  const list = useMemo(() => {
+    if (!look.benchRig) return [];
+    const env = studioEnv(gl);
+    const all = Object.values(mats).flat().filter((m) => m.isMeshStandardMaterial);
+    return all.map((m) => {
+      const own = m.envMapIntensity;
+      m.envMap = env;
+      return { m, own };
+    });
+  }, [gl, mats]);
+  useFrame(() => {
+    const k = at(scrollState.t);
+    for (const { m, own } of list) m.envMapIntensity = THREE.MathUtils.lerp(look.env ?? 0.45, STUDIO * own, k);
+  });
 }
