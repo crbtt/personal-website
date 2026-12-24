@@ -17,6 +17,7 @@ const MOLECULE_DOF = 0.45; // lighter than the bench: just enough to set the mol
 // for the molecule (focus on its centre); blur fades in with each beat. Elsewhere the effect is skipped entirely (no blur passes run), so other
 // beats pay nothing; the skip toggles once on the way in and once on the way out.
 function useBenchDof() {
+  const camera = useThree((s) => s.camera);
   const ref = useRef();
   const on = useRef(null);
   useFrame(() => {
@@ -40,6 +41,9 @@ function useBenchDof() {
       e.blendMode.blendFunction = next ? BlendFunction.NORMAL : BlendFunction.SKIP;
     }
     e.bokehScale = look.post.dof.bokeh * w;
+    // CameraRig moves the near plane every frame, but the effect copies it only once, at setup. With a stale
+    // near its distances come out wrong and the subject itself blurs, so keep it in step.
+    if (next) e.cocMaterial.copyCameraSettings(camera);
   });
   return ref;
 }
