@@ -12,7 +12,7 @@ import { flicker } from './lab/Burner.jsx';
 import { tagAnchors, practicals, hoodOpening } from './lab/layout.js';
 import BenchLevel, { BenchLights, benchAt } from './levels/BenchLevel.jsx';
 import VialLevel, { VialRig } from './levels/VialLevel.jsx';
-import MassSpecLevel, { MassSpecRig, MS_ZOOM } from './levels/MassSpecLevel.jsx';
+import MassSpecLevel, { MassSpecRig, MS_ZOOM, msAt } from './levels/MassSpecLevel.jsx';
 import MoleculeLevel from './levels/MoleculeLevel.jsx';
 import { DataBeacon } from './levels/DataField.jsx';
 import { pullbackAt } from './pullback.js';
@@ -710,7 +710,7 @@ function Lights() {
   useFrame(() => {
     const t = scrollState.t;
     const b = look.benchRig ? benchAt(t) : 0;
-    if (fill.current) fill.current.intensity = (1.0 + tripAt(t) * 1.5) * (1 - 0.85 * b);
+    if (fill.current) fill.current.intensity = (1.0 + tripAt(t) * 1.5) * (1 - 0.85 * b) * (look.benchRig ? 1 - 0.8 * msAt(t) : 1);
     if (!L || !look.benchRig) return;
     if (key.current) key.current.intensity = L.key.intensity * (1 - 0.9 * b);
     if (hemi.current) hemi.current.intensity = L.hemi[2] * (1 - 0.6 * b);

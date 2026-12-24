@@ -5,6 +5,7 @@ import { levelOpacityOf } from '../levelOpacity.js';
 import { scrollState, smooth } from '../store.js';
 import { cameraAt } from '../keyframes.js';
 import { levelOpacity, levelLog } from '../useLevel.js';
+import { useStudio } from '../studioEnv.js';
 
 // Inside the QTOF (modelled loosely on a high-resolution QTOF's front end): ions enter through an
 // ion tunnel of stacked rings that narrows them into a beam, then fly down four gold quadrupole rods.
@@ -19,6 +20,9 @@ import { levelOpacity, levelLog } from '../useLevel.js';
 // past its own depth (MS_ZOOM, see useLevel), so the rods open out around the molecule as it nears.
 export const SLIDE_Z = -11; // between the first and middle rod collars
 export const MS_ZOOM = { rate: 0.5, reach: 1 };
+// How much the mass-spec beat owns the frame: its gold grade, studio reflections and lower glare (Post, Stage).
+// Gone before the molecule arrives, which keeps its own look.
+export const msAt = (t) => smooth((t - 2.5) / 0.4) * (1 - smooth((t - 3.05) / 0.35));
 export const msSlide = (t) => smooth((t - 3.0) / 0.42);
 
 const TUNNEL = { z0: -0.4, z1: -6.5, r0: 2.4, r1: 0.95, rings: 22 };
@@ -102,9 +106,9 @@ export default function MassSpecLevel({ lite }) {
   const count = lite ? 700 : 2200;
 
   const mats = useMemo(() => {
-    const gold = new THREE.MeshStandardMaterial({ color: '#e0b25a', metalness: 1, roughness: 0.16, envMapIntensity: 2.6 });
-    const steel = new THREE.MeshStandardMaterial({ color: '#aeb6b9', metalness: 0.95, roughness: 0.28, envMapIntensity: 1.8 });
-    const plate = new THREE.MeshStandardMaterial({ color: '#9ea6a8', metalness: 0.9, roughness: 0.34, envMapIntensity: 1.6 });
+    const gold = new THREE.MeshStandardMaterial({ color: '#e0b25a', metalness: 1, roughness: 0.16, envMapIntensity: 1.5 });
+    const steel = new THREE.MeshStandardMaterial({ color: '#aeb6b9', metalness: 0.95, roughness: 0.28, envMapIntensity: 1 });
+    const plate = new THREE.MeshStandardMaterial({ color: '#9ea6a8', metalness: 0.9, roughness: 0.34, envMapIntensity: 0.8 });
     const ceramic = new THREE.MeshStandardMaterial({ color: '#e6e1d3', roughness: 0.72 });
     const housing = new THREE.MeshStandardMaterial({ color: '#2a3034', metalness: 0.75, roughness: 0.5, side: THREE.BackSide });
     const flange = new THREE.MeshStandardMaterial({ color: '#4a5257', metalness: 0.85, roughness: 0.38 });
@@ -121,6 +125,8 @@ export default function MassSpecLevel({ lite }) {
     ion.userData.dynamic = true;
     return { gold, steel, plate, ceramic, housing, flange, beam, ion };
   }, []);
+
+  useStudio(mats, msAt, { kind: 'warm', release: true });
 
   const ionGeo = useMemo(() => {
     const g = new THREE.BufferGeometry();
@@ -213,8 +219,6 @@ export default function MassSpecLevel({ lite }) {
     mats.ion.uniforms.uOpacity.value = o * (1 - 0.45 * arrive);
     mats.ion.uniforms.uScale.value = Math.pow(sc, 0.6);
     mats.ion.uniforms.uNear.value = 1.2 * sc;
-    // inside the quad the rods fill the frame: let them go darker, gold only where light catches
-    mats.gold.envMapIntensity = 2.6 - 1.6 * arrive;
     // the beam core eases off as the molecule arrives in it, so it doesn't run through the atoms
     // (looking straight down the additive beam stacks its glow, so it goes as the camera lines up)
     mats.beam.opacity = 0.22 * o * (1 - smooth((st - 3.02) / 0.28));
@@ -273,16 +277,17 @@ export function MassSpecRig({ lite, gate }) {
     const s = Math.pow(10, levelLog(-2, d, MS_ZOOM.rate));
     const o = levelOpacity(-2, d, MS_ZOOM) * gate(st);
     const dx = -SLIDE_Z * msSlide(st); // follow the slide into the molecule
+    const calm = msAt(st); // less green flood and more warm light at rest, so gold reads as gold
     const arrive = smooth((st - 2.98) / 0.35); // heading down the axis: the beam light would flood the rods
     if (beam.current) {
       beam.current.position.set((-14 + dx) * s, 0, 0);
       beam.current.distance = 16 * s;
-      beam.current.intensity = 22 * o * s * s * (1 - 0.9 * arrive);
+      beam.current.intensity = 22 * o * s * s * (1 - 0.9 * arrive) * (1 - 0.65 * calm);
     }
     if (warm.current) {
       warm.current.position.set((-3 + dx) * s, 4 * s, 2 * s);
       warm.current.distance = 14 * s;
-      warm.current.intensity = 10 * o * s * s * (1 - 0.6 * arrive);
+      warm.current.intensity = 10 * o * s * s * (1 - 0.6 * arrive) * (1 + 1.5 * calm);
     }
   });
   return (
