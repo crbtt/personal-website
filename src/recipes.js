@@ -224,4 +224,36 @@ export const recipes = [
       'It contains some alcohol and live cultures, so it isn’t recommended for children, or anyone pregnant or immunocompromised.',
     ],
   },
+  // https://www.onceuponachef.com/recipes/crepes.html (some tips from the other recipes named in the notes)
+  {
+    id: 'crepes',
+    title: 'French Crêpes',
+    description: 'Thin, tender crêpes with lacy golden edges, for sweet or savory fillings.',
+    servings: 8, // TODO confirm (the recipe makes 16 crêpes; this is 2 each)
+    ingredients: [
+      { id: 'milk', g: 545, name: 'whole or 2% milk', short: 'milk', from: '2¼ cups' }, // TODO confirm
+      { id: 'eggs', g: 200, name: 'eggs', count: 4, unit: ['egg', 'eggs'] }, // TODO confirm
+      { id: 'sugar', g: 25, name: 'sugar', from: '2 tbsp' }, // TODO confirm
+      { id: 'vanilla', g: 4, name: 'vanilla extract', short: 'vanilla', from: '1 tsp' }, // TODO confirm
+      { id: 'salt', g: 3, name: 'salt', from: '½ tsp' }, // TODO confirm (fine salt)
+      { id: 'flour', g: 190, name: 'all-purpose flour', short: 'flour', from: '1½ cups' }, // TODO confirm
+      { id: 'butter', g: 57, name: 'butter, melted and slightly cooled', short: 'melted butter', from: '4 tbsp' },
+      { id: 'panButter', g: 10, name: 'butter, for the pan', short: 'butter' }, // TODO confirm (the original gives no amount)
+    ],
+    steps: [
+      { title: 'Blend the batter', text: 'Blend {milk}, {eggs}, {sugar}, {vanilla} and {salt}. Add {flour} and blend until smooth, then blend in {butter}. No blender? Whisk it in a bowl and strain out any lumps.' },
+      { title: 'Rest', time: '30 minutes–24 hours', timer: 1800, timerLabel: '30 min or longer', text: 'Cover and refrigerate, so the flour soaks up the milk and the crêpes stay tender. Stir before using. It should pour like cream; if it’s thicker, add water a tablespoon at a time.' }, // TODO confirm timer
+      { title: 'Heat the pan', text: 'Set an 8–10 inch nonstick pan over medium heat. Use {panButter} for the whole batch: melt a little before each crêpe and wipe it to a thin film, since pooled butter burns.' },
+      { title: 'Cook the first side', time: '1 minute per crêpe', timer: 60, timerLabel: 'per crêpe', text: 'Pour in about ¼ cup of batter and tilt the pan right away so it spreads thin. Cook until the top is set, the edges are dry and the underside is golden.' }, // TODO confirm timer
+      { title: 'Flip', time: '20 seconds per crêpe', timer: 20, timerLabel: 'per crêpe', text: 'Loosen the edge with a thin spatula, flip, and cook the other side briefly. Stack the crêpes on a plate as you go to keep them warm and soft.' }, // TODO confirm timer
+    ],
+    notes: [
+      'Makes about 2 crêpes per person.',
+      'The first one rarely comes out right. Use it to check the heat and the batter.',
+      'If the batter sets before it spreads, the pan is too hot.',
+      'For savory crêpes, halve the sugar and leave out the vanilla. Ham and cheese is a good filling.',
+      'Cooked crêpes keep 3 days in the fridge or 1 month in the freezer, stacked with parchment between them. Rewarm in a buttered pan for about 30 seconds.',
+      'Based on the recipe from Once Upon a Chef, with tips from RecipeTin Eats, Jessica Gavin, Love and Lemons and King Arthur Baking.',
+    ],
+  },
 ];
