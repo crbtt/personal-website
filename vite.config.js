@@ -24,7 +24,7 @@ function prerenderContent() {
   const skills = resume.skills.map((g) => `<li><strong>${esc(g.domain)}:</strong> ${esc(g.items.join(', '))}</li>`).join('');
   const pubs = resume.publications.map((p) => `<p>${esc(p.citation)} <a href="${p.href}">${p.href}</a></p>`).join('');
   const portrait = person.portrait
-    ? `<img src="./${person.portrait.jpg}" alt="${esc(person.portrait.alt)}" width="240" height="300">`
+    ? `<img src="./${person.portrait.webp}" alt="${esc(person.portrait.alt)}" width="240" height="300">`
     : '';
   const featured = press.map((p) => `<li><a href="${p.href}">${esc(p.title)}</a> (${esc(p.source)}): ${esc(p.note)}</li>`).join('');
   return `<div class="prerender"><h1>${esc(person.name)}</h1>${portrait}<p>${esc(person.headline)}</p><p>${esc(person.currentRole.title)} · ${esc(person.currentRole.org)} · ${esc(person.location)}</p><p>${esc(person.expertise)}</p><p>${esc(person.shortBio)}</p>
@@ -49,6 +49,33 @@ function r_(r) {
   return r.before ? `${r.label}: ${r.before} → ${r.after}` : `${r.value} ${r.unit || ''} ${r.label}`;
 }
 
+// Starts the 3D download with the page instead of after the main script has run. Only for visits that will
+// show the 3D: the checks are App.jsx's (reduced motion, readStills, saveData). Low priority, so it doesn't
+// hold up the page's own script and styles.
+function preload3d(bundle) {
+  const stage = Object.values(bundle || {}).find((c) => c.type === 'chunk' && c.isDynamicEntry && c.facadeModuleId?.endsWith('Stage.jsx'));
+  if (!stage) return ''; // the dev server
+  const files = [stage.fileName, ...stage.imports.filter((f) => !bundle[f]?.isEntry)].map((f) => `./${f}`);
+  return `<script>
+      (function () {
+        try {
+          if (/\\/lab\\/?$/.test(location.pathname) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          var s = new URLSearchParams(location.search).has('3d') ? '3d' : sessionStorage.getItem('jc-stills');
+          var touch = matchMedia('(pointer: coarse)').matches, c = navigator.connection;
+          if (s !== '3d' && touch && (s === 'slow' || (c && (c.saveData === true || /^(slow-2g|2g|3g)$/.test(c.effectiveType))))) return;
+          ${JSON.stringify(files)}.forEach(function (href) {
+            var l = document.createElement('link');
+            l.rel = 'modulepreload';
+            l.crossOrigin = '';
+            l.fetchPriority = 'low';
+            l.href = href;
+            document.head.appendChild(l);
+          });
+        } catch (e) {}
+      })();
+    </script>`;
+}
+
 function staticExtras() {
   let outDir = 'dist';
   return {
@@ -56,8 +83,8 @@ function staticExtras() {
     configResolved(c) {
       outDir = c.build.outDir;
     },
-    transformIndexHtml(html) {
-      return html.replace('<!--prerender-->', prerenderContent()).replace('<!--jsonld-->', jsonLd());
+    transformIndexHtml(html, ctx) {
+      return html.replace('<!--prerender-->', prerenderContent()).replace('<!--jsonld-->', jsonLd()).replace('<!--preload3d-->', preload3d(ctx.bundle));
     },
     closeBundle() {
       // /lab placeholder route for static hosting, plus a 404 that falls back to the app.
