@@ -12,7 +12,7 @@ import { scrollState } from '../scene/store.js';
 const INTRO_DELAY = 700; // ms after the loading screen clears
 const IDLE_MS = 3200; // rest on a beat this long before the cue returns
 const AT_REST = 0.04; // |t − beat| below this counts as resting on that beat
-const QUIET = new Set(['bench', 'vial', 'ms', 'molecule', 'data']); // beats where the cue is one small line, clear of the subject
+const QUIET = new Set(['bench', 'vial', 'ms', 'molecule', 'data', 'system']); // beats where the cue is one small line, clear of the subject
 
 export default function ScrollCue({ ready, blocked, mobile, onNext }) {
   const [cue, setCue] = useState(null); // { kind: 'intro' | 'next', i } — kept through the fade-out

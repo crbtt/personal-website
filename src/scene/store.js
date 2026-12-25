@@ -32,5 +32,7 @@ export const smooth = (x) => {
 export const moleculeAt = (t) => smooth((t - 3.4) / 0.35) * (1 - smooth((t - 4.08) / 0.35));
 // The same for the data beat (t = 5): out before the lab assembles in the pull-back.
 export const dataAt = (t) => smooth((t - 4.6) / 0.35) * (1 - smooth((t - 5.1) / 0.35));
+// And the system beat (t = 6): in as the lab assembles, out before the camera drops to the door.
+export const systemAt = (t) => smooth((t - 5.6) / 0.35) * (1 - smooth((t - 6.1) / 0.35));
 // Peak 1 at `at`, falling to 0 at ±width.
 export const bump = (x, at, width) => smooth(1 - Math.abs(x - at) / width);

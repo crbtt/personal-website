@@ -16,6 +16,8 @@ const GRADES = {
   gold: { lo: [1.01, 0.985, 0.92], hi: [1.03, 1.02, 0.95], sat: 1.06, contrast: 0.3 },
   // the data: near-black with teal shadows, crisp digits
   signal: { lo: [0.82, 0.98, 1.04], hi: [1.0, 1.01, 0.98], sat: 1.12, contrast: 0.35 },
+  // the system: the lab drops back like a dark board, so the traces and the gold server lead
+  board: { lo: [0.9, 1.0, 0.98], hi: [1.0, 1.01, 0.99], sat: 1.15, contrast: 0.4 },
   // the molecule: dark, quiet surroundings and saturated atoms
   ink: { lo: [0.88, 0.97, 1.03], hi: [1.0, 1.02, 1.02], sat: 1.2, contrast: 0.45 },
 };

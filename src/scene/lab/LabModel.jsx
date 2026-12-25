@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { C } from '../palette.js';
 import { FLOOR_Y, ROOM, benches, stations, linked } from './layout.js';
-import { smooth, scrollState } from '../store.js';
+import { smooth, scrollState, systemAt } from '../store.js';
 import { keyframes } from '../keyframes.js';
 import { levelOpacityOf } from '../levelOpacity.js';
 import { screenTex } from '../textures.js';
@@ -309,6 +309,21 @@ function Door({ mats, amber, lights }) {
   );
 }
 
+const TAIL = 7; // squares per pulse: the head, then its tail (system beat only)
+const PULSE_GEO = new THREE.BoxGeometry(0.12, 0.02, 0.12);
+const PULSE = new THREE.Color('#efffd0');
+const PULSE_GOLD = new THREE.Color('#ffd873');
+const TRACE = new THREE.Color(C.signal);
+// The point `dist` along a path of straight runs.
+function pointAt(p, dist, out) {
+  for (let s = 1; s < p.length; s++) {
+    const L = p[s].distanceTo(p[s - 1]);
+    if (dist <= L || s === p.length - 1) return out.copy(p[s - 1]).lerp(p[s], Math.min(1, dist / L));
+    dist -= L;
+  }
+  return out;
+}
+
 // LIMS links as floor traces: orthogonal runs from every station to the server, with pads and vias.
 // Brightness follows glow(); pulses of data travel toward the server.
 function Traces({ glow }) {
@@ -344,7 +359,7 @@ function Traces({ glow }) {
     return m;
   }, []);
   const pulseMat = useMemo(() => {
-    const m = new THREE.MeshBasicMaterial({ color: '#efffd0', transparent: true, opacity: 0 });
+    const m = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0 }); // tinted per instance
     m.userData.dynamic = true;
     return m;
   }, []);
@@ -353,9 +368,17 @@ function Traces({ glow }) {
     m.userData.dynamic = true;
     return m;
   }, []);
-  const pulses = useRef([]);
+  const pulses = useRef();
+  // colours exist from the first frame, so the warm-up compiles the right shader
+  useLayoutEffect(() => {
+    const m = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (let i = 0; i < pulses.current.count; i++) {
+      pulses.current.setMatrixAt(i, m);
+      pulses.current.setColorAt(i, PULSE);
+    }
+  }, []);
   const lengths = useMemo(() => paths.map((p) => p.reduce((s, v, i) => (i ? s + v.distanceTo(p[i - 1]) : 0), 0)), [paths]);
-  const tmp = useMemo(() => new THREE.Vector3(), []);
+  const tmp = useMemo(() => ({ o: new THREE.Object3D(), c: new THREE.Color() }), []);
   useFrame(({ clock }) => {
     const g = glow();
     const lvl = levelOpacityOf(ref.current);
@@ -364,21 +387,31 @@ function Traces({ glow }) {
     pulseMat.opacity = smooth((g - 0.35) / 0.4) * lvl;
     chipMat.opacity = smooth((g - 0.55) / 0.35) * lvl;
     const time = clock.elapsedTime;
-    pulses.current.forEach((m, i) => {
-      if (!m) return;
+    // pulses: a square each; in the system beat they grow a tail and run gold into the server
+    const im = pulses.current;
+    if (!im || pulseMat.opacity <= 0) return;
+    const sys = look.benchRig ? systemAt(scrollState.t) : 0;
+    const { o, c } = tmp;
+    for (let i = 0; i < paths.length * 2; i++) {
       const pi = i % paths.length;
       const p = paths[pi];
-      let dist = ((time * 0.9 + i * 1.7) % lengths[pi]);
-      for (let s = 1; s < p.length; s++) {
-        const L = p[s].distanceTo(p[s - 1]);
-        if (dist <= L) {
-          tmp.copy(p[s - 1]).lerp(p[s], dist / L);
-          break;
-        }
-        dist -= L;
+      const L = lengths[pi];
+      const head = (time * 0.9 + i * 1.7) % L;
+      for (let k = 0; k < TAIL; k++) {
+        const at = head - k * 0.1;
+        pointAt(p, Math.max(0, at), o.position);
+        const f = k / TAIL;
+        const size = k === 0 ? 1 + 0.25 * sys : at > 0 ? sys * (1 - 0.6 * f) : 0;
+        o.position.y += 0.002 * (TAIL - k) * sys; // the head on top
+        o.scale.setScalar(Math.max(size, 0.0001));
+        o.updateMatrix();
+        im.setMatrixAt(i * TAIL + k, o.matrix);
+        c.copy(PULSE).lerp(PULSE_GOLD, sys * smooth((at / L - 0.55) / 0.35)).lerp(TRACE, f * 0.8);
+        im.setColorAt(i * TAIL + k, c);
       }
-      m.position.copy(tmp);
-    });
+    }
+    im.instanceMatrix.needsUpdate = true;
+    im.instanceColor.needsUpdate = true;
   });
   const [rx, , rz] = stations.rack.pos;
   return (
@@ -401,9 +434,7 @@ function Traces({ glow }) {
           ))}
         </group>
       ))}
-      {Array.from({ length: paths.length * 2 }).map((_, i) => (
-        <mesh key={i} ref={(el) => (pulses.current[i] = el)} material={pulseMat}><boxGeometry args={[0.12, 0.02, 0.12]} /></mesh>
-      ))}
+      <instancedMesh ref={pulses} args={[PULSE_GEO, pulseMat, paths.length * 2 * TAIL]} frustumCulled={false} />
       {/* the server as the "chip": outline and pins, brightest in the system beat */}
       <group position={[rx, FLOOR_Y + 0.008, rz]} rotation={[-Math.PI / 2, 0, 0]}>
         <mesh material={chipMat}><ringGeometry args={[0.72, 0.76, 4, 1, Math.PI / 4]} /></mesh>
