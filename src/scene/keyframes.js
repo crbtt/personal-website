@@ -39,7 +39,7 @@ export const keyframes = [
     beat: 'system', d: 1, yaw: 45, pitch: 70, dist: 52, fov: 16, target: [0.8, -0.9, 0.0],
     via: [{ at: 0.45, yaw: 45, pitch: 70, dist: 47, fov: 16, target: [0.8, -0.9, 0.0] }],
   },
-  { beat: 'door', d: 1, yaw: -10, pitch: 10, dist: 6, fov: 40, target: [3.3, 0.1, -3.0] },
+  { beat: 'door', d: 1, yaw: -10, pitch: 2, dist: 5.6, fov: 40, target: [3.35, 0.12, -3.0] },
   // contact: John's desk at the QC station, nearly square-on with a longer lens: pinboard, diplomas,
   // the desk row and the résumé fill the right of the frame; the idle LC-MS/MS stack sits behind the card
   { beat: 'contact', d: 1, yaw: 17, pitch: 18, dist: 4.0, fov: 24, target: [2.6, 0.47, -3.0] },

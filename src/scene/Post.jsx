@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { EffectComposer, N8AO, Bloom, Vignette, Noise, ToneMapping, DepthOfField } from '@react-three/postprocessing';
 import { ToneMappingMode, BlendFunction } from 'postprocessing';
 import { look } from './looks.js';
-import { scrollState, moleculeAt, dataAt, systemAt } from './store.js';
+import { scrollState, moleculeAt, dataAt, systemAt, doorAt, deskRestAt } from './store.js';
 import { benchAt, benchFocus } from './levels/BenchLevel.jsx';
 import { vialContextAt } from './levels/VialLevel.jsx';
 import { msAt } from './levels/MassSpecLevel.jsx';
@@ -109,7 +109,7 @@ export default function Post({ lite }) {
     if (look.benchRig) {
       const t = scrollState.t;
       const ms = msAt(t), mol = moleculeAt(t), data = dataAt(t);
-      grade.setGrades({ steel: benchAt(t), clear: vialContextAt(t), gold: ms, ink: mol, signal: data, board: systemAt(t) });
+      grade.setGrades({ steel: benchAt(t), clear: vialContextAt(t), gold: ms, ink: mol, signal: data, board: systemAt(t), dusk: doorAt(t), lamp: deskRestAt(t) });
       if (bloom.current) bloom.current.intensity *= 1 - 0.5 * Math.max(ms, mol, data);
     }
     if (noise.current) noise.current.blendMode.opacity.value = p.noise + ((p.desk?.noise ?? p.noise) - p.noise) * dk;
