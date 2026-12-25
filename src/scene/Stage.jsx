@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { cameraAt, keyframes, deskAt, deskPhone, towardPose, hoodPose, hoodFit, recipePanelRight } from './keyframes.js';
-import { scrollState, smooth } from './store.js';
+import { scrollState, smooth, moleculeAt, systemAt, doorAt } from './store.js';
 import { useLevel, levelOpacity } from './useLevel.js';
 import { C } from './palette.js';
 import LabModel from './lab/LabModel.jsx';
@@ -448,7 +448,8 @@ function PracticalLights({ lite }) {
       l.position.add(off);
       l.distance = p.distance * s;
       const base = p.hood ? (p.intensity + (p.hood - p.intensity) * scrollState.hood) * (p.flame ? 1 + 0.08 * flicker(clock.elapsedTime, 3) : 1) : p.door ? (0.3 + 8 * a) * (look.ui === 'light' ? 0.3 : 1) : p.desk ? p.intensity + (p.desk - p.intensity) * desk : p.intensity;
-      l.intensity = base * o * Math.pow(s, p.decay); // keep the same pools as the room scales
+      const dim = (p.id === 'overhead' || p.door) && look.benchRig ? (1 - 0.9 * systemAt(t)) * (p.door ? 1 - 0.45 * doorAt(t) : 1) : 1; // their reflections on the floor sit among the traces
+      l.intensity = base * dim * o * Math.pow(s, p.decay); // keep the same pools as the room scales
       const tg = targets[i];
       if (tg) {
         tg.position.set(p.spot.target[0] * s, p.spot.target[1] * s, p.spot.target[2] * s).add(off);
@@ -701,6 +702,10 @@ function ContrastProbe() {
   return null;
 }
 
+const FILL_POS = new THREE.Vector3(0, 2.2, 1.5);
+const FILL_COLOR = new THREE.Color(C.signal);
+const SERVER_LAMP = new THREE.Vector3(3.5, 2.1, 1.6);
+const SERVER_COLOR = new THREE.Color(C.gold);
 function Lights() {
   const fill = useRef();
   const key = useRef();
@@ -710,9 +715,16 @@ function Lights() {
   useFrame(() => {
     const t = scrollState.t;
     const b = look.benchRig ? benchAt(t) : 0;
-    if (fill.current) fill.current.intensity = (1.0 + tripAt(t) * 1.5) * (1 - 0.85 * b) * (look.benchRig ? 1 - 0.8 * msAt(t) : 1);
+    if (fill.current) fill.current.intensity = (1.0 + tripAt(t) * 1.5) * (1 - 0.85 * b) * (look.benchRig ? 1 - 0.8 * Math.max(msAt(t), moleculeAt(t)) : 1);
     if (!L || !look.benchRig) return;
-    if (key.current) key.current.intensity = L.key.intensity * (1 - 0.9 * b);
+    // the system beat: the green fill becomes a gold lamp over the LIMS server, and the room dims around it
+    const sys = systemAt(t);
+    if (fill.current) {
+      fill.current.position.copy(FILL_POS).lerp(SERVER_LAMP, sys);
+      fill.current.color.copy(FILL_COLOR).lerp(SERVER_COLOR, sys);
+      fill.current.intensity *= 1 + 3 * sys;
+    }
+    if (key.current) key.current.intensity = L.key.intensity * (1 - 0.9 * b) * (1 - 0.3 * sys);
     if (hemi.current) hemi.current.intensity = L.hemi[2] * (1 - 0.6 * b);
     scene.environmentIntensity = (look.env ?? 0.45) * (1 - 0.7 * b);
   });

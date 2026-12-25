@@ -2,8 +2,9 @@ import { useMemo, useRef, useLayoutEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { C } from '../palette.js';
-import { scrollState, smooth } from '../store.js';
+import { scrollState, smooth, moleculeAt } from '../store.js';
 import { levelOpacityOf } from '../levelOpacity.js';
+import { useStudio } from '../studioEnv.js';
 import DataField from './DataField.jsx';
 
 // ~1 nm: a small molecule as a ball-and-stick model. Leaving this beat it morphs into a
@@ -74,7 +75,7 @@ export default function MoleculeLevel({ lite }) {
 
   // rendered atoms: a clear lacquer over the element colour, so each reads as a solid ball
   const atomMat = useMemo(() => {
-    const m = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.26, metalness: 0.05, clearcoat: 0.6, clearcoatRoughness: 0.18, sheen: 0.3, sheenRoughness: 0.5, sheenColor: '#d8ffe8', emissive: '#0c1a10', transparent: true });
+    const m = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.26, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.3, sheen: 0.3, sheenRoughness: 0.5, sheenColor: '#d8ffe8', emissive: '#0c1a10', transparent: true });
     m.userData.dynamic = true;
     return m;
   }, []);
@@ -97,6 +98,7 @@ export default function MoleculeLevel({ lite }) {
     m.userData.dynamic = true;
     return m;
   }, []);
+  useStudio(useMemo(() => ({ atomMat, bondMat }), [atomMat, bondMat]), moleculeAt);
   const netGeo = useMemo(() => {
     const pts = [];
     for (let li = 0; li < graph.layers.length - 1; li++)
@@ -196,7 +198,7 @@ export default function MoleculeLevel({ lite }) {
     <group ref={groupRef}>
       <group ref={spin}>
         <instancedMesh ref={atomsRef} args={[null, null, atoms.length]} material={atomMat}>
-          <sphereGeometry args={[1, 24, 16]} />
+          <sphereGeometry args={[1, 32, 24]} />
         </instancedMesh>
         <instancedMesh ref={bondsRef} args={[null, null, bonds.length]} material={bondMat}>
           {/* thin capsules, one unit long, stretched to each bond's length */}

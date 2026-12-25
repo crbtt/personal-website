@@ -7,7 +7,7 @@ import { scrollState } from './store.js';
 // A product-photo studio for reflections: a dark room with a few long, soft light panels, so metal and
 // moulded plastic catch crisp strip highlights. Rendered once, at load, into the same kind of prefiltered
 // map as the room environment (Stage → Environment), so it costs nothing extra per frame and needs no
-// new shaders. Used by the bench and vial beats' own materials (`cool`, one shared map) and the mass spec's (`warm`).
+// new shaders. Used by the bench, vial and molecule beats' own materials (`cool`, one shared map) and the mass spec's (`warm`).
 const ROOMS = {
   // panels: [position, width, height, colour, strength]; every panel faces the origin
   cool: { bg: '#0b1115', panels: [
