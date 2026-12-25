@@ -469,7 +469,7 @@ export const resume = {
   languages: 'Spanish (advanced), Czech (basic, studying)',
 };
 
-/* Phase 1 → Phase 2 handoff. */
+/* Phase 1 → Phase 2 handoff: the contact card's link to /lab. Not shown until the free-roam lab exists. */
 export const handoff = { label: 'Explore lab', href: '/lab', note: 'Phase 2 · in the works' };
 
 /* Future items. Hidden until `inProgress: false` and real. */

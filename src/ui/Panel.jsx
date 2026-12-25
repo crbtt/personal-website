@@ -1,4 +1,4 @@
-import { person, contact, handoff, press, beats, workExample, signalToNoise, deskNav } from '../content.js';
+import { person, contact, press, beats, workExample, signalToNoise, deskNav } from '../content.js';
 import { countable, formatCount } from './countUp.js';
 import { track } from '../analytics.js';
 
@@ -96,8 +96,6 @@ const share = () => {
 };
 
 export function ContactBlock({ onOpenResume, onOpenGame, gameLink = false }) {
-  const base = import.meta.env.BASE_URL || '/';
-  const labHref = base + handoff.href.replace(/^\//, '') + '/';
   return (
     <div className="contact">
       <ul className="contact__list">
@@ -124,10 +122,6 @@ export function ContactBlock({ onOpenResume, onOpenGame, gameLink = false }) {
         <button type="button" className="btn btn--primary" onClick={onOpenResume}>
           View résumé
         </button>
-        <a className="btn btn--ghost" href={labHref} title={handoff.note}>
-          {handoff.label} <span aria-hidden="true">→</span>
-        </a>
-        <span className="contact__note label">{handoff.note}</span>
       </div>
       {canShare && (
         <p className="contact__share">
